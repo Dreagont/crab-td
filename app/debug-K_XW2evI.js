@@ -1,0 +1,1 @@
+import{t as e}from"./bot-eeEqxeY6.js";function t(t){Object.assign(window,{__crab:{app:t,autoplay:(n={},r=1)=>{let i=t.battle;if(!i)throw Error(`no battle on screen`);let a=new e(i.battle,{policy:`active`,seed:1,...n});i.driver=()=>a.step(),i.setSpeed(r)}}})}export{t as expose};
