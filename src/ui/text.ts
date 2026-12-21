@@ -1,5 +1,5 @@
 import { LEVEL_UNLOCK, PLACE } from '../data/rules';
-import type { FoeId, LevelStats, TargetMode, UnitId, WavePlan } from '../data/types';
+import type { FoeId, LevelStats, Role, TargetMode, UnitId, WaveMod, WavePlan } from '../data/types';
 import { UNITS } from '../data/units';
 import type { Issue } from '../sim/battle';
 
@@ -38,6 +38,7 @@ export function effectTags(s: LevelStats): string[] {
   if (s.dot) out.push(`Axit ${dec(s.dot.dps)}/giây, ${s.dot.dur} giây`);
   if (s.vsSlowed) out.push(`+${pct(s.vsSlowed)} lên địch đang chậm`);
   if (s.nth) out.push(`Phát thứ ${s.nth.every}: +${pct(s.nth.bonus)}`);
+  if (s.hops) out.push(`Bay tiếp sang ${s.hops} con`);
   if (s.ramp) out.push(`Cùng mục tiêu: +${pct(s.ramp.step)} mỗi đòn, tối đa ${pct(s.ramp.cap)}`);
   return out;
 }
@@ -55,3 +56,11 @@ export const formLabel = (key: string): string => {
   const u = UNITS[m[1] as UnitId];
   return m[2] === 'base' ? u.name : `${u.name}: ${u.branches[m[2] as 'a' | 'b'].name}`;
 };
+
+/** 'Đợt 3, 6, 9' style list of where each twist waits. */
+export function modList(waves: readonly WavePlan[]): { mod: WaveMod; waves: number[] }[] {
+  const m = new Map<WaveMod, number[]>();
+  waves.forEach((w, i) => { for (const x of w.mods) m.set(x, [...(m.get(x) ?? []), i + 1]); });
+  return [...m].map(([mod, at]) => ({ mod, waves: at }));
+}
+export const ROLE_NAME: Record<Role, string> = { single: 'Đánh đơn', area: 'Đánh vùng', control: 'Khống chế', support: 'Hỗ trợ', income: 'Kinh tế' };

@@ -8,20 +8,23 @@
  * money, health or save data. Most of those battles run sped up; stage 1 and the first boss run at 1x.
  */
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { extname, join, normalize } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { extname, join, relative } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const ROOT = join(import.meta.dirname, '..'), DIST = join(ROOT, 'dist'), BASE = '/play/crab/', OUT = join(ROOT, 'artifacts'), SHOTS = join(OUT, 'screens');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('Chưa có dist. Chạy npm run build trước.'); process.exit(1); }
 mkdirSync(SHOTS, { recursive: true });
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+// Read once at the start, so building again while a long run is going cannot change the game under it.
+const files = new Map(readdirSync(DIST, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => { const full = join(f.parentPath, f.name); return [relative(DIST, full).replaceAll('\\', '/'), readFileSync(full)]; }));
 const server = createServer((req, res) => {
   const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  const file = normalize(join(DIST, url.startsWith(BASE) ? url.slice(BASE.length) || 'index.html' : '__none__'));
-  if (!file.startsWith(DIST) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end(); return; }
-  res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
+  if (url === '/favicon.ico') { res.writeHead(204).end(); return; } // asked for only by the bare JSON page in withSave
+  const name = url.startsWith(BASE) ? url.slice(BASE.length) || 'index.html' : '', body = files.get(name);
+  if (!body) { res.writeHead(404).end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[extname(name)] ?? 'application/octet-stream' }).end(body);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const HOME = `http://127.0.0.1:${server.address().port}${BASE}`;
@@ -57,7 +60,7 @@ function helpers(page, ctx, name, ok) {
     open: async (query = '?debug=1') => { await page.goto(`${HOME}${query}`); await page.waitForFunction(() => window.__crab); },
     state: () => page.evaluate(() => {
       const { app } = window.__crab, b = app.battle?.battle, p = app.profile;
-      return { stars: p.stars, pearls: p.pearls, tickets: p.tickets, shards: p.shards, owned: p.owned, squad: p.squad, pulls: p.pulls, run: p.run, best: p.endless.best, veteran: p.veteran, challenges: p.challenges, achievements: p.achievements, branches: p.branches,
+      return { stars: p.stars, pearls: p.pearls, tickets: p.tickets, shards: p.shards, owned: p.owned, squad: p.squad, pulls: p.pulls, run: p.run, best: p.endless.best, hard: p.hard, nightmare: p.nightmare, levels: p.levels, version: p.version, done: p.missionsDone, challenges: p.challenges, achievements: p.achievements, branches: p.branches,
         battle: b ? { phase: b.phase, outcome: b.outcome, mode: b.config.mode, ref: b.config.ref, nextWave: b.nextWave, cash: b.cash, nestHp: b.nestHp, time: b.time, horn: b.horn.uses, towers: b.towers.map((t) => ({ id: t.id, unit: t.unit, x: t.x, y: t.y, level: t.level, branch: t.branch, target: t.target })) } : null };
     }),
     /** Where a field position is on screen, in page pixels. */
@@ -86,12 +89,31 @@ function helpers(page, ctx, name, ok) {
   };
   return g;
 }
-let giveStage5;
-const stage5Save = new Promise((r) => { giveStage5 = r; });
+// Loading puts the list of crabs in its standard order, so the order itself is not compared.
+const holds = (x) => JSON.stringify([[...x.owned].sort(), x.shards, x.pulls, x.tickets, x.pearls]);
 const importText = async (g, text) => {
   await g.tab('Cài đặt');
   await g.page.getByLabel('Dán bản lưu').fill(text);
   await g.page.getByRole('button', { name: 'Kiểm tra bản dán' }).click();
+};
+
+// ---- Saves ---------------------------------------------------------------------------------------
+/** Puts a save in place before the page loads, the way a returning player has one. */
+const withSave = async (g, save) => {
+  // A page of the same origin without the game on it: the game itself would save over this on its way out.
+  await g.page.goto(`${HOME}assets/td/manifest.json`);
+  await g.page.evaluate((s) => { localStorage.clear(); localStorage.setItem('crab_td_v1', JSON.stringify(s)); }, save);
+  await g.open();
+};
+const V1 = { version: 1, started: true, tutorialDone: true, rng: 77, claimed: [], achievements: ['win1', 'win5'], branches: [], seen: [], tips: [], presets: {}, layouts: {}, skins: ['crab_brawler:pearl'], worn: { crab_brawler: 'pearl' }, fresh: [], settings: { muted: true }, challenges: [], endless: { best: 0, scores: [] }, run: null };
+const stars = (n, v = 3) => Array.from({ length: 20 }, (_, i) => (i < n ? v : 0));
+
+/** A save from the published version with this many stages won, holding only what those stages gave. */
+const LAST = 20;
+const played = (n) => {
+  const gifts = [[1, 'crab_artillery'], [1, 'crab_guard'], [3, 'crab_hexer'], [10, 'crab_frost'], [15, 'crab_storm'], [20, 'crab_eclipse']].filter(([at]) => at <= n).map(([, u]) => u);
+  const owned = ['crab_brawler', ...gifts];
+  return { ...V1, achievements: [], skins: [], worn: {}, stars: stars(n), veteran: [], owned, squad: owned.slice(0, 5), shards: {}, tickets: 0, pearls: 0, pity: { rare: 0, mythic: 0 }, pulls: 0 };
 };
 
 // ---- The whole game, start to finish ------------------------------------------------------------
@@ -125,28 +147,28 @@ async function journey(g) {
   const real = (Date.now() - real0) / 1000, sim = s.battle.time - sim0;
   ok('thắng màn 1 ở tốc độ thật 1×', s.battle.outcome === 'win', `đồng hồ ${real.toFixed(0)}s, trận ${sim.toFixed(0)}s`);
   ok('đồng hồ trận khớp đồng hồ thật', Math.abs(real - sim) < Math.max(6, real * 0.12), `${real.toFixed(1)} / ${sim.toFixed(1)}`);
-  ok('thưởng: 4 vé, Pháo và Khiên', s.tickets === 4 && s.owned.includes('crab_artillery') && s.owned.includes('crab_guard'), `${s.tickets} vé, ${s.pearls} ngọc`);
+  ok('thưởng: 4 vé, thêm 1 vé mỗi nhiệm vụ, Pháo và Khiên', s.tickets === 4 + s.done && s.owned.includes('crab_artillery') && s.owned.includes('crab_guard'), `${s.tickets} vé, ${s.pearls} ngọc`);
   await g.shot('02-thang-man-1');
 
   // Lobby, summoning, a reload in the middle of the animation.
   await page.locator('.sheet.result .cta').click();
   await page.locator('main[data-page="summon"]').waitFor();
   await g.shot('03-trieu-hoi');
+  const had = s.tickets;
   await page.getByRole('button', { name: /Gọi 1 lần/ }).first().dblclick();
   s = await g.state();
-  ok('bấm đúp chỉ trừ 1 vé', s.tickets === 3 && s.pulls === 1, `${s.tickets} vé, ${s.pulls} lần`);
-  // Loading puts the list of crabs in its standard order, so the order itself is not compared.
-  const holds = (x) => JSON.stringify([[...x.owned].sort(), x.shards, x.pulls, x.tickets, x.pearls]), before = holds(s);
+  ok('bấm đúp chỉ trừ 1 vé', s.tickets === had - 1 && s.pulls === 1, `${s.tickets} vé, ${s.pulls} lần`);
+  const before = holds(s);
   await page.reload(); await page.waitForFunction(() => window.__crab);
   s = await g.state();
   ok('tải lại giữa lúc mở vỏ không mất và không quay lại', holds(s) === before, `${before} / ${holds(s)}`);
   await g.tab('Triệu hồi');
   await page.getByRole('button', { name: /Gọi 1 lần/ }).first().click();
-  await page.getByRole('button', { name: 'Hiện hết' }).click();
+  await page.getByRole('button', { name: 'Lật hết' }).click();
   await page.locator('.gain').first().waitFor();
   await page.getByRole('button', { name: 'Xong' }).click();
   await g.tab('Đội cua');
-  const take = page.locator('article.unit', { hasText: 'Cua Lính' }).getByRole('button', { name: 'Bỏ khỏi đội' });
+  const take = page.locator('article.unit', { hasText: 'Cua Lính' }).getByRole('button', { name: 'Bỏ ra' });
   await take.click();
   ok('bỏ cua khỏi đội', !(await g.state()).squad.includes('crab_brawler'));
   await page.locator('article.unit', { hasText: 'Cua Lính' }).getByRole('button', { name: 'Vào đội' }).click();
@@ -183,7 +205,6 @@ async function journey(g) {
   ok('bán hoàn 70%: 590 thành 413', sold.battle.towers.length === 1 && sold.battle.cash - s.battle.cash >= 413 && sold.battle.cash - s.battle.cash < 520, `+${sold.battle.cash - s.battle.cash}`);
   ok('thắng màn 4', await g.win());
   await page.getByRole('button', { name: 'Về sảnh' }).click();
-  giveStage5(await page.evaluate(() => window.__crab.app.store.export()));
 
   // Lose on purpose, then retry from the result screen.
   await g.enter(5);
@@ -217,39 +238,52 @@ async function journey(g) {
     ok(`vào tiếp lần ${i + 1}: đúng tiền, máu, đợt, cua`, s.battle.cash === cp.cash && s.battle.nestHp === cp.nestHp && s.battle.nextWave === cp.nextWave && s.battle.towers.length === cp.towers.length, `${s.battle.cash}/${cp.cash}`);
   }
   await g.shot('07-vao-tiep');
-  const pearls = s.pearls;
+  const pearls = s.pearls, done = s.done;
   const tries = await g.win();
   s = await g.state();
   ok('thắng trận đã vào tiếp', tries > 0);
   const paid = s.pearls - pearls;
-  ok('trả thưởng màn 6 đúng: 100 ngọc + 10 mỗi sao', paid === 100 + 10 * s.stars[5], `${paid} ngọc, ${s.stars[5]} sao`);
+  ok('trả thưởng màn 6 đúng: 100 ngọc + 10 mỗi sao + 30 mỗi nhiệm vụ', paid === 100 + 10 * s.stars[5] + 30 * (s.done - done), `${paid} ngọc, ${s.stars[5]} sao, ${s.done - done} nhiệm vụ`);
   await page.reload(); await page.waitForFunction(() => window.__crab);
   const after = await g.state();
   ok('tải lại sau khi nhận không cộng lần hai, không còn trận dở', after.pearls === s.pearls && after.run === null);
 
-  const attempts = {};
-  for (let id = 7; id <= 20; id++) {
+}
+
+/** Wins a run of campaign stages through the lobby, the way a player goes on from a save. */
+async function march(g, from, to) {
+  await withSave(g, played(from - 1));
+  for (let id = from; id <= to; id++) {
     await g.enter(id);
-    attempts[id] = await g.win({}, 60);
-    if (id === 20) break;
-    ok(`thắng màn ${id}`, attempts[id], `${attempts[id]} lượt`);
-    await page.getByRole('button', { name: 'Về sảnh' }).click();
+    const tries = await g.win({}, 60);
+    g.ok(`thắng màn ${id}`, tries, `${tries} lượt`);
+    if (id === LAST) break;
+    await g.page.getByRole('button', { name: 'Về sảnh' }).click();
   }
-  ok('thắng màn 20', attempts[20], `${attempts[20]} lượt`);
+}
+const middle = (g) => march(g, 7, 13);
+
+// ---- The end of the campaign and everything behind it ---------------------------------------------
+async function late(g) {
+  const { page, ok } = g;
+  await march(g, 14, LAST);
+  let s = await g.state();
   ok('có cảnh kết', await page.locator('.sheet.ending').isVisible());
   await g.shot('08-ket-thuc');
   await page.getByRole('button', { name: 'Về sảnh' }).click();
   s = await g.state();
-  ok('đủ 20 màn và đủ quà Băng, Sấm, Nhật Thực', s.stars.every((x) => x > 0) && ['crab_frost', 'crab_storm', 'crab_eclipse'].every((u) => s.owned.includes(u)), `${s.stars.reduce((a, b) => a + b, 0)} sao`);
+  ok('đủ 20 màn', s.stars.slice(0, LAST).every((x) => x > 0), `${s.stars.reduce((a, b) => a + b, 0)} sao`);
   await g.shot('09-ban-do-day-du');
 
-  await page.getByRole('button', { name: 'Kỳ Cựu' }).click();
+  await page.locator('.mode .hard').click();
   await page.locator('.node[aria-label^="Màn 1,"]').click();
+  ok('thẻ màn Khó liệt kê biến thể', (await page.locator('.modlist li').count()) >= 1);
   await page.locator('.stagecard .cta.big').click();
-  ok('Kỳ Cựu: tổ 10 máu', (await g.state()).battle.nestHp === 10);
-  ok('thắng Kỳ Cựu 1', await g.win());
+  ok('Khó: tổ 15 máu', (await g.state()).battle.nestHp === 15);
+  ok('thắng màn 1 ở Khó', await g.win());
   await page.getByRole('button', { name: 'Về sảnh' }).click();
-  ok('Kỳ Cựu không đụng sao thường', (await g.state()).veteran[0] > 0 && (await g.state()).stars[0] > 0);
+  s = await g.state();
+  ok('sao Khó tính riêng, mở Ác Mộng cho màn đó', s.hard[0] > 0 && s.nightmare[0] === 0 && s.stars[0] > 0 && await page.locator('.mode .nightmare').isEnabled());
 
   await g.tab('Thử thách');
   await g.shot('10-thu-thach');
@@ -269,7 +303,7 @@ async function journey(g) {
   await page.getByRole('button', { name: 'Về sảnh' }).click();
   await page.getByRole('button', { name: 'Rời trận' }).click();
   const e = await g.state();
-  ok('dừng Viễn Chinh nhận 5 ngọc mỗi đợt, đúng một lần', e.pearls - s.pearls === 5 * e.best && e.best >= 11 && e.run === null, `${e.best} đợt, +${e.pearls - s.pearls}`);
+  ok('dừng Viễn Chinh nhận 5 ngọc mỗi đợt, đúng một lần', e.pearls - s.pearls === 5 * e.best + 30 * (e.done - s.done) && e.best >= 11 && e.run === null, `${e.best} đợt, +${e.pearls - s.pearls}`);
 
   // Export, wipe, import.
   await g.tab('Cài đặt');
@@ -288,17 +322,14 @@ async function journey(g) {
   await importText(g, text);
   await page.getByRole('button', { name: 'Dùng bản này' }).click();
   const back = await g.state();
-  ok('nhập lại giống hệt', holds(back) === holds(full) && JSON.stringify([back.stars, back.veteran, back.challenges, back.achievements]) === JSON.stringify([full.stars, full.veteran, full.challenges, full.achievements]));
+  ok('nhập lại giống hệt', holds(back) === holds(full) && JSON.stringify([back.stars, back.hard, back.levels, back.challenges, back.achievements]) === JSON.stringify([full.stars, full.hard, full.levels, full.challenges, full.achievements]));
   writeFileSync(join(OUT, 'e2e-save-full.json'), text);
 }
 
 // ---- First boss at real speed -------------------------------------------------------------------
 async function boss(g) {
   const { page, ok } = g;
-  await g.open();
-  await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Về sảnh' }).click(); await page.getByRole('button', { name: 'Rời trận' }).click();
-  await importText(g, await stage5Save);
-  await page.getByRole('button', { name: 'Dùng bản này' }).click();
+  await withSave(g, played(4));
   await g.enter(5);
   await g.bot({}, 1);
   const t0 = Date.now();
@@ -402,6 +433,8 @@ async function sizes(g) {
   for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768], [820, 1180], [640, 360], [360, 640]]) {
     await page.setViewportSize({ width: w, height: h });
     await g.until(([w]) => Math.abs(document.querySelector('canvas.arena').getBoundingClientRect().width - w) < 2, [w]);
+    // The page is resized first and told about it a frame later.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const seen = await page.evaluate(() => {
       const s = window.__crab.app.battle, r = document.querySelector('main.battle').getBoundingClientRect(), d = document.querySelector('.dock').getBoundingClientRect(), t = document.querySelector('header.top').getBoundingClientRect();
       const side = d.height > r.height * 0.7, right = side ? d.left : r.right, bottom = side ? r.bottom : d.top;
@@ -512,14 +545,99 @@ async function edges(g) {
   await g.shot('phong-trung-bay');
 }
 
+// ---- Summoning, stars, difficulties -------------------------------------------------------------
+async function gacha(g) {
+  const { page, ok } = g;
+  // A save from the published version, halfway through, with shards nobody could spend on power before.
+  await withSave(g, { ...V1, stars: stars(6), veteran: [], owned: ['crab_brawler', 'crab_artillery', 'crab_guard', 'crab_hexer'], squad: ['crab_brawler', 'crab_artillery', 'crab_guard', 'crab_hexer'], shards: { crab_brawler: 42 }, tickets: 12, pearls: 500, pity: { rare: 20, mythic: 40 }, pulls: 40 });
+  let s = await g.state();
+  ok('bản lưu cũ lên bản 2, giữ vé, ngọc, mảnh, vỏ', s.version === 2 && s.tickets === 12 && s.pearls === 500 && s.shards.crab_brawler === 42, JSON.stringify([s.version, s.tickets, s.pearls, s.shards]));
+  ok('bản gốc còn nguyên ở khóa riêng', await page.evaluate(() => JSON.parse(localStorage.getItem('crab_td_v1.before_v2')).version) === 1);
+
+  await g.tab('Đội cua');
+  await g.shot('doi-hinh');
+  const tile = page.locator('article.unit[data-unit="crab_brawler"]');
+  ok('cua đủ mảnh có chấm báo', await tile.evaluate((e) => e.classList.contains('ready')));
+  await tile.locator('.look').click();
+  await g.shot('the-cua');
+  await page.locator('.unitsheet').getByRole('button', { name: 'Lên 2★' }).click();
+  await page.locator('.unitsheet').getByRole('button', { name: 'Lên 3★' }).click();
+  s = await g.state();
+  ok('mảnh cũ lên ngay 3★: 42 − 15 − 25 còn 2', s.levels.crab_brawler === 3 && s.shards.crab_brawler === 2, JSON.stringify([s.levels, s.shards]));
+  ok('kỹ năng 3★ sáng, 5★ vẫn đọc được', (await page.locator('.skills li.done').count()) === 2 && (await page.locator('.skills li').count()) === 4);
+  await page.locator('.unitsheet').getByRole('button', { name: 'Đóng' }).click();
+  await page.getByLabel('Lưu đội đang dùng vào ô 1').click();
+  await page.getByLabel('Tên đội').fill('Đội Thường');
+  await page.locator('.sheet').getByRole('button', { name: 'Lưu' }).click();
+  ok('lưu đội có tên', await page.locator('.team .use', { hasText: 'Đội Thường' }).isVisible());
+
+  await g.tab('Triệu hồi');
+  ok('ba bộ đếm bảo hiểm luôn hiện', (await page.locator('.pity li').count()) === 3, await page.locator('.pity').innerText());
+  await page.locator('.rate.rare .wish').click();
+  await page.locator('.wishes button').first().click();
+  await g.shot('trieu-hoi');
+  const wish = await page.evaluate(() => window.__crab.app.profile.wish.rare);
+  ok('chọn được cua mong muốn', !!wish);
+  await page.getByRole('button', { name: /Gọi 10 lần/ }).first().click();
+  s = await g.state();
+  // Two of the tickets came with the achievement for a first 3-star crab.
+  ok('gọi 10: trừ đủ vé và lưu trước khi lật', s.tickets === 12 + 2 - 10 && s.pulls === 50, `${s.tickets} vé, ${s.pulls} lần, ${s.pearls} ngọc`);
+  await page.locator('.flip .back').first().waitFor();
+  await page.locator('.flip .back').first().click();
+  ok('lật từng con', (await page.locator('.flip.open').count()) === 1);
+  await page.getByRole('button', { name: 'Lật hết' }).click();
+  ok('lật hết, cua mới hoặc đủ mảnh nổi bật', (await page.locator('.flip.open').count()) === 10 && (await page.locator('.flip.new, .flip.ready').count()) >= 1);
+  await g.shot('lat-muoi');
+  await page.locator('.reveal').getByRole('button', { name: 'Xong' }).click();
+  const rare = await page.evaluate(() => window.__crab.app.profile.owned.length);
+  ok('bản cũ chờ sẵn bảo hiểm Hiếm: có cua mới', rare > 4, `${rare} cua`);
+
+  // Khó opens stage by stage, Ác Mộng behind it.
+  await g.tab('Chiến dịch');
+  ok('chưa thắng Khó thì Ác Mộng khóa', await page.locator('.mode .nightmare').isDisabled());
+  await page.locator('.mode .hard').click();
+  await page.locator('.node[aria-label^="Màn 3,"]').click();
+  await g.shot('man-kho');
+  await page.getByRole('button', { name: 'Biến thể' }).click();
+  ok('đọc được luật biến thể trước trận', (await page.locator('.modsheet li').count()) >= 1, await page.locator('.modsheet ul').innerText());
+  await page.locator('.modsheet').getByRole('button', { name: 'Đã rõ' }).click();
+  await page.locator('.stagecard .cta.big').click();
+  await g.until(() => window.__crab.app.battle?.battle.config.difficulty === 'hard');
+  ok('cua vào trận mang theo sao', await page.evaluate(() => window.__crab.app.battle.battle.config.stars.crab_brawler) === 3);
+  await g.bot({}, 20);
+  await g.until(() => document.querySelector('.waverow .twists') || window.__crab.app.battle.battle.phase === 'over', null, 60_000);
+  ok('đợt có biến thể được báo trước', await page.locator('.waverow .twists').first().isVisible());
+  await g.shot('tran-kho');
+  ok('thắng màn 3 ở Khó', await g.win({}, 60, 12));
+  await g.shot('ket-qua-kho');
+}
+
+async function oldsaves(g) {
+  const { page, ok } = g;
+  await withSave(g, { ...V1, achievements: [], stars: stars(2), veteran: [], owned: ['crab_brawler', 'crab_artillery', 'crab_guard'], squad: ['crab_guard', 'crab_brawler'], shards: {}, tickets: 4, pearls: 210, pity: { rare: 3, mythic: 3 }, pulls: 3 });
+  let s = await g.state();
+  ok('người mới: giữ tiến độ và đội', s.stars.filter((x) => x).length === 2 && s.squad.join() === 'crab_guard,crab_brawler');
+  await withSave(g, { ...V1, stars: stars(20), veteran: [3, 2, ...stars(0).slice(2)], owned: ['crab_brawler', 'crab_guard', 'crab_artillery', 'crab_hexer', 'crab_frost', 'crab_sand', 'crab_storm', 'crab_eclipse'], squad: ['crab_eclipse', 'crab_storm'], shards: { crab_eclipse: 40 }, tickets: 30, pearls: 5000, pity: { rare: 0, mythic: 79 }, pulls: 300, endless: { best: 41, scores: [] } });
+  s = await g.state();
+  ok('đã xong 20 màn: Kỳ Cựu thành Khó, giữ Sấm và Nhật Thực, không trả thưởng lại', s.hard.slice(0, 3).join() === '3,2,0' && s.owned.length === 8 && s.pearls === 5000 && s.tickets === 30 && s.best === 41);
+  await page.locator('.mode .nightmare').click();
+  ok('Ác Mộng mở đúng các màn đã qua Khó', (await page.locator('.node:not(.locked)').count()) === 2);
+  await g.tab('Đội cua');
+  await page.locator('article.unit[data-unit="crab_eclipse"] .look').click();
+  await page.locator('.unitsheet').getByRole('button', { name: 'Lên 2★' }).click();
+  ok('40 mảnh Nhật Thực cũ lên được 2★', (await g.state()).levels.crab_eclipse === 2);
+}
+
 // ---- Run ------------------------------------------------------------------------------------------
 const PHONE = { hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
 const missing = { allow: ['Failed to load resource'] };
 const t0 = Date.now();
 await Promise.all([
-  // The full campaign and the 1x boss are the long ones; the short groups take turns beside them.
-  group('journey', { about: 'bản mới tới hết 20 màn, Kỳ Cựu, Thử thách, Viễn Chinh, lưu và nhập' }, journey).finally(() => giveStage5?.('{}')),
-  only.length && !only.includes('journey') ? null : group('boss', { about: 'trùm đầu ở tốc độ thật' }, boss),
+  // The 1x battles are the long ones; the short groups take turns beside them.
+  group('journey', { about: 'bản mới từ đầu tới màn 6, thua, chơi lại, vào tiếp' }, journey),
+  group('middle', { about: 'màn 7 tới 13' }, middle),
+  group('late', { about: 'màn 14 tới hết, độ Khó, Thử thách, Viễn Chinh, lưu và nhập' }, late),
+  group('boss', { about: 'trùm đầu ở tốc độ thật' }, boss),
   (async () => {
     await group('keyboard', { about: 'thắng màn 1 chỉ bằng bàn phím' }, keyboard);
     await group('sound', { about: 'mở khóa âm thanh, tắt tiếng, ẩn tab, kết xuất từng bản' }, sound);
@@ -529,6 +647,8 @@ await Promise.all([
     await group('portrait', { about: 'điện thoại dọc 360×640, cảm ứng', context: { viewport: { width: 360, height: 640 }, ...PHONE } }, phone);
     await group('landscape', { about: 'điện thoại ngang 640×360, cảm ứng', context: { viewport: { width: 640, height: 360 }, ...PHONE } }, phone);
     await group('sizes', { about: 'sáu cỡ cửa sổ' }, sizes);
+    await group('gacha', { about: 'bản lưu cũ, lên sao, cua mong muốn, gọi 10, vào Khó' }, gacha);
+    await group('oldsaves', { about: 'hai bản lưu cũ khác: mới chơi và đã xong 20 màn' }, oldsaves);
     await group('edges', { about: 'chơi lại liên tục, đổi cỡ, bản lưu cũ, phòng trưng bày' }, edges);
   })(),
 ]);

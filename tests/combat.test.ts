@@ -117,10 +117,10 @@ describe('armor, slow and acid', () => {
   });
   it('acid ignores half the armor: 9 a second becomes 7.2, for three seconds, refreshed not stacked', () => {
     const s = standoff([{ type: 'foe_shellback', at: 120, hp: 1e6 }]), f = s.foes[0]!;
-    f.dots.push({ towerId: 1, unit: 'crab_hexer', dps: 9, left: 3, key: 'x' });
+    f.dots.push({ towerId: 1, unit: 'crab_hexer', kind: 'acid', stacks: 1, dps: 9, left: 3, key: 'x' });
     s.step(30);
     expect(1e6 - f.hp).toBeCloseTo(7.2, 4);
-    f.dots.push({ towerId: 2, unit: 'crab_hexer', dps: 9, left: 3, key: 'x' });
+    f.dots.push({ towerId: 2, unit: 'crab_hexer', kind: 'acid', stacks: 1, dps: 9, left: 3, key: 'x' });
     s.step(30);
     expect(1e6 - f.hp).toBeCloseTo(14.4, 4);
     s.step(60);
@@ -154,7 +154,7 @@ describe('creature rules', () => {
     expect(f.hp).toBeCloseTo(100 + 200 * 0.04 * (31 / 30), 4);
     f.hp = 199.9; s.step(30);
     expect(f.hp).toBe(200);
-    f.hp = 1; f.sinceHit = 0; f.dots.push({ towerId: 9, unit: 'crab_hexer', dps: 60, left: 3, key: 'x' });
+    f.hp = 1; f.sinceHit = 0; f.dots.push({ towerId: 9, unit: 'crab_hexer', kind: 'acid', stacks: 1, dps: 60, left: 3, key: 'x' });
     s.step(1);
     expect(f.alive).toBe(false);
     s.step(90);

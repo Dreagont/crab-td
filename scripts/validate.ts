@@ -6,20 +6,24 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { BOSSES, ENEMIES, isFoeId } from '../src/data/enemies';
 import { MAPS, MAP_IDS, pathsOf } from '../src/data/maps';
-import { CHALLENGES, campaignConfig, challengeConfig, endlessConfig, veteranConfig } from '../src/data/modes';
-import { BANNER, COMBAT, META, PITY, PLACE, WORLD, levelCapAt, slotsAt } from '../src/data/rules';
-import { CLEAR_GRANTS, STAGES, WORLDS, stageById } from '../src/data/stages';
-import { BOSS_IDS, ENEMY_IDS, UNIT_IDS, type BattleConfig, type UnitId } from '../src/data/types';
+import { CHALLENGES, campaignConfig, challengeConfig, endlessConfig } from '../src/data/modes';
+import { COMBAT, DIFFICULTY, META, PLACE, RATES, STAR_COST, WORLD, levelCapAt, slotsAt } from '../src/data/rules';
+import { SKILLS } from '../src/data/stars';
+import { CLEAR_GRANTS, STAGES, STAGE_COUNT, WORLDS, stageById } from '../src/data/stages';
+import { BOSS_IDS, ENEMY_IDS, RARITIES, UNIT_IDS, type BattleConfig, type UnitId } from '../src/data/types';
 import { COMMONS, UNITS, areaDps, costTo, singleDps, statsOf } from '../src/data/units';
 import { RECIPES, countFoes } from '../src/data/waves';
+import { ACHIEVEMENTS } from '../src/meta/progression';
 import { Battle } from '../src/sim/battle';
 
+/** What this build is supposed to contain. Raised together with the content, never to hide a gap. */
+const EXPECT = { units: 8, foes: 10, bosses: 4, stages: 20 };
 const errors: string[] = [];
 const check = (ok: boolean, text: string): void => { if (!ok) errors.push(text); };
 const opt = (highest: number) => ({ runId: 'v', seed: 1, squad: [...COMMONS] as UnitId[], highest });
 
 // ---- Tables -------------------------------------------------------------------------------------
-check(UNIT_IDS.length === 8 && ENEMY_IDS.length === 10 && BOSS_IDS.length === 4, 'sai số lượng cua, địch hoặc trùm');
+check(UNIT_IDS.length === EXPECT.units && ENEMY_IDS.length === EXPECT.foes && BOSS_IDS.length === EXPECT.bosses, 'sai số lượng cua, địch hoặc trùm');
 for (const u of UNIT_IDS) {
   const d = UNITS[u];
   check(d.costs.length === 6 && d.costs.every((c) => c > 0), `${u}: giá phải có 6 mức dương`);
@@ -34,11 +38,15 @@ for (const b of BOSS_IDS) {
   const at = BOSSES[b].phases.map((p) => p.at);
   check(at.every((x, i) => x > 0 && x < 1 && (i === 0 || x < at[i - 1]!)), `${b}: mốc máu phải giảm dần`);
 }
-check(BANNER.reduce((s, x) => s + x.weight, 0) === 100, 'bảng triệu hồi không cộng thành 100');
-check(PITY.pool.reduce((s, x) => s + x.weight, 0) === 100, 'bảng bảo hiểm không cộng thành 100');
-check(STAGES.length === 20 && STAGES.every((s, i) => s.id === i + 1), 'phải có đủ 20 màn theo thứ tự');
-check(new Set(STAGES.map((s) => s.mapId)).size === 20, 'mỗi màn phải có bản đồ riêng');
-check(WORLDS.flatMap((w) => w.stages).join() === STAGES.map((s) => s.id).join(), 'bốn vùng không phủ đúng 20 màn');
+check(RARITIES.reduce((s, r) => s + RATES[r], 0) === 100, 'tỉ lệ triệu hồi không cộng thành 100');
+for (const r of RARITIES) check(UNIT_IDS.some((u) => UNITS[u].rarity === r) && STAR_COST[r].every((c) => c > 0), `${r}: không có cua hoặc giá sao hỏng`);
+for (const u of UNIT_IDS) {
+  check(!!SKILLS[u]?.three.text && !!SKILLS[u].five.text, `${u}: thiếu kỹ năng 3 hoặc 5 sao`);
+  for (const b of ['a', 'b'] as const) for (let star = 2; star <= 5; star++) check(singleDps(statsOf(u, 5, b, star)) >= singleDps(statsOf(u, 5, b, star - 1)) - 1e-9, `${u} ${b}: lên ${star} sao mà yếu đi`);
+}
+check(STAGES.length === EXPECT.stages && STAGES.every((s, i) => s.id === i + 1), `phải có đủ ${EXPECT.stages} màn theo thứ tự`);
+check(new Set(STAGES.map((s) => s.mapId)).size === STAGE_COUNT, 'mỗi màn phải có bản đồ riêng');
+check(WORLDS.flatMap((w) => w.stages).join() === STAGES.map((s) => s.id).join(), 'các vùng không phủ đúng mọi màn');
 
 // ---- Maps ---------------------------------------------------------------------------------------
 const spots: Record<string, number> = {};
@@ -53,9 +61,9 @@ for (const id of MAP_IDS) {
 // ---- Every battle of every mode -----------------------------------------------------------------
 const all: [string, BattleConfig][] = [
   ...STAGES.map((s): [string, BattleConfig] => [`màn ${s.id}`, campaignConfig(s.id, opt(s.id))]),
-  ...STAGES.map((s): [string, BattleConfig] => [`kỳ cựu ${s.id}`, veteranConfig(s.id, opt(20))]),
-  ...CHALLENGES.map((c): [string, BattleConfig] => [`thử thách ${c.id}`, challengeConfig(c.id, opt(20))]),
-  ['viễn chinh', endlessConfig(opt(20))],
+  ...(['hard', 'nightmare'] as const).flatMap((difficulty) => STAGES.map((s): [string, BattleConfig] => [`${DIFFICULTY[difficulty].name} ${s.id}`, campaignConfig(s.id, { ...opt(STAGE_COUNT), difficulty })])),
+  ...CHALLENGES.map((c): [string, BattleConfig] => [`thử thách ${c.id}`, challengeConfig(c.id, opt(STAGE_COUNT))]),
+  ['viễn chinh', endlessConfig(opt(STAGE_COUNT))],
 ];
 for (const [name, c] of all) {
   check(!!MAPS[c.mapId], `${name}: không có bản đồ ${c.mapId}`);
@@ -137,10 +145,11 @@ for (const s of STAGES) {
 
 // ---- Reward budget ------------------------------------------------------------------------------
 const clear = STAGES.reduce((t, s) => ({ p: t.p + META.firstClearPearls(s.id), k: t.k + s.tickets }), { p: 0, k: 0 });
-const oneStar = clear.p + 20 * META.starPearls, threeStar = clear.p + 60 * META.starPearls, ach = 6 * META.achievementTickets;
+const oneStar = clear.p + STAGE_COUNT * META.starPearls, threeStar = clear.p + 3 * STAGE_COUNT * META.starPearls, ach = ACHIEVEMENTS.length * META.achievementTickets;
+const harder = (['hard', 'nightmare'] as const).map((d) => ({ name: DIFFICULTY[d].name, p: STAGE_COUNT * (DIFFICULTY[d].pearls + 3 * META.starPearls), k: STAGE_COUNT * (DIFFICULTY[d].tickets + DIFFICULTY[d].starTickets) }));
 const pulls = (p: number, k: number) => k + Math.floor(p / META.pullPearls);
 
-const md = `# Bảng tính 20 màn
+const md = `# Bảng tính ${STAGE_COUNT} màn
 
 Sinh bởi \`npm run validate:data\` từ đúng dữ liệu game đang chạy. Không có mô phỏng ở đây; tỉ lệ thắng nằm trong \`artifacts/balance.txt\`.
 
@@ -163,10 +172,11 @@ ${foes.join('\n')}
 
 ## Ngân sách thưởng
 
-- Qua 20 màn với 1 sao: ${oneStar} ngọc, ${clear.k} vé.
-- Qua 20 màn với 3 sao: ${threeStar} ngọc, ${clear.k} vé.
+- Qua ${STAGE_COUNT} màn Thường với 1 sao: ${oneStar} ngọc, ${clear.k} vé.
+- Qua ${STAGE_COUNT} màn Thường với 3 sao: ${threeStar} ngọc, ${clear.k} vé.
 - Thành tựu: tối đa ${ach} vé.
-- Tổng lượt quay khi xong chiến dịch: ${pulls(oneStar, clear.k + ach)} đến ${pulls(threeStar, clear.k + ach)}. Ba cua hiếm được tặng ở màn 10, 15, 20; Cua Lưỡi Cát mua chắc chắn bằng ${META.sandPrice} ngọc sau màn ${META.sandStage}.
+${harder.map((x) => `- Trọn bộ ${x.name}, 3 sao: thêm ${x.p} ngọc, ${x.k} vé.`).join('\n')}
+- Tổng lượt quay khi xong chiến dịch Thường (chưa tính nhiệm vụ, chơi lại, thử thách): ${pulls(oneStar, clear.k + ach)} đến ${pulls(threeStar, clear.k + ach)}. Cua Băng được tặng ở màn 10; Cua Lưỡi Cát mua chắc chắn bằng ${META.sandPrice} ngọc sau màn ${META.sandStage}.
 - Ngọc có được trước khi mở shop Lưỡi Cát (màn 1 đến ${META.sandStage}, 1 sao): ${STAGES.slice(0, META.sandStage).reduce((t, s) => t + META.firstClearPearls(s.id) + META.starPearls, 0)}.
 - Màn 4 đủ tiền cho lần lột xác đầu (còn giữ 60% dự phòng) từ đợt ${branchBy(4)}.
 `;

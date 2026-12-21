@@ -10,6 +10,11 @@ export class ArtView {
     });
   }
   private readonly waiting = new Set<() => boolean>();
+  /** Sheets are fetched when a picture comes near the screen, so a page of 28 crabs costs only what is looked at. */
+  private readonly wanted = new WeakMap<Element, string>();
+  private readonly eye = new IntersectionObserver((hits) => {
+    for (const x of hits) if (x.isIntersecting) { const source = this.wanted.get(x.target); this.eye.unobserve(x.target); if (source) void this.assets.load([source]); }
+  }, { rootMargin: '160px' });
 
   /** A decorative picture of one manifest entry. `size` is its CSS width in pixels. */
   picture(id: string, size: number, o: { skin?: SkinId | null; cls?: string; alt?: string; flip?: boolean } = {}): HTMLCanvasElement {
@@ -27,7 +32,7 @@ export class ArtView {
       g.drawImage(s.image, 0, (el.height - s.h) / 2);
       return true;
     };
-    if (!draw()) { this.waiting.add(draw); if (e) void this.assets.load([e.source]); }
+    if (!draw()) { this.waiting.add(draw); if (e) { this.wanted.set(c, e.source); this.eye.observe(c); } }
     return c;
   }
   portrait(form: string, size: number, o: { skin?: SkinId | null; cls?: string; alt?: string } = {}): HTMLCanvasElement { return this.picture(`${form}_portrait`, size, o); }

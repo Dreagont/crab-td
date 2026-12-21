@@ -20,18 +20,18 @@ export const STAGES: readonly StageDef[] = [
   S(12, 'frost_02', [620, 155, 20, 1.25], 'A@3,I@1,B@3,D@3,I@2,H@3,G@3,C@4,I@3,E@4,F@4,I@4', 2, 'Bọ Hai Mai tách đôi ở nửa máu.', 'Mở Thử thách 5'),
   S(13, 'frost_03', [640, 155, 20, 1.25], 'A@3,C@3,F@3,G@3,I@2,B@4,D@4,H@3,C@4,I@4,G@4,E@4,E@4,C@4', 3, 'Chia tiền cho hai cửa.', 'Mở màn 14'),
   S(14, 'frost_04', [660, 165, 20, 1.3], 'A@3,I@2,H@3,D@3,G@3,B@4,I@3,C@4,F@4,G@4,H@4,E@4,I@4,L@3', 3, 'Đổi kiểu chọn mục tiêu theo đợt.', 'Mở màn 15'),
-  S(15, 'frost_05', [700, 185, 20, 1.3], 'A@3,D@3,I@3,H@3,G@3,C@4,B@4,F@4,I@4,E@4,G@4,L@3,L@4,BOSS3', 4, 'Hạ Mẫu Hậu Băng.', 'Nhận Cua Sấm Sét, mở vùng Vực Sâu'),
+  S(15, 'frost_05', [700, 185, 20, 1.3], 'A@3,D@3,I@3,H@3,G@3,C@4,B@4,F@4,I@4,E@4,G@4,L@3,L@4,BOSS3', 14, 'Hạ Mẫu Hậu Băng.', 'Thêm 10 vé gọi, mở vùng Vực Sâu'),
   S(16, 'abyss_01', [720, 195, 20, 1.35], 'A@3,J@1,D@3,C@4,J@2,I@3,G@4,B@4,H@4,J@3,E@4,L@4,J@4,E@4', 2, 'Bọ Hộ Vệ che giáp cho đàn.', 'Mở màn 17'),
   S(17, 'abyss_02', [720, 180, 20, 1.4], 'A@3,K@1,J@2,I@3,G@3,B@4,K@2,D@4,H@4,F@4,J@4,K@3,L@4,E@5,L@4,K@4', 3, 'Dồn hỏa lực cho Bọ Tinh Nhuệ.', 'Mở màn 18'),
   S(18, 'abyss_03', [750, 185, 20, 1.4], 'A@3,C@4,G@3,I@3,J@3,B@4,K@2,H@4,D@4,L@4,C@5,J@4,K@3,I@5,L@4,E@5', 3, 'Áp lực lệch hai cửa.', 'Mở Thử thách 7'),
   S(19, 'abyss_04', [960, 200, 20, 1.45], 'A@4,D@4,H@4,G@4,I@4,B@5,J@3,K@3,F@5,C@5,L@4,J@4,K@4,I@5,L@5,E@5', 4, 'Ôn lại tất cả.', 'Mở màn cuối'),
-  S(20, 'abyss_05', [980, 235, 20, 1.45], 'A@4,C@4,D@4,G@4,I@4,J@3,B@5,K@3,H@5,L@4,F@5,J@4,K@4,I@5,L@5,E@5,L@5,BOSS4', 6, 'Hạ Vua Thủy Triều.', 'Nhận Cua Nhật Thực, mở Kỳ Cựu'),
+  S(20, 'abyss_05', [980, 235, 20, 1.45], 'A@4,C@4,D@4,G@4,I@4,J@3,B@5,K@3,H@5,L@4,F@5,J@4,K@4,I@5,L@5,E@5,L@5,BOSS4', 16, 'Hạ Vua Thủy Triều.', 'Thêm 10 vé gọi'),
 ];
 export const STAGE_COUNT = STAGES.length;
 export const stageById = (id: number): StageDef => STAGES[id - 1]!;
 
-/** Crabs handed over for free, so the campaign never depends on a lucky pull. */
-export const CLEAR_GRANTS: Record<number, UnitId> = { 1: 'crab_guard', 3: 'crab_hexer', 10: 'crab_frost', 15: 'crab_storm', 20: 'crab_eclipse' };
+/** Crabs handed over for free, so the campaign never depends on a lucky pull. Epic and Mythic crabs are never given. */
+export const CLEAR_GRANTS: Record<number, UnitId> = { 1: 'crab_guard', 3: 'crab_hexer', 10: 'crab_frost' };
 
 export const WORLDS = [
   { biome: 'reef', name: 'Rạn San Hô', stages: [1, 2, 3, 4, 5] },

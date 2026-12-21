@@ -1,5 +1,6 @@
 import { attackCue, type Cue } from '../audio/audio';
 import { BOSSES, ENEMIES, foeName, isBossId } from '../data/enemies';
+import { MODS } from '../data/mods';
 import { HORN, LEVEL_UNLOCK, PLACE, TICK } from '../data/rules';
 import { TARGET_MODES, type Branch, type FoeId, type UnitId } from '../data/types';
 import { UNITS, areaDps, costTo, formName, formOf, singleDps, statsOf } from '../data/units';
@@ -46,7 +47,7 @@ export class BattleScreen {
   private keys = { cards: '', panel: '', waves: '', coach: -1 };
   private readonly layoutKey: string;
 
-  private readonly canvas = h('canvas.arena', { tabindex: '0', role: 'application', 'aria-label': 'Bãi chiến. Chọn cua bằng phím 1 đến 5, di chuyển bằng phím mũi tên, Enter để đặt.' });
+  private readonly canvas = h('canvas.arena', { tabindex: '0', role: 'application', 'aria-label': 'Bãi chiến. Chọn cua bằng các phím số, di chuyển bằng phím mũi tên, Enter để đặt.' });
   private readonly hp = h('b'); private readonly cash = h('b'); private readonly wave = h('b'); private readonly waveNote = h('small');
   private readonly hpBox = h('div.stat.hp', { title: 'Máu tổ' }, icon('heart'), this.hp);
   private readonly cashBox = h('div.stat.sand', { title: 'Xu Cát' }, icon('sand_coin'), this.cash);
@@ -72,7 +73,7 @@ export class BattleScreen {
   private readonly badge: HTMLElement | null;
 
   constructor(private readonly app: App, readonly battle: Battle, private readonly run: Omit<SavedRun, 'cp'>, resumed: boolean) {
-    this.layoutKey = `${run.mode}:${run.ref}`;
+    this.layoutKey = `${run.mode}:${run.ref}${run.difficulty === 'normal' ? '' : `:${run.difficulty}`}`;
     this.badge = resumed ? h('div.badge', null, `Tiếp tục từ đợt ${battle.nextWave + 1}`) : null;
     this.root = h('main.battle', { 'data-biome': battle.map.biome, 'aria-label': battle.config.title }, this.canvas, this.top, this.bossBox, this.badge, this.banner, this.hint, this.intro, this.coach, this.confirmBox, this.dock);
     this.renderer = new Renderer(this.canvas, app.assets);
@@ -155,14 +156,16 @@ export class BattleScreen {
   private overlay(): Overlay {
     const b = this.battle, t = this.tool, sel = this.selected ? b.tower(this.selected) : undefined;
     let nextRange = 0;
-    if (sel && sel.level < Math.min(5, b.config.maxLevel) && (sel.level !== 2 || this.previewBranch)) nextRange = statsOf(sel.unit, sel.level + 1, sel.level === 2 ? this.previewBranch : sel.branch).range;
+    if (sel && sel.level < Math.min(5, b.config.maxLevel) && (sel.level !== 2 || this.previewBranch)) nextRange = b.reach(sel, statsOf(sel.unit, sel.level + 1, sel.level === 2 ? this.previewBranch : sel.branch, sel.star));
     let horn: Overlay['horn'] = null;
     if (t.kind === 'horn' && t.shown) { const at = b.hornIssue(t.x, t.y); horn = { x: at.x, y: at.y, ok: !at.issue }; }
     return {
-      ghost: t.kind === 'place' && t.shown ? { unit: t.unit, x: t.x, y: t.y, ok: !b.spotIssue(t.x, t.y), range: statsOf(t.unit, 0, null).range } : null,
+      ghost: t.kind === 'place' && t.shown ? { unit: t.unit, x: t.x, y: t.y, ok: !b.spotIssue(t.x, t.y), range: statsOf(t.unit, 0, null, this.starOf(t.unit)).range } : null,
       selected: this.selected, nextRange, horn, hints: b.phase === 'build',
     };
   }
+
+  private starOf(u: UnitId): number { return this.battle.config.stars[u] ?? 1; }
 
   // ---- Reactions to the simulation ----------------------------------------------------------------
 
@@ -179,13 +182,16 @@ export class BattleScreen {
       case 'hit': if (e.primary && e.form.includes('hexer')) cue('hit_acid', e.x); else if (e.primary && e.form.includes('frost')) cue('hit_ice', e.x); break;
       case 'death': if (!isBossId(e.foe)) cue('foe_death', e.x); break;
       case 'split': cue('split', e.x); break;
+      case 'plate': cue('shield_up', e.x); break;
+      case 'freeze': cue('hit_ice', e.x); break;
+      case 'sky': cue('hit_eclipse', e.x); break;
       case 'warder': if (e.stage === 'on') cue('shield_up', e.x); break;
       case 'leak': cue('leak'); log.add('leak', { foe: e.foe, wave: b.nextWave }); this.flash(this.hpBox); break;
       case 'horn_cast': cue('horn', e.x); log.add('horn', { wave: b.nextWave }); break;
       case 'spawn': if (e.first) this.meet(e.foe); break;
       case 'wave_start':
         cue('wave_start'); log.add('wave', { wave: e.index + 1, bonus: e.bonus });
-        this.say(`Đợt ${e.index + 1}${e.bonus ? `, thưởng +${e.bonus}` : ''}`, '', 1.4);
+        { const mods = b.config.waves[e.index]!.mods; this.say(`Đợt ${e.index + 1}${mods.length ? `: ${mods.map((m) => MODS[m].name).join(' + ')}` : ''}${e.bonus ? `, thưởng +${e.bonus}` : ''}`, mods.length ? 'twist' : '', mods.length ? 2.2 : 1.4); }
         break;
       case 'wave_clear': cue('wave_clear'); this.say(`Sạch đợt ${e.index + 1}: +${e.income} Xu Cát`, 'good', 1.8); this.saveRun(); break;
       case 'boss_spawn': cue('boss_warning'); a.music('boss'); this.say(`Trùm: ${foeName(e.foe)}`, 'danger', 2.6); break;
@@ -373,7 +379,7 @@ export class BattleScreen {
     this.paused = true;
     this.app.confirm(title, text, yes, act, true, () => this.pause());
   }
-  private restart(): void { this.app.log.add('retry', { mode: this.run.mode, ref: this.run.ref, wave: this.battle.nextWave }); this.saveLayout(); this.app.play(this.run.mode, this.run.ref, this.run.mode === 'sandbox' ? this.run.squad[0] : undefined); }
+  private restart(): void { this.app.log.add('retry', { mode: this.run.mode, ref: this.run.ref, wave: this.battle.nextWave }); this.saveLayout(); this.app.play(this.run.mode, this.run.ref, { difficulty: this.run.difficulty, ...(this.run.mode === 'sandbox' ? { trial: this.run.squad[0]! } : {}) }); }
   private quit(): void {
     this.app.log.add('quit', { mode: this.run.mode, ref: this.run.ref, wave: this.battle.nextWave });
     this.saveLayout();
@@ -399,7 +405,7 @@ export class BattleScreen {
 
   /** A good legal spot: the one whose range covers the most road. */
   private suggest(unit: UnitId): { x: number; y: number } {
-    const b = this.battle, range = statsOf(unit, 0, null).range;
+    const b = this.battle, range = statsOf(unit, 0, null, this.starOf(unit)).range;
     let best = { x: 500, y: 300, v: -1 };
     for (let y = 60; y <= 540; y += 20) for (let x = 60; x <= 940; x += 20) {
       if (b.spotIssue(x, y)) continue;
@@ -580,7 +586,7 @@ export class BattleScreen {
     if (key === this.keys.panel) return;
     const sameTower = this.keys.panel.startsWith(`${t.id},${t.level},`), top = this.panel.scrollTop, focus = (document.activeElement as HTMLElement | null)?.dataset.f;
     this.keys.panel = key;
-    const u = UNITS[t.unit], s = statsOf(t.unit, t.level, t.branch), form = formOf(t.unit, t.branch), skin = this.app.profile.worn[t.unit] ?? null;
+    const u = UNITS[t.unit], s = b.statsOf(t), form = formOf(t.unit, t.branch), skin = this.app.profile.worn[t.unit] ?? null;
     const stats = (x: typeof s, was?: typeof s) => h('dl.stats', null,
       h('div', null, h('dt', null, '1 mục tiêu'), h('dd', null, was ? `${dec(singleDps(was))} → ${dec(singleDps(x))}` : `${dec(singleDps(x))}/giây`)),
       x.maxTargets > 1 ? h('div', null, h('dt', null, `Đủ ${x.maxTargets} con`), h('dd', null, was ? `${dec(areaDps(was))} → ${dec(areaDps(x))}` : `${dec(areaDps(x))}/giây`)) : null,
@@ -590,7 +596,7 @@ export class BattleScreen {
     else if (next > b.config.maxLevel) buy = h('p.max', null, icon('lock'), b.config.mode === 'challenge' ? 'Thử thách này dừng ở cấp 2' : LEVEL_UNLOCK[next] ? lockText(next) : 'Cấp này chưa mở');
     else if (next === 3) {
       buy = h('div.branches', null, (['a', 'b'] as const).map((br) => {
-        const info = u.branches[br], x = statsOf(t.unit, 3, br), all = [3, 4, 5].reduce((n, l) => n + costTo(t.unit, l), 0);
+        const info = u.branches[br], x = statsOf(t.unit, 3, br, t.star), all = [3, 4, 5].reduce((n, l) => n + costTo(t.unit, l), 0);
         return h('div.branch', { class: br, 'data-branch': br, onpointerenter: () => { this.previewBranch = br; }, onpointerleave: () => { this.previewBranch = null; }, onfocusin: () => { this.previewBranch = br; } },
           this.app.art.portrait(`${t.unit}_${br}`, 70, { skin }),
           h('div.who', null, h('b', null, icon(`branch_${br}`), info.name), h('small', null, info.role)),
@@ -599,12 +605,12 @@ export class BattleScreen {
           h('button.cta', { disabled: !rich, 'data-f': br, 'data-quiet': '1', onclick: () => this.buyUpgrade(t, br) }, rich ? `Lột xác ${br.toUpperCase()}` : 'Thiếu xu', h('span.price', null, icon('sand_coin'), num(price))));
       }));
     } else {
-      buy = h('div.up', null, stats(statsOf(t.unit, next, t.branch), s),
+      buy = h('div.up', null, stats(statsOf(t.unit, next, t.branch, t.star), s),
         h('button.cta', { disabled: !rich, 'data-f': 'up', 'data-quiet': '1', onclick: () => this.buyUpgrade(t, t.branch ?? undefined) }, rich ? `Nâng cấp ${next}` : `Cấp ${next}: thiếu xu`, h('span.price', null, icon('sand_coin'), num(price))));
     }
     const fork = next === 3 && b.config.maxLevel >= 3;
     this.panel.replaceChildren(
-      h('div.head', null, this.app.art.portrait(form, 54, { skin }), h('div', null, h('b', null, formName(t.unit, t.branch)), h('small', null, `Cấp ${t.level} · ${t.branch ? u.branches[t.branch].role : u.role}`)), h('button.sq', { 'aria-label': 'Đóng', 'data-back': '1', onclick: () => this.select(0) }, icon('close'))),
+      h('div.head', null, this.app.art.portrait(form, 54, { skin }), h('div', null, h('b', null, formName(t.unit, t.branch)), h('small', null, `Cấp ${t.level}${t.star > 1 ? ` · ${t.star}★` : ''} · ${t.branch ? u.branches[t.branch].role : u.role}`)), h('button.sq', { 'aria-label': 'Đóng', 'data-back': '1', onclick: () => this.select(0) }, icon('close'))),
       next > 5 || next > b.config.maxLevel ? stats(s) : '',
       buy,
       fork ? '' : h('p.tags', null, effectTags(s).join(' · ')),
@@ -618,15 +624,15 @@ export class BattleScreen {
     const b = this.battle, key = String(b.nextWave);
     if (key === this.keys.waves) return;
     this.keys.waves = key;
-    const rows = [0, 1].map((i) => { const w = b.config.waves[b.nextWave + i]; return w ? { n: b.nextWave + i + 1, foes: waveFoes(w), income: w.income } : null; });
-    this.waves.replaceChildren(...rows.flatMap((r, i) => (r ? [h('div.waverow', { class: i ? 'then' : '' }, h('b', null, i ? `Sau: ${r.n}` : `Đợt ${r.n}`), h('span.foes', null, r.foes.map((f) => h('span.foe', { class: isBossId(f.foe) ? 'boss' : '', title: `${foeName(f.foe)} ×${f.count}` }, this.app.art.picture(`${f.foe}_idle`, 42, { alt: foeName(f.foe) }), String(f.count)))))] : i === 0 ? [h('div.waverow', null, h('b', null, 'Đợt cuối rồi'))] : [])));
+    const rows = [0, 1].map((i) => { const w = b.config.waves[b.nextWave + i]; return w ? { n: b.nextWave + i + 1, foes: waveFoes(w), income: w.income, mods: w.mods } : null; });
+    this.waves.replaceChildren(...rows.flatMap((r, i) => (r ? [h('div.waverow', { class: i ? 'then' : '' }, h('b', null, i ? `Sau: ${r.n}` : `Đợt ${r.n}`), h('span.foes', null, r.foes.map((f) => h('span.foe', { class: isBossId(f.foe) ? 'boss' : '', title: `${foeName(f.foe)} ×${f.count}` }, this.app.art.picture(`${f.foe}_idle`, 42, { alt: foeName(f.foe) }), String(f.count)))), r.mods.length ? h('span.twists', null, r.mods.map((m) => h('em', { title: MODS[m].text }, MODS[m].name))) : null)] : i === 0 ? [h('div.waverow', null, h('b', null, 'Đợt cuối rồi'))] : [])));
   }
   private showWaves(): void {
     const b = this.battle, rows = [0, 1].map((i) => b.config.waves[b.nextWave + i]).filter((w) => !!w);
     if (!rows.length || !this.live) return;
     this.hold(() => this.app.dialog({
       title: 'Hai đợt tới', cls: 'wavesheet',
-      body: rows.map((w, i) => h('section', null, h('h3', null, `Đợt ${b.nextWave + i + 1}`, h('small', null, `Sạch đợt: +${w.income} Xu Cát`)), h('ul', null, waveFoes(w).map((f) => { const d = isBossId(f.foe) ? BOSSES[f.foe] : ENEMIES[f.foe]; return h('li', null, this.app.art.picture(`${f.foe}_idle`, 52), h('div', null, h('b', null, `${d.name} ×${f.count}`), h('small', null, `${d.intro} ${d.counter}`))); })))),
+      body: rows.map((w, i) => h('section', null, h('h3', null, `Đợt ${b.nextWave + i + 1}`, h('small', null, `Sạch đợt: +${w.income} Xu Cát`)), ...w.mods.map((m) => h('p.twist', null, h('b', null, MODS[m].name), ` ${MODS[m].text}.`)), h('ul', null, waveFoes(w).map((f) => { const d = isBossId(f.foe) ? BOSSES[f.foe] : ENEMIES[f.foe]; return h('li', null, this.app.art.picture(`${f.foe}_idle`, 52), h('div', null, h('b', null, `${d.name} ×${f.count}`), h('small', null, `${d.intro} ${d.counter}`))); })))),
       buttons: [{ label: 'Đã rõ', kind: 'cta' }], onClose: () => this.release(),
     }));
   }

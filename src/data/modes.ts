@@ -1,9 +1,10 @@
 import { BOSSES } from './enemies';
 import { MAPS, pathsOf } from './maps';
-import { ECONOMY, HORN_STAGE, META, PLACE, levelCapAt } from './rules';
-import { stageById, STAGES } from './stages';
+import { applyMods, pickMods } from './mods';
+import { DIFFICULTY, ECONOMY, HORN_STAGE, PLACE, levelCapAt } from './rules';
+import { stageById } from './stages';
 import { COMMONS } from './units';
-import { BOSS_IDS, type BattleConfig, type BossId, type UnitId, type WavePlan } from './types';
+import { BOSS_IDS, type BattleConfig, type BossId, type Difficulty, type UnitId, type WavePlan } from './types';
 import { compileWave, type CompileOptions } from './waves';
 
 export interface ChallengeDef {
@@ -29,40 +30,35 @@ export const CHALLENGES: readonly ChallengeDef[] = [
 const plan = (tokens: string[], stageHp: number, incomeBase: number, mapId: string, extra: Partial<CompileOptions> = {}): WavePlan[] =>
   tokens.map((t, index) => compileWave(t, { stageHp, incomeBase, index, routes: pathsOf(mapId).length, ...extra }));
 
-const shared = (runId: string, seed: number) => ({
-  runId, seed, maxTowers: PLACE.maxTowers as number, bossAdds: true, bossAddRounds: 99, waveDelay: ECONOMY.waveDelay as number | null,
+const shared = (o: Pick<BuildOptions, 'runId' | 'seed' | 'stars'>) => ({
+  runId: o.runId, seed: o.seed, stars: o.stars ?? {}, difficulty: 'normal' as Difficulty, maxTowers: PLACE.maxTowers as number, bossAdds: true, bossAddRounds: 99, waveDelay: ECONOMY.waveDelay as number | null,
   tutorial: false, grants: [], unlocks: [],
 });
 
 /** `highest` is the furthest stage the player has unlocked. */
-export interface BuildOptions { runId: string; seed: number; squad: UnitId[]; highest: number; tutorial?: boolean }
+export interface BuildOptions { runId: string; seed: number; squad: UnitId[]; highest: number; tutorial?: boolean; stars?: Partial<Record<UnitId, number>>; difficulty?: Difficulty }
 
 export function campaignConfig(stageId: number, o: BuildOptions): BattleConfig {
-  const s = stageById(stageId), reach = Math.max(stageId, o.highest);
+  const s = stageById(stageId), reach = Math.max(stageId, o.highest), difficulty = o.difficulty ?? 'normal', d = DIFFICULTY[difficulty];
+  const hp = Number((s.stageHp * d.hp).toFixed(4));
+  let waves = plan(s.waves, hp, s.incomeBase, s.mapId, { bossMul: d.hp });
+  if (d.every) { const mods = pickMods(stageId, difficulty, waves); waves = waves.map((w, i) => applyMods(w, mods[i]!)); }
   const c: BattleConfig = {
-    ...shared(o.runId, o.seed), mode: 'campaign', ref: stageId, title: `${stageId}. ${MAPS[s.mapId]!.name}`, mapId: s.mapId,
-    cash: s.cash, nestHp: s.nestHp, stageHp: s.stageHp, waves: plan(s.waves, s.stageHp, s.incomeBase, s.mapId),
+    ...shared(o), mode: 'campaign', difficulty, ref: stageId, title: `${stageId}. ${MAPS[s.mapId]!.name}${d.every ? ` (${d.name})` : ''}`, mapId: s.mapId,
+    cash: s.cash, nestHp: d.every ? d.nest : s.nestHp, stageHp: hp, waves,
     squad: o.squad, maxLevel: levelCapAt(reach), horn: reach > HORN_STAGE,
   };
+  if (d.every) return c;
   if (stageId === 1 && !o.squad.includes('crab_artillery')) c.grants = [{ wave: 2, unit: 'crab_artillery' }];
   if (o.tutorial) { c.tutorial = true; c.waveDelay = null; }
   if (stageId === HORN_STAGE && !c.horn) c.unlocks = [{ wave: 3, feature: 'horn' }];
   return c;
 }
 
-export function veteranConfig(stageId: number, o: BuildOptions): BattleConfig {
-  const s = stageById(stageId), v = META.veteran, hp = Number((s.stageHp * v.hp).toFixed(4));
-  return {
-    ...campaignConfig(stageId, { ...o, highest: STAGES.length, tutorial: false }), mode: 'veteran', title: `${stageId}. ${MAPS[s.mapId]!.name} (Kỳ Cựu)`,
-    grants: [], unlocks: [], stageHp: hp, waves: plan(s.waves, hp, s.incomeBase, s.mapId),
-    cash: Math.floor((s.cash * v.cash) / 10) * 10, nestHp: v.nest,
-  };
-}
-
 export function challengeConfig(id: number, o: BuildOptions): BattleConfig {
   const d = CHALLENGES[id - 1]!, s = stageById(d.stage);
   return {
-    ...shared(o.runId, o.seed), mode: 'challenge', ref: id, title: `Thử thách ${id}: ${d.name}`, mapId: s.mapId,
+    ...shared(o), mode: 'challenge', ref: id, title: `Thử thách ${id}: ${d.name}`, mapId: s.mapId,
     cash: d.cash ?? s.cash, nestHp: s.nestHp, stageHp: s.stageHp,
     waves: plan(d.waves, s.stageHp, d.incomeBase ?? s.incomeBase, s.mapId, { entryMode: d.entryMode, bossHp: d.bossHp }),
     squad: d.squad ?? o.squad, maxTowers: d.maxTowers ?? PLACE.maxTowers,
@@ -97,15 +93,15 @@ export function endlessConfig(o: BuildOptions): BattleConfig {
     });
   });
   return {
-    ...shared(o.runId, o.seed), mode: 'endless', ref: 0, title: 'Viễn Chinh', mapId: ENDLESS.mapId, cash: ENDLESS.cash, nestHp: ENDLESS.nestHp,
+    ...shared(o), mode: 'endless', ref: 0, title: 'Viễn Chinh', mapId: ENDLESS.mapId, cash: ENDLESS.cash, nestHp: ENDLESS.nestHp,
     stageHp: 1, waves, squad: o.squad, maxLevel: levelCapAt(Math.max(11, o.highest)), horn: true, bossAdds: false,
   };
 }
 
 /** Free trial of any crab: standard stats, no rewards, nothing is saved. */
-export function sandboxConfig(unit: UnitId, o: Pick<BuildOptions, 'runId' | 'seed'>): BattleConfig {
+export function sandboxConfig(unit: UnitId, o: Pick<BuildOptions, 'runId' | 'seed' | 'stars'>): BattleConfig {
   return {
-    ...shared(o.runId, o.seed), mode: 'sandbox', ref: 0, title: 'Sân thử', mapId: 'reef_02', cash: 6000, nestHp: 20, stageHp: 1,
+    ...shared(o), mode: 'sandbox', ref: 0, title: 'Sân thử', mapId: 'reef_02', cash: 6000, nestHp: 20, stageHp: 1,
     waves: plan(['A@2', 'B@3', 'D@3', 'E@4'], 1, 400, 'reef_02'), squad: [unit], maxLevel: 5, horn: true,
   };
 }

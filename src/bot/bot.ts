@@ -92,12 +92,15 @@ export class Bot {
       value += dps * seconds * k.weight;
     }
     const share = cover / th.speed;
-    const team = peers.reduce((sum, o) => { const q = statsOf(o.unit, o.level, o.branch); return sum + q.damage / q.period; }, 0);
-    const also = (f: (q: LevelStats) => unknown) => 1 + peers.filter((o) => f(statsOf(o.unit, o.level, o.branch))).length * 1.5;
+    const team = peers.reduce((sum, o) => { const q = this.b.statsOf(o); return sum + q.damage / q.period; }, 0);
+    const also = (f: (q: LevelStats) => unknown) => 1 + peers.filter((o) => f(this.b.statsOf(o))).length * 1.5;
     if (s.slow) value += (team * s.slow.pct * Math.min(1, s.slow.dur / s.period) * share * Math.min(1, s.maxTargets / 4) * 0.35 * (th.boss ? 0.7 : 1)) / also((q) => q.slow);
     if (s.armorBreak) value += (team * Math.min(s.armorBreak.pts, th.armor) * share * 0.5) / also((q) => q.armorBreak);
     return value;
   }
+
+  /** What a crab of this kind is right after it lands. */
+  private fresh(unit: UnitId): LevelStats { return statsOf(unit, 0, null, this.b.config.stars[unit] ?? 1); }
 
   private bestSpot(range: number): Spot | null {
     let best: Spot | null = null, bv = -1;
@@ -141,7 +144,7 @@ export class Bot {
     for (const unit of b.squad) {
       const issue = b.buyIssue(unit);
       if (issue && issue !== 'cash') continue;
-      const s = statsOf(unit, 0, null), spot = this.bestSpot(s.range);
+      const s = this.fresh(unit), spot = this.bestSpot(s.range);
       if (!spot) continue;
       // Every slot filled with a weak crab is a slot lost, so late additions count for less.
       const crowding = 1 - b.towers.length / (b.config.maxTowers * 1.6);
@@ -151,11 +154,11 @@ export class Bot {
       const next = t.level + 1;
       if (next > b.config.maxLevel) continue;
       const here: Spot = { x: t.x, y: t.y, cover: new Map(), early: 0 };
-      const now = statsOf(t.unit, t.level, t.branch), before = this.worth(t.unit, now, this.cover(here, now.range), th, t);
+      const now = b.statsOf(t), before = this.worth(t.unit, now, this.cover(here, now.range), th, t);
       const forced = this.o.branches?.[t.unit];
       const branches: (Branch | undefined)[] = next === 3 ? (forced ? [forced] : ['a', 'b']) : [undefined];
       for (const br of branches) {
-        const s = statsOf(t.unit, next, br ?? t.branch);
+        const s = statsOf(t.unit, next, br ?? t.branch, t.star);
         // Reaching the fork is worth a little more than its raw numbers, because it opens L4 and L5.
         const push = (next === 2 && b.config.maxLevel >= 3 ? 1.5 : next === 3 ? 1.15 : 1) * (t.unit === this.o.focus ? 2.5 : 1);
         offer((this.worth(t.unit, s, this.cover(here, s.range), th, t) - before) * push, costTo(t.unit, next), () => b.upgrade(t.id, br).ok);
@@ -173,7 +176,7 @@ export class Bot {
 
   /** Copies of one crab, never upgraded. */
   private spam(): boolean {
-    const b = this.b, s = statsOf(this.spamUnit, 0, null);
+    const b = this.b, s = this.fresh(this.spamUnit);
     if (b.buyIssue(this.spamUnit)) return false;
     const spot = this.bestSpot(s.range);
     return !!spot && b.place(this.spamUnit, spot.x, spot.y).ok;
@@ -182,7 +185,7 @@ export class Bot {
   /** Puts everything into the first crab it placed. */
   private single(): boolean {
     const b = this.b, t = b.towers[0];
-    if (!t) { const s = statsOf(this.spamUnit, 0, null), spot = this.bestSpot(s.range); return !!spot && b.place(this.spamUnit, spot.x, spot.y).ok; }
+    if (!t) { const s = this.fresh(this.spamUnit), spot = this.bestSpot(s.range); return !!spot && b.place(this.spamUnit, spot.x, spot.y).ok; }
     const br = t.level === 2 ? this.o.branches?.[t.unit] ?? (this.rng.next() < 0.5 ? 'a' : 'b') : undefined;
     return b.upgrade(t.id, br).ok;
   }
@@ -217,7 +220,7 @@ export class Bot {
     const b = this.b;
     const special = (id: FoeId) => id === 'foe_medic' || id === 'foe_warder' || id === 'foe_elite' || isBossId(id);
     const hunt = b.foes.some((f) => special(f.type));
-    const hunters = b.towers.filter((t) => t.level >= 3 && statsOf(t.unit, t.level, t.branch).maxTargets === 1);
+    const hunters = b.towers.filter((t) => t.level >= 3 && b.statsOf(t).maxTargets === 1);
     for (const t of hunters) b.setTarget(t.id, hunt ? 'strong' : 'first');
   }
 }

@@ -1,5 +1,20 @@
 # Thay đổi
 
+## 2.0.0 (đang làm, nhánh `bien-sau`)
+
+Bản mở rộng "Biển Sâu", làm theo `05-PROMPT-CLAUDE-TD-EXPANSION.md`, từng mốc một.
+
+### Mốc 1: sao, bể quay, bản lưu mới, ba độ khó
+
+- Cua lên tới 5★ bằng mảnh trùng. 2★ và 4★ thêm sát thương, 3★ và 5★ mở kỹ năng riêng. Mảnh dư của cua 5★ đổi 2 lấy 1 Mảnh Vạn Năng.
+- Bể quay chia theo độ hiếm 55/31/11/3, bảo hiểm 10, 40 và 80 lượt, chọn được cua mong muốn cho từng độ hiếm. Gọi 10 lật từng con hoặc lật hết.
+- Ba độ khó cho cả 20 màn: Thường, Khó, Ác Mộng. Khó và Ác Mộng có biến thể đợt, luôn báo trước. Kỳ Cựu cũ thành Khó, giữ nguyên sao.
+- 3 nhiệm vụ xoay vòng, không theo ngày, không hết hạn. Chơi lại được 20/35/50 ngọc.
+- Trang Đội cua mới: lọc, sắp xếp, thẻ chi tiết từng sao, lưu 3 đội có tên.
+- Màu mai mua bằng ngọc, không còn tranh mảnh với sao. Vỏ đã có giữ nguyên.
+- Bản lưu cũ tự lên bản 2. Bản gốc được cất riêng, không bị ghi đè.
+- Thay đổi cố ý: Sấm Sét và Nhật Thực không còn được tặng ở màn 15 và 20, thay bằng 10 vé mỗi màn. Ai đã có thì giữ.
+
 ## 1.0.0
 
 Game mới, thay game công thành Crab Siege. Bản cũ nằm nguyên trong `archive/crab-siege-v1/`.

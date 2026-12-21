@@ -1,14 +1,17 @@
 import { isFoeId } from '../data/enemies';
 import { CHALLENGES } from '../data/modes';
-import { SKINS, slotsAt, type SkinId } from '../data/rules';
+import { MISSIONS, missionById } from '../data/missions';
+import { MAX_STARS, PITY, SKINS, SLOT_STAGE, slotsAt, type SkinId } from '../data/rules';
 import { STAGE_COUNT } from '../data/stages';
-import { TARGET_MODES, UNIT_IDS, type Branch, type FoeId, type Mode, type TargetMode, type UnitId } from '../data/types';
-import { isUnitId } from '../data/units';
+import { DIFFICULTIES, RARITIES, TARGET_MODES, UNIT_IDS, type Branch, type Difficulty, type FoeId, type Mode, type Rarity, type TargetMode, type UnitId } from '../data/types';
+import { UNITS, isUnitId } from '../data/units';
 import type { Checkpoint } from '../sim/battle';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'crab_td_v1';
 export const BACKUP_KEY = 'crab_td_v1.backup';
+/** The last save written by version 1, kept apart so that later backups never replace it. */
+export const V1_KEY = 'crab_td_v1.before_v2';
 /** The siege prototype's save. It is only ever detected, never read into this game or changed. */
 export const OLD_SAVE_KEY = 'crab_siege.profile';
 
@@ -18,8 +21,10 @@ export interface Settings {
   shake: boolean; reducedMotion: boolean; quality: Quality; numbers: boolean; quickPlace: boolean;
 }
 export interface SavedRun {
-  runId: string; mode: Mode; ref: number; seed: number; squad: UnitId[]; highest: number; tutorial: boolean; cp: Checkpoint;
+  runId: string; mode: Mode; difficulty: Difficulty; ref: number; seed: number; squad: UnitId[]; stars: Partial<Record<UnitId, number>>; highest: number; tutorial: boolean; cp: Checkpoint;
 }
+export interface Pity { rare: number; epic: number; mythic: number }
+export interface SavedTeam { name: string; units: UnitId[] }
 export interface SavedLayout { unit: UnitId; x: number; y: number }
 export interface EndlessScore { wave: number; seed: number; squad: UnitId[] }
 
@@ -29,23 +34,36 @@ export interface Profile {
   tutorialDone: boolean;
   /** Best stars per stage, index 0 is stage 1. Zero means not cleared. */
   stars: number[];
-  veteran: number[];
+  hard: number[];
+  nightmare: number[];
   challenges: number[];
   owned: UnitId[];
   fresh: UnitId[];
+  /** Star level per crab; a missing entry means one star. */
+  levels: Partial<Record<UnitId, number>>;
   shards: Partial<Record<UnitId, number>>;
+  /** Universal shards, kept by the rarity they came from. They work on that rarity and everything below it. */
+  wild: Record<Rarity, number>;
   skins: string[];
   worn: Partial<Record<UnitId, SkinId>>;
   squad: UnitId[];
+  /** Named squads kept for later; an empty slot is null. */
+  teams: (SavedTeam | null)[];
   tickets: number;
   pearls: number;
   /** Saved generator state, so reloading can never re-roll a pull. */
   rng: number;
-  pity: { rare: number; mythic: number };
+  pity: Pity;
+  /** One favourite per rarity: half of that rarity's hits land on it. */
+  wish: Partial<Record<Rarity, UnitId>>;
   pulls: number;
   /** Receipts of finished battles that were already paid out. */
   claimed: string[];
   achievements: string[];
+  missions: { id: string; n: number }[];
+  /** Where the mission list continues, and how many were ever finished. */
+  missionAt: number;
+  missionsDone: number;
   branches: string[];
   seen: FoeId[];
   tips: string[];
@@ -64,10 +82,10 @@ export const defaultSettings = (reducedMotion = false): Settings => ({
 export function newProfile(seed: number, reducedMotion = false): Profile {
   return {
     version: SAVE_VERSION, started: false, tutorialDone: false,
-    stars: Array(STAGE_COUNT).fill(0) as number[], veteran: Array(STAGE_COUNT).fill(0) as number[], challenges: [],
-    owned: ['crab_brawler'], fresh: [], shards: {}, skins: [], worn: {}, squad: ['crab_brawler'],
-    tickets: 0, pearls: 0, rng: seed >>> 0, pity: { rare: 0, mythic: 0 }, pulls: 0,
-    claimed: [], achievements: [], branches: [], seen: [], tips: [],
+    stars: Array(STAGE_COUNT).fill(0) as number[], hard: Array(STAGE_COUNT).fill(0) as number[], nightmare: Array(STAGE_COUNT).fill(0) as number[], challenges: [],
+    owned: ['crab_brawler'], fresh: [], levels: {}, shards: {}, wild: { common: 0, rare: 0, epic: 0, mythic: 0 }, skins: [], worn: {}, squad: ['crab_brawler'], teams: [null, null, null],
+    tickets: 0, pearls: 0, rng: seed >>> 0, pity: { rare: 0, epic: 0, mythic: 0 }, wish: {}, pulls: 0,
+    claimed: [], achievements: [], missions: MISSIONS.slice(0, 3).map((m) => ({ id: m.id, n: 0 })), missionAt: 3, missionsDone: 0, branches: [], seen: [], tips: [],
     endless: { best: 0, scores: [] }, presets: {}, layouts: {}, run: null, settings: defaultSettings(reducedMotion),
   };
 }
@@ -75,6 +93,8 @@ export function newProfile(seed: number, reducedMotion = false): Profile {
 /** Stages open in order. The count of cleared stages from the start, plus one. */
 export const highestStage = (p: Pick<Profile, 'stars'>): number => Math.min(STAGE_COUNT, clearedCount(p) + 1);
 export const clearedCount = (p: Pick<Profile, 'stars'>): number => { const i = p.stars.findIndex((s) => s === 0); return i < 0 ? STAGE_COUNT : i; };
+export const boardOf = (p: Pick<Profile, 'stars' | 'hard' | 'nightmare'>, d: Difficulty): number[] => (d === 'normal' ? p.stars : d === 'hard' ? p.hard : p.nightmare);
+export const starOf = (p: Pick<Profile, 'levels'>, u: UnitId): number => p.levels[u] ?? 1;
 export const squadSlots = (p: Pick<Profile, 'stars'>): number => slotsAt(highestStage(p));
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -86,12 +106,26 @@ const strings = (v: unknown, max: number): string[] => [...new Set(list(v).filte
 const isBranch = (v: unknown): v is Branch => v === 'a' || v === 'b';
 const isMode = (v: unknown): v is TargetMode => (TARGET_MODES as readonly unknown[]).includes(v);
 
+/** Version 0 and 1 saves only ever knew twenty stages; the table may grow, this number may not. */
+const V1_STAGES = 20;
 /** One step per save version. `0` covers early builds that kept cleared stages as a plain list. */
 export const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {
   0: (raw) => ({
     ...raw, version: 1,
-    stars: Array.from({ length: STAGE_COUNT }, (_, i) => (list(raw.cleared).includes(i + 1) ? 1 : count(list(raw.stars)[i], 3))),
+    stars: Array.from({ length: V1_STAGES }, (_, i) => (list(raw.cleared).includes(i + 1) ? 1 : count(list(raw.stars)[i], 3))),
   }),
+  // Kỳ Cựu becomes Khó with the stars it earned. Shards, crabs, tickets and shells carry over untouched, so old shards can buy stars at once.
+  1: (raw) => {
+    const { veteran, pity, run, ...rest } = raw, old = isObject(pity) ? pity : {}, dry = count(old.rare, PITY.rare - 1);
+    const lost = isObject(run) && run.mode === 'veteran';
+    return {
+      ...rest, version: 2, hard: list(veteran).slice(0, V1_STAGES),
+      // Twenty dry pulls are now more than any guarantee asks for, so a waiting player gets the next one at once.
+      pity: { rare: dry, epic: count(old.rare, PITY.epic - 1), mythic: count(old.mythic, PITY.mythic - 1) },
+      run: lost ? null : isObject(run) ? { ...run, difficulty: 'normal', stars: {} } : null,
+      ...(lost ? { droppedRun: true } : {}),
+    };
+  },
 };
 export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   let r = raw;
@@ -101,8 +135,8 @@ export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
 
 function parseRun(v: unknown): SavedRun | null {
   if (!isObject(v) || !isObject(v.cp) || typeof v.runId !== 'string') return null;
-  const cp = v.cp, modes: Mode[] = ['campaign', 'veteran', 'challenge', 'endless'];
-  if (!modes.includes(v.mode as Mode) || !Array.isArray(cp.towers) || !isObject(cp.stats)) return null;
+  const cp = v.cp, modes: Mode[] = ['campaign', 'challenge', 'endless'];
+  if (!modes.includes(v.mode as Mode) || !DIFFICULTIES.includes(v.difficulty as Difficulty) || !isObject(v.stars) || !Array.isArray(cp.towers) || !isObject(cp.stats)) return null;
   const nums = ['nextWave', 'cash', 'nestHp', 'hornCooldown', 'hornUses', 'time'].every((k) => typeof cp[k] === 'number' && Number.isFinite(cp[k]) && (cp[k] as number) >= 0);
   const towers = cp.towers.every((t) => isObject(t) && isUnitId(t.unit) && typeof t.x === 'number' && typeof t.y === 'number' && typeof t.level === 'number'
     && t.level >= 0 && t.level <= 5 && (t.level < 3 ? t.branch === null : isBranch(t.branch)) && isMode(t.target));
@@ -118,6 +152,7 @@ export function parseProfile(input: unknown, seed: number, reducedMotion = false
   if (!isObject(input)) return p;
   if (typeof input.version === 'number' && input.version > SAVE_VERSION) { log('Bản lưu mới hơn game này'); return p; }
   const raw = migrate(input);
+  if (raw.droppedRun) log('Kỳ Cựu đã đổi thành Khó, nên trận Kỳ Cựu đang dở không tiếp tục được');
   const units = (v: unknown, where: string): UnitId[] => {
     const all = list(v), ok = [...new Set(all.filter(isUnitId))];
     for (const x of all) if (!isUnitId(x)) log(`Bỏ ID lạ ở ${where}: ${String(x).slice(0, 40)}`);
@@ -128,35 +163,53 @@ export function parseProfile(input: unknown, seed: number, reducedMotion = false
   // Stages open in order, so only an unbroken run from stage 1 is believable.
   let open = true;
   p.stars = p.stars.map((_, i) => { const s = open ? count(list(raw.stars)[i], 3) : 0; if (!s) open = false; return s; });
-  if (p.stars.every((s) => s > 0)) p.veteran = p.veteran.map((_, i) => count(list(raw.veteran)[i], 3));
+  p.hard = p.hard.map((_, i) => (p.stars[i] ? count(list(raw.hard)[i], 3) : 0));
+  p.nightmare = p.nightmare.map((_, i) => (p.hard[i] ? count(list(raw.nightmare)[i], 3) : 0));
   p.challenges = [...new Set(list(raw.challenges).filter((c): c is number => CHALLENGES.some((d) => d.id === c)))];
   p.owned = UNIT_IDS.filter((u) => u === 'crab_brawler' || units(raw.owned, 'owned').includes(u));
   p.fresh = units(raw.fresh, 'fresh').filter((u) => p.owned.includes(u));
   for (const u of UNIT_IDS) {
     const n = count(isObject(raw.shards) ? raw.shards[u] : 0, 99999);
     if (n) p.shards[u] = n;
+    const star = count(isObject(raw.levels) ? raw.levels[u] : 0, MAX_STARS);
+    if (star > 1 && p.owned.includes(u)) p.levels[u] = star;
     const worn = isObject(raw.worn) ? raw.worn[u] : undefined, preset = isObject(raw.presets) ? raw.presets[u] : undefined;
     if (SKINS.some((s) => s.id === worn) && list(raw.skins).includes(`${u}:${String(worn)}`)) p.worn[u] = worn as SkinId;
     if (isMode(preset)) p.presets[u] = preset;
   }
-  p.skins = strings(raw.skins, 40).filter((k) => { const [u, s] = k.split(':'); return isUnitId(u) && SKINS.some((x) => x.id === s); });
+  p.skins = strings(raw.skins, 80).filter((k) => { const [u, s] = k.split(':'); return isUnitId(u) && SKINS.some((x) => x.id === s); });
   p.squad = units(raw.squad, 'squad').filter((u) => p.owned.includes(u)).slice(0, squadSlots(p));
   if (!p.squad.length) p.squad = ['crab_brawler'];
+  p.teams = p.teams.map((_, i) => {
+    const t = list(raw.teams)[i];
+    if (!isObject(t) || typeof t.name !== 'string') return null;
+    const all = units(t.units, 'teams').filter((u) => p.owned.includes(u));
+    return all.length ? { name: t.name.slice(0, 16) || `Đội ${i + 1}`, units: all.slice(0, SLOT_STAGE.length) } : null;
+  });
   p.tickets = count(raw.tickets, 99999);
   p.pearls = count(raw.pearls);
   if (typeof raw.rng === 'number' && Number.isFinite(raw.rng)) p.rng = raw.rng >>> 0;
-  if (isObject(raw.pity)) p.pity = { rare: count(raw.pity.rare, 20), mythic: count(raw.pity.mythic, 80) };
+  if (isObject(raw.pity)) p.pity = { rare: count(raw.pity.rare, PITY.rare - 1), epic: count(raw.pity.epic, PITY.epic - 1), mythic: count(raw.pity.mythic, PITY.mythic - 1) };
+  for (const r of RARITIES) {
+    p.wild[r] = count(isObject(raw.wild) ? raw.wild[r] : 0, 99999);
+    const wish = isObject(raw.wish) ? raw.wish[r] : undefined;
+    if (isUnitId(wish) && UNITS[wish].rarity === r) p.wish[r] = wish;
+  }
+  const missions = list(raw.missions).filter((m): m is { id: string; n: number } => isObject(m) && typeof m.id === 'string' && !!missionById(m.id)).map((m) => ({ id: m.id, n: count(m.n, missionById(m.id)!.goal) }));
+  if (missions.length) p.missions = missions.filter((m, i) => missions.findIndex((o) => o.id === m.id) === i).slice(0, 3);
+  p.missionAt = typeof raw.missionAt === 'number' ? count(raw.missionAt) : p.missionAt;
+  p.missionsDone = count(raw.missionsDone);
   p.pulls = count(raw.pulls);
   p.claimed = strings(raw.claimed, 60);
   p.achievements = strings(raw.achievements, 40);
-  p.branches = strings(raw.branches, 40);
+  p.branches = strings(raw.branches, 80);
   p.seen = [...new Set(list(raw.seen).filter((x): x is FoeId => typeof x === 'string' && isFoeId(x)))];
-  p.tips = strings(raw.tips, 60);
+  p.tips = strings(raw.tips, 200);
   if (isObject(raw.endless)) {
     p.endless.best = count(raw.endless.best, 60);
     p.endless.scores = list(raw.endless.scores).filter(isObject).map((s) => ({ wave: count(s.wave, 60), seed: count(s.seed, 2 ** 32), squad: list(s.squad).filter(isUnitId) })).slice(0, 10);
   }
-  if (isObject(raw.layouts)) for (const [k, v] of Object.entries(raw.layouts).slice(0, 60)) {
+  if (isObject(raw.layouts)) for (const [k, v] of Object.entries(raw.layouts).slice(0, 80)) {
     p.layouts[k] = list(v).filter((t): t is SavedLayout => isObject(t) && isUnitId(t.unit) && typeof t.x === 'number' && typeof t.y === 'number').slice(0, 18);
   }
   p.run = parseRun(raw.run);
@@ -196,6 +249,10 @@ export class ProfileStore {
     let raw: unknown = null, text: string | null = null;
     try { text = storage?.getItem(SAVE_KEY) ?? null; raw = text ? JSON.parse(text) : null; } catch { raw = null; this.notes.push('Bản lưu hỏng, đã bắt đầu bản mới'); }
     if (text && (raw === null || (isObject(raw) && raw.version !== SAVE_VERSION))) this.write(BACKUP_KEY, text);
+    // The untouched original goes to a key of its own first, once, before anything is converted.
+    let kept: string | null = null;
+    try { kept = storage?.getItem(V1_KEY) ?? null; } catch { kept = null; }
+    if (text && !kept && isObject(raw) && (raw.version ?? 0) as number < 2) this.write(V1_KEY, text);
     this.current = parseProfile(raw, makeSeed(), reducedMotion, (m) => this.notes.push(m));
     let old = false;
     try { old = !!storage?.getItem(OLD_SAVE_KEY); } catch { old = false; }

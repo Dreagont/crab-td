@@ -94,7 +94,7 @@ describe('waves', () => {
     expect(b.callWave()).toEqual({ ok: true, bonus: 0 });
     expect(b.callWave()).toEqual({ ok: false, issue: 'spawning' });
     b.step();
-    b.foes[0]!.hp = 0.0001; b.foes[0]!.dots.push({ towerId: 1, unit: 'crab_hexer', dps: 90, left: 1, key: 'x' });
+    b.foes[0]!.hp = 0.0001; b.foes[0]!.dots.push({ towerId: 1, unit: 'crab_hexer', kind: 'acid', stacks: 1, dps: 90, left: 1, key: 'x' });
     b.step();
     expect(b.cash).toBe(50);
     expect(b.countdown).toBe(8);
@@ -110,7 +110,7 @@ describe('waves', () => {
   });
   it('gifts arrive when their wave is clear, also for a player who always calls the next wave early', () => {
     const b = new Battle(config({ squad: ['crab_brawler'], horn: false, grants: [{ wave: 2, unit: 'crab_artillery' }], unlocks: [{ wave: 2, feature: 'horn' }], waves: [wave([{ hp: 1e6 }]), wave([{ hp: 1e6 }]), wave([{ hp: 1e6 }])] }));
-    const kill = (index: number) => { b.foes.find((f) => f.wave === index)!.dots.push({ towerId: 1, unit: 'crab_hexer', dps: 1e9, left: 1, key: 'x' }); b.step(); };
+    const kill = (index: number) => { b.foes.find((f) => f.wave === index)!.dots.push({ towerId: 1, unit: 'crab_hexer', kind: 'acid', stacks: 1, dps: 1e9, left: 1, key: 'x' }); b.step(); };
     b.callWave(); b.step(); b.callWave(); b.step();
     // Wave 2 falls first: wave 1 is still walking, so nothing is due yet.
     kill(1);
@@ -123,7 +123,7 @@ describe('waves', () => {
   it('starts the next wave by itself after eight seconds, with no bonus', () => {
     const b = new Battle(config({ waves: [wave([{ hp: 1 }]), wave([{ hp: 1 }])] }));
     b.callWave(); b.step();
-    b.foes[0]!.dots.push({ towerId: 1, unit: 'crab_hexer', dps: 90, left: 1, key: 'x' });
+    b.foes[0]!.dots.push({ towerId: 1, unit: 'crab_hexer', kind: 'acid', stacks: 1, dps: 90, left: 1, key: 'x' });
     b.step();
     for (let i = 0; i < 239; i++) b.step();
     expect(b.nextWave).toBe(1);

@@ -2,7 +2,7 @@ import type { KeyValueStore } from './profile';
 
 export type LogName =
   | 'session' | 'battle_start' | 'place' | 'upgrade' | 'branch' | 'sell' | 'horn' | 'leak' | 'wave' | 'result'
-  | 'retry' | 'quit' | 'pull' | 'skip_tutorial' | 'resume';
+  | 'retry' | 'quit' | 'pull' | 'skip_tutorial' | 'resume' | 'star_up';
 interface Entry { t: number; name: LogName; data?: Record<string, unknown> }
 
 const KEY = 'crab_td_v1.playlog';

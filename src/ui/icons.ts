@@ -30,6 +30,8 @@ const ART = {
   gift: `<path d="M3.500 10h17v11h-17z" fill="#ff8f7a" ${S}/><path d="M2.500 6.500h19V11h-19z" fill="#ffb06b" ${S}/><path d="M12 6.500V21M12 6.500C9 2 5.500 3 7.500 6.500M12 6.500C15 2 18.500 3 16.500 6.500" ${L('#fff6dc', 2.2)}/>`,
   trophy: `<path d="M7 3.500h10V9a5 5 0 0 1-10 0z" fill="#ffd34d" ${S}/><path d="M7 5H3.500c0 3.500 1.500 5 3.800 5M17 5h3.500c0 3.500-1.500 5-3.800 5" ${L('#e2ad4c', 2.2)}/><path d="M10.500 14h3v3h3v3.500h-9V17h3z" fill="#e2ad4c" ${S}/>`,
   map: `<path d="m2.500 5.500 6-2.500 7 2.500 6-2.500v15.500l-6 2.500-7-2.500-6 2.500z" fill="#8fd8c8" ${S}/><path d="M8.500 3v15.500M15.500 5.500V21" ${L('#141a2e', 1.8)}/>`,
+  shard: `<path d="M12 2.500 18.500 9 14 21.500H9L5 10z" fill="#c9a6ff" ${S}/><path d="M12 2.500 11 12l-6-2M11 12l7.500-3M11 12l-1.500 9" ${L('#7a55b8', 1.6)}/>`,
+  save: `<path d="M4 3.500h13L20.500 7v13.500H4z" fill="#8fd8c8" ${S}/><path d="M8 3.500h7v5H8zM7.500 13h9.500v7.500H7.500z" fill="#f6e7c4" ${S}/>`,
   crab: `<path d="M4 14 8 8l4 2 4-2 4 6-3.500 5.500h-9z" fill="#ff6f5e" ${S}/><path d="M4 9.500C1.500 7 3 3 6.500 4M20 9.500C22.500 7 21 3 17.500 4" ${L('#ff6f5e', 3)}/><circle cx="10" cy="14" r="1.300" fill="#141a2e"/><circle cx="14" cy="14" r="1.300" fill="#141a2e"/>`,
 } as const;
 export type IconName = keyof typeof ART;

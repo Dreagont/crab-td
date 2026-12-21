@@ -1,0 +1,55 @@
+import { TICK } from '../data/rules';
+import { SKILL } from '../data/stars';
+import type { UnitId } from '../data/types';
+import { statsOf } from '../data/units';
+import { payload, type Payload } from './attacks';
+import type { Battle, Blow, Tower } from './battle';
+import type { Foe } from './foe';
+import { addDot, freeze, push } from './status';
+
+/** Star skills that change behaviour. Skills that only change a number are applied in data/stars.ts. */
+export const unitOf = (form: string): UnitId => form.replace(/_(base|a|b)$/, '') as UnitId;
+
+/** Called once per shot. True turns this swing into a full circle. */
+export function beforeFire(t: Tower): boolean {
+  return t.unit === 'crab_brawler' && t.star >= 5 && t.shots % SKILL.brawlerSpin.every === 0;
+}
+
+export function afterHit(b: Battle, f: Foe, p: Payload, unit: UnitId): void {
+  if (p.star < 3) return;
+  const t = b.tower(p.towerId);
+  if (unit === 'crab_frost' && !f.boss) {
+    f.chill++;
+    if (f.chill >= SKILL.frostChill.hits) { f.chill = 0; freeze(b, f, SKILL.frostChill.freeze, p.towerId); }
+  } else if (unit === 'crab_guard' && p.star >= 5 && t && t.shots % SKILL.guardShove.every === 0) push(b, f, SKILL.guardShove.push);
+}
+
+/** Runs right after a foe falls, whatever killed it. `t` is the crab credited with the kill, if it is still standing. */
+export function onKill(b: Battle, f: Foe, blow: Blow, t: Tower | undefined): void {
+  if (t && t.star >= 3 && blow.via === 'hit') {
+    if (t.unit === 'crab_brawler') { t.haste = SKILL.brawlerRush.haste; t.hasteLeft = SKILL.brawlerRush.dur; }
+    else if (t.unit === 'crab_eclipse') t.cooldown -= b.statsOf(t).period * SKILL.eclipseRefund;
+  }
+  if (t && t.unit === 'crab_hexer' && t.star >= 3 && blow.via === 'acid') {
+    const s = b.statsOf(t), burst = SKILL.hexerBurst;
+    b.emit({ type: 'splash', x: f.x, y: f.y, r: burst.radius, form: blow.key });
+    if (s.dot) for (const o of b.near4(f.x, f.y, burst.radius, burst.max, f)) addDot(o, 'acid', { towerId: t.id, key: blow.key }, t.unit, s.dot.dps * burst.share, burst.dur);
+  }
+  const icy = f.freezeLeft > 0 ? b.tower(f.frozenBy) : undefined;
+  if (icy && icy.unit === 'crab_frost' && icy.star >= 5) {
+    const p = payload(b, icy, statsOf(icy.unit, icy.level, icy.branch, icy.star)), shard = SKILL.frostShatter;
+    b.emit({ type: 'splash', x: f.x, y: f.y, r: shard.radius, form: p.form });
+    for (const o of b.near4(f.x, f.y, shard.radius, shard.max, f)) b.hurt(o, p.damage * shard.share * (1 - b.armorOf(o)), { key: p.key, towerId: icy.id, form: p.form, primary: false, via: 'hit' });
+  }
+}
+
+/** Skills on a clock. They only count time while a wave is on the field, so waiting never charges them. */
+export function skillStep(b: Battle, t: Tower): void {
+  if (t.unit !== 'crab_eclipse' || t.star < 5 || b.phase !== 'wave') return;
+  t.skillT += TICK;
+  if (t.skillT < SKILL.eclipseSky.every - 1e-9 || !b.foes.some((f) => f.alive)) return;
+  t.skillT = 0;
+  const p = payload(b, t, b.statsOf(t), SKILL.eclipseSky.damage);
+  b.emit({ type: 'sky', x: t.x, y: t.y });
+  for (const f of [...b.foes]) if (f.alive) b.hurt(f, p.damage * (1 - b.armorOf(f)), { key: p.key, towerId: t.id, form: p.form, primary: false, via: 'hit' });
+}

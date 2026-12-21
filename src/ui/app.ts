@@ -1,11 +1,11 @@
 import { GameAudio } from '../audio/audio';
-import { campaignConfig, challengeConfig, endlessConfig, sandboxConfig, veteranConfig } from '../data/modes';
-import type { BattleConfig, Mode, UnitId } from '../data/types';
+import { campaignConfig, challengeConfig, endlessConfig, sandboxConfig } from '../data/modes';
+import type { BattleConfig, Difficulty, Mode, UnitId } from '../data/types';
 import { PlayLog } from '../meta/playlog';
 import { ProfileStore, highestStage, type KeyValueStore, type Profile, type SavedRun, type Settings } from '../meta/profile';
-import { settle, type Rewards } from '../meta/progression';
+import { settle, type Finished, type Rewards } from '../meta/progression';
 import { Assets } from '../render/assets';
-import { Battle } from '../sim/battle';
+import { Battle, emptyStats } from '../sim/battle';
 import { ArtView } from './art';
 import { BattleScreen } from './battle';
 import { h } from './dom';
@@ -83,9 +83,8 @@ export class App {
   }
   private leaveBattle(): void { this.battle?.destroy(); this.battle = null; this.lobby?.destroy(); this.lobby = null; }
 
-  private config(mode: Mode, ref: number, o: { runId: string; seed: number; squad: UnitId[]; highest: number; tutorial: boolean }): BattleConfig {
+  private config(mode: Mode, ref: number, o: Omit<SavedRun, 'cp'>): BattleConfig {
     switch (mode) {
-      case 'veteran': return veteranConfig(ref, o);
       case 'challenge': return challengeConfig(ref, o);
       case 'endless': return endlessConfig(o);
       case 'sandbox': return sandboxConfig(o.squad[0]!, o);
@@ -93,12 +92,12 @@ export class App {
     }
   }
 
-  /** Starts a fresh battle. The squad is copied here, so later menu changes cannot reach into it. */
-  play(mode: Mode, ref: number, trial?: UnitId): void {
+  /** Starts a fresh battle. Squad and stars are copied here, so later menu changes cannot reach into it. */
+  play(mode: Mode, ref: number, o: { trial?: UnitId; difficulty?: Difficulty } = {}): void {
     const p = this.profile;
-    const run = {
-      runId: `${Date.now().toString(36)}-${++this.runs}-${randomSeed().toString(36)}`, mode, ref, seed: randomSeed(),
-      squad: trial ? [trial] : [...p.squad], highest: highestStage(p), tutorial: mode === 'campaign' && ref === 1 && !p.tutorialDone,
+    const run: Omit<SavedRun, 'cp'> = {
+      runId: `${Date.now().toString(36)}-${++this.runs}-${randomSeed().toString(36)}`, mode, difficulty: o.difficulty ?? 'normal', ref, seed: randomSeed(),
+      squad: o.trial ? [o.trial] : [...p.squad], stars: { ...p.levels }, highest: highestStage(p), tutorial: mode === 'campaign' && ref === 1 && !p.tutorialDone,
     };
     if (!p.started || (mode !== 'sandbox' && p.run)) this.patch({ started: true, ...(mode === 'sandbox' ? {} : { run: null }) });
     this.enter(new Battle(this.config(mode, ref, run)), run, false);
@@ -110,7 +109,7 @@ export class App {
   private enter(b: Battle, run: Omit<SavedRun, 'cp'>, resumed: boolean): void {
     this.leaveBattle();
     this.closeDialogs();
-    this.log.add('battle_start', { mode: run.mode, ref: run.ref, seed: run.seed, squad: run.squad, resumed });
+    this.log.add('battle_start', { mode: run.mode, difficulty: run.difficulty, ref: run.ref, seed: run.seed, squad: run.squad, resumed });
     this.battle = new BattleScreen(this, b, run, resumed);
     this.stage.replaceChildren(this.battle.root);
     this.battle.begin();
@@ -119,9 +118,13 @@ export class App {
   /** Pays out a finished battle and saves before anything is shown. */
   finish(b: Battle): Rewards | null {
     const c = b.config;
-    this.log.add('result', { mode: c.mode, ref: c.ref, seed: c.seed, win: b.outcome === 'win', nestHp: b.nestHp, wave: b.nextWave, time: Math.round(b.time), cash: Math.floor(b.cash), leaks: b.stats.leaks.length, horn: b.stats.hornUses });
+    this.log.add('result', { mode: c.mode, difficulty: c.difficulty, ref: c.ref, seed: c.seed, win: b.outcome === 'win', nestHp: b.nestHp, wave: b.nextWave, time: Math.round(b.time), cash: Math.floor(b.cash), leaks: b.stats.leaks.length, horn: b.stats.hornUses });
     if (c.mode === 'sandbox') return null;
-    const out = settle(this.profile, { runId: c.runId, mode: c.mode, ref: c.ref, win: b.outcome === 'win', nestHp: b.nestHp, clearedWaves: b.cleared, seed: c.seed, squad: b.config.squad });
+    const st = b.stats, f: Finished = {
+      runId: c.runId, mode: c.mode, difficulty: c.difficulty, ref: c.ref, win: b.outcome === 'win', nestHp: b.nestHp, maxNest: c.nestHp, clearedWaves: b.cleared, seed: c.seed, squad: c.squad,
+      units: st.units, placed: st.placed, hornUses: st.hornUses, leaks: st.leaks.length, kills: st.kills, earlyBonus: st.earlyBonus, branches: st.branches.length, bosses: st.bosses,
+    };
+    const out = settle(this.profile, f);
     if (!out) return null;
     this.commit(out.profile);
     return out.rewards;
@@ -129,7 +132,11 @@ export class App {
 
   /** Closes a saved expedition without reopening it: pays for its cleared waves, once. */
   settleAbandoned(run: SavedRun): void {
-    const out = settle(this.profile, { runId: run.runId, mode: run.mode, ref: run.ref, win: false, nestHp: run.cp.nestHp, clearedWaves: run.cp.nextWave, seed: run.seed, squad: run.squad });
+    const st = { ...emptyStats(), ...run.cp.stats };
+    const out = settle(this.profile, {
+      runId: run.runId, mode: run.mode, difficulty: run.difficulty, ref: run.ref, win: false, nestHp: run.cp.nestHp, maxNest: run.cp.nestHp, clearedWaves: run.cp.nextWave, seed: run.seed, squad: run.squad,
+      units: st.units, placed: st.placed, hornUses: st.hornUses, leaks: st.leaks.length, kills: st.kills, earlyBonus: st.earlyBonus, branches: st.branches.length, bosses: st.bosses,
+    });
     if (out) { this.commit(out.profile); this.toast(`Viễn Chinh: +${out.rewards.endlessPearls} ngọc`, 'good'); } else this.patch({ run: null });
   }
 

@@ -9,11 +9,17 @@ export type FoeId = EnemyId | BossId;
 export type Branch = 'a' | 'b';
 export type FormKey = 'base' | Branch;
 export type Rarity = 'common' | 'rare' | 'epic' | 'mythic';
+export const RARITIES: readonly Rarity[] = ['common', 'rare', 'epic', 'mythic'];
+/** What a crab is for, used by the squad filter, the pre-battle warnings and the missions. */
+export type Role = 'single' | 'area' | 'control' | 'support' | 'income';
+export const ROLES: readonly Role[] = ['single', 'area', 'control', 'support', 'income'];
 export type Biome = 'reef' | 'dunes' | 'frost' | 'abyss';
 export const BIOMES: readonly Biome[] = ['reef', 'dunes', 'frost', 'abyss'];
 export type TargetMode = 'first' | 'strong' | 'last' | 'close';
 export const TARGET_MODES: readonly TargetMode[] = ['first', 'strong', 'last', 'close'];
 export type Point = readonly [number, number];
+/** Star level of a crab, 1 to 5. */
+export type Stars = 1 | 2 | 3 | 4 | 5;
 
 /**
  * claw    one target, instant impact
@@ -41,6 +47,8 @@ export interface LevelStats {
   bounce?: number;
   /** World units per second, for bolt and pierce. */
   speed?: number;
+  /** Extra foes a single-target bolt carries on to after its first hit. */
+  hops?: number;
   /** Armor points ignored by this hit, as a fraction (0.35 = 35 points). */
   pen?: number;
   slow?: { pct: number; dur: number };
@@ -55,6 +63,7 @@ export interface UnitDef {
   id: UnitId;
   name: string;
   rarity: Rarity;
+  roles: readonly Role[];
   role: string;
   blurb: string;
   costs: readonly [number, number, number, number, number, number];
@@ -76,7 +85,7 @@ export interface EnemyDef {
   counter: string;
 }
 
-export interface AddGroup { foe: EnemyId; count: number; spacing: number; entry?: 0 | 1 }
+export interface AddGroup { foe: EnemyId; count: number; spacing: number; entry?: number }
 export interface BossPhase {
   at: number;
   kind: 'armor' | 'summon' | 'jam' | 'ward' | 'enrage';
@@ -124,15 +133,22 @@ export interface StageDef {
   unlock: string;
 }
 
-export type Mode = 'campaign' | 'veteran' | 'challenge' | 'endless' | 'sandbox';
+export type Mode = 'campaign' | 'challenge' | 'endless' | 'sandbox';
+export type Difficulty = 'normal' | 'hard' | 'nightmare';
+export const DIFFICULTIES: readonly Difficulty[] = ['normal', 'hard', 'nightmare'];
 
-export interface SpawnEvent { t: number; foe: FoeId; entry: 0 | 1; hp: number; index: number }
-export interface WavePlan { token: string; tier: number; spawns: SpawnEvent[]; income: number; boss: BossId | null; bossHp: number }
+/** Twists a wave can carry on the two harder difficulties. They never touch a boss. */
+export const WAVE_MODS = ['shell', 'rage', 'horde', 'elite', 'slick', 'regen', 'stone', 'night', 'tight'] as const;
+export type WaveMod = (typeof WAVE_MODS)[number];
+
+export interface SpawnEvent { t: number; foe: FoeId; entry: number; hp: number; index: number; big?: boolean }
+export interface WavePlan { token: string; tier: number; spawns: SpawnEvent[]; income: number; boss: BossId | null; bossHp: number; mods: WaveMod[] }
 
 /** Everything a battle needs; a battle never looks at the save file. */
 export interface BattleConfig {
   runId: string;
   mode: Mode;
+  difficulty: Difficulty;
   /** Stage number, challenge number, or 0. */
   ref: number;
   title: string;
@@ -143,6 +159,8 @@ export interface BattleConfig {
   waves: WavePlan[];
   stageHp: number;
   squad: UnitId[];
+  /** Star level of each crab brought along; anything missing fights at one star. */
+  stars: Partial<Record<UnitId, number>>;
   maxTowers: number;
   maxLevel: number;
   horn: boolean;

@@ -1,6 +1,6 @@
 import { BOSSES, ENEMIES, foeName, isBossId } from '../data/enemies';
 import type { FoeId } from '../data/types';
-import { UNITS, costTo, statsOf } from '../data/units';
+import { UNITS, costTo } from '../data/units';
 import type { Battle } from '../sim/battle';
 
 /**
@@ -12,7 +12,7 @@ export function lossAdvice(b: Battle): string[] {
   const cost = new Map<FoeId, number>();
   for (const l of leaks) cost.set(l.foe, (cost.get(l.foe) ?? 0) + (isBossId(l.foe) ? BOSSES[l.foe].leak : ENEMIES[l.foe].leak));
   const worst = [...cost].sort((a, z) => z[1] - a[1])[0];
-  const stats = b.towers.map((t) => statsOf(t.unit, t.level, t.branch));
+  const stats = b.towers.map((t) => b.statsOf(t));
   if (worst) {
     const [foe, hp] = worst, wave = leaks.find((l) => l.foe === foe)!.wave + 1;
     const head = `${foeName(foe)} lấy mất ${Math.min(hp, b.config.nestHp)} máu tổ, từ đợt ${wave}.`;

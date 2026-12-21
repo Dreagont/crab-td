@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { TRACKS, barEvents, barSeconds, trackSeconds } from '../src/audio/music';
 import { isFoeId } from '../src/data/enemies';
-import { CHALLENGES, campaignConfig, challengeConfig, endlessConfig, endlessWave, veteranConfig } from '../src/data/modes';
-import { BANNER, levelCapAt, slotsAt } from '../src/data/rules';
-import { STAGES } from '../src/data/stages';
-import { UNIT_IDS, type BattleConfig, type UnitId } from '../src/data/types';
+import { CHALLENGES, campaignConfig, challengeConfig, endlessConfig, endlessWave } from '../src/data/modes';
+import { RATES, levelCapAt, slotsAt } from '../src/data/rules';
+import { STAGES, STAGE_COUNT } from '../src/data/stages';
+import { DIFFICULTIES, UNIT_IDS, type BattleConfig, type UnitId } from '../src/data/types';
 import { UNITS, areaDps, singleDps, statsOf } from '../src/data/units';
 import { compileWave, countFoes, parseToken } from '../src/data/waves';
 import { backdropLevels, readManifest } from '../src/render/manifest';
@@ -31,8 +31,8 @@ describe('waves', () => {
     expect([w.boss, b.hp, b.t, w.spawns.length]).toEqual(['boss_reef_warden', 4200, 6.4, 9]);
   });
   it('every battle of every mode uses known foes, sane numbers and rising times', () => {
-    const all: BattleConfig[] = [...STAGES.flatMap((s) => [campaignConfig(s.id, o), veteranConfig(s.id, o)]), ...CHALLENGES.map((c) => challengeConfig(c.id, o)), endlessConfig(o)];
-    expect(all).toHaveLength(20 + 20 + 8 + 1);
+    const all: BattleConfig[] = [...STAGES.flatMap((s) => DIFFICULTIES.map((difficulty) => campaignConfig(s.id, { ...o, difficulty }))), ...CHALLENGES.map((c) => challengeConfig(c.id, o)), endlessConfig(o)];
+    expect(all).toHaveLength(STAGE_COUNT * 3 + CHALLENGES.length + 1);
     for (const c of all) for (const w of c.waves) {
       expect(w.spawns.length).toBeGreaterThan(0);
       w.spawns.forEach((s, i) => { expect(isFoeId(s.foe)).toBe(true); expect(s.hp).toBeGreaterThan(0); if (i) expect(s.t).toBeGreaterThanOrEqual(w.spawns[i - 1]!.t); });
@@ -62,10 +62,10 @@ describe('units', () => {
     expect(areaDps(statsOf('crab_artillery', 0, null))).toBeCloseTo((26 * 6) / 1.9, 6);
     expect(singleDps(statsOf('crab_storm', 3, 'b'))).toBeCloseTo((125 * (1 + 0.5 / 3)) / 1.6, 6);
   });
-  it('has eight crabs, two different branches each, and a summon table that adds up to 100', () => {
+  it('gives every crab two different branches, and rates that add up to 100', () => {
     expect(Object.keys(UNITS)).toEqual([...UNIT_IDS]);
     for (const u of UNIT_IDS) { expect(UNITS[u].costs).toHaveLength(6); expect(statsOf(u, 3, 'a')).not.toEqual(statsOf(u, 3, 'b')); }
-    expect(BANNER.reduce((s, b) => s + b.weight, 0)).toBe(100);
+    expect(Object.values(RATES).reduce((s, r) => s + r, 0)).toBe(100);
   });
   it('opens slots and levels at the published stages', () => {
     expect([1, 2, 3, 4, 20].map(slotsAt)).toEqual([2, 3, 4, 5, 5]);

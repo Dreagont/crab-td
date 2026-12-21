@@ -1,8 +1,9 @@
 import { COMBAT, HORN, MEDIC, PLACE, WARDER, type SkinId } from '../data/rules';
 import type { FoeId, UnitId } from '../data/types';
-import { formOf, statsOf } from '../data/units';
+import { formOf } from '../data/units';
 import type { Battle, BattleEvent, Foe, Projectile, Tower } from '../sim/battle';
 import type { Assets, Sprite } from './assets';
+import { drawFoeState, drawPlates, drawStars, drawZones, nightVeil } from './field';
 import { CAPS, Fx, easeOut, type Level } from './fx';
 import { Terrain, fitView, lookOf, tracePath, type Insets, type View } from './terrain';
 
@@ -26,6 +27,9 @@ const ANIM: Record<UnitId, Anim> = {
   crab_storm: { bob: 1.8, pace: 2.2, lunge: 0, recoil: 5, squash: 0.05, hold: 0.22 },
   crab_eclipse: { bob: 2, pace: 1.4, lunge: 3, recoil: 4, squash: 0.05, hold: 0.28 },
 };
+/** The leading foe of an Elite wave stands out by size alone. */
+const BIG = 1.4;
+export const foeSize = (f: Pick<Foe, 'type' | 'child' | 'boss' | 'big'>): number => FOE_SIZE[f.type] * (f.child && !f.boss ? 0.82 : 1) * (f.big ? BIG : 1);
 const BRANCH_COLOR = { a: '#ffb545', b: '#8fd8ff' } as const;
 
 export interface Ghost { unit: UnitId; x: number; y: number; ok: boolean; range: number }
@@ -107,6 +111,7 @@ export class Renderer {
     this.bodies(b, alpha, dt);
     this.shots(b, alpha);
     this.fx.drawOver(g);
+    if (nightVeil(b)) { g.globalAlpha = 0.2; g.fillStyle = '#0a1238'; g.fillRect(-400, -400, 1800, 1400); g.globalAlpha = 1; }
     this.bossMarks(b);
     this.overheads(b, alpha);
     if (this.look.numbers) this.fx.drawTexts(g);
@@ -130,15 +135,16 @@ export class Renderer {
 
   private areas(b: Battle, o: Overlay): void {
     const g = this.g;
+    drawZones(g, b.zones, this.now, this.look.reduced);
     for (const w of b.wards) {
       g.globalAlpha = 0.2; g.fillStyle = '#9fe6ff'; g.beginPath(); g.arc(w.x, w.y, w.r, 0, TAU); g.fill();
       g.globalAlpha = 0.8; g.strokeStyle = '#e6fbff'; g.lineWidth = 2.5; g.setLineDash([8, 6]); g.stroke(); g.setLineDash([]);
     }
     const t = o.selected ? b.tower(o.selected) : undefined;
     if (t) {
-      const s = statsOf(t.unit, t.level, t.branch);
-      this.rangeCircle(b, t.x, t.y, s.range, '#ffffff', 0.14);
-      if (o.nextRange > s.range) { g.globalAlpha = 0.9; g.strokeStyle = '#ffd98a'; g.lineWidth = 2; g.setLineDash([7, 6]); g.beginPath(); g.arc(t.x, t.y, o.nextRange, 0, TAU); g.stroke(); g.setLineDash([]); }
+      const range = b.reach(t);
+      this.rangeCircle(b, t.x, t.y, range, '#ffffff', 0.14);
+      if (o.nextRange > range) { g.globalAlpha = 0.9; g.strokeStyle = '#ffd98a'; g.lineWidth = 2; g.setLineDash([7, 6]); g.beginPath(); g.arc(t.x, t.y, o.nextRange, 0, TAU); g.stroke(); g.setLineDash([]); }
       g.globalAlpha = 1; g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.beginPath(); g.ellipse(t.x, t.y + 5, 29, 21, 0, 0, TAU); g.stroke();
     }
     g.globalAlpha = 1;
@@ -180,9 +186,8 @@ export class Renderer {
       const a = p.points[0]!;
       list.push({ y: a[1] - 2, draw: () => { this.shadow(a[0], a[1] + 4, 44, 0.24); this.put(this.sprite('prop_spawn_gate', 112), a[0], a[1] + 14); } });
     }
-    const end = b.paths[0]!.points.at(-1)!;
     this.nestHurt = Math.max(0, this.nestHurt - dt);
-    list.push({ y: end[1] + 20, draw: () => {
+    for (const end of b.nests) list.push({ y: end[1] + 20, draw: () => {
       const k = this.nestHurt > 0 && !this.look.reduced ? Math.sin(this.nestHurt * 60) * 3 * this.nestHurt : 0;
       this.shadow(end[0] + 4, end[1] + 14, 48, 0.26);
       this.put(this.sprite('prop_nest', 124), end[0] + 8 + k, end[1] + 22, 1 + this.nestHurt * 0.05, 1 - this.nestHurt * 0.08);
@@ -201,12 +206,12 @@ export class Renderer {
   }
 
   private footOf(b: Battle, f: Foe, alpha: number): { x: number; y: number } {
-    const path = b.paths[f.route]!, p = path.at(f.prevDist + (f.dist - f.prevDist) * alpha);
+    const path = b.track(f), p = path.at(f.prevDist + (f.dist - f.prevDist) * alpha);
     return { x: p.x - p.ty * f.lane, y: p.y + p.tx * f.lane + 9 };
   }
 
   private tower(b: Battle, t: Tower, alpha: number): void {
-    const a = ANIM[t.unit], s = statsOf(t.unit, t.level, t.branch), time = b.time + alpha / 30;
+    const a = ANIM[t.unit], s = b.statsOf(t), time = b.time + alpha / 30;
     const flip = t.aimX < -0.12, molt = time - t.moltAt;
     let form = formOf(t.unit, t.branch), pose = 'idle', ox = 0, oy = 0, kx = 1, ky = 1, white = false;
     const sinceFire = time - t.firedAt;
@@ -233,7 +238,7 @@ export class Renderer {
   }
 
   private foeBody(f: Foe, p: { x: number; y: number }, dt: number): void {
-    const size = FOE_SIZE[f.type] * (f.child && !f.boss ? 0.82 : 1), stride = f.dist / (f.boss ? 11 : size * 0.16);
+    const size = foeSize(f), stride = f.dist / (f.boss ? 11 : size * 0.16);
     // Turning around is a quick squeeze, never a rotation of the painted body.
     const was = this.spin.get(f.id) ?? f.facing, turn = was + Math.sign(f.facing - was) * Math.min(Math.abs(f.facing - was), dt * 12);
     this.spin.set(f.id, turn);
@@ -244,6 +249,7 @@ export class Renderer {
     this.shadow(p.x, p.y - 2, size * 0.36);
     const s = this.sprite(`${f.type}_idle`, size, { flip: turn < 0, white: hurt > 0.05 });
     this.put(s, p.x, p.y - hop * (f.boss ? 2.4 : 2), Math.max(0.15, Math.abs(turn)) * grow * (1 + (1 - hop) * 0.02), grow * (0.98 + hop * 0.035), roll);
+    drawFoeState(this.g, f, p.x, p.y, size, this.now, this.look.reduced);
   }
 
   private corpse(c: Corpse): void {
@@ -327,7 +333,7 @@ export class Renderer {
   private overheads(b: Battle, alpha: number): void {
     const g = this.g;
     for (const f of b.foes) {
-      const p = this.footOf(b, f, alpha), size = FOE_SIZE[f.type] * (f.child ? 0.82 : 1), w = f.boss ? 92 : Math.max(26, size * 0.62), top = p.y - size * (f.type === 'boss_frost_matron' ? 0.86 : 0.74);
+      const p = this.footOf(b, f, alpha), size = foeSize(f), w = f.boss ? 92 : Math.max(26, size * 0.62), top = p.y - size * (f.type === 'boss_frost_matron' ? 0.86 : 0.74);
       if (f.hp < f.maxHp - 0.01 || f.boss) {
         g.fillStyle = 'rgba(16,24,44,.86)'; g.fillRect(p.x - w / 2 - 1.5, top - 1.5, w + 3, f.boss ? 10 : 7);
         g.fillStyle = f.boss ? '#ff6f5e' : '#f2594b'; g.fillRect(p.x - w / 2, top, w * Math.max(0, f.hp / f.maxHp), f.boss ? 7 : 4);
@@ -337,8 +343,10 @@ export class Renderer {
       if (f.buffLeft > 0) marks.push(['buff', f.buffLeft / (f.boss ? 4 : WARDER.dur)]);
       if (f.breakLeft > 0) marks.push(['break', f.breakLeft / 3]);
       if (f.slowLeft > 0) marks.push(['slow', f.slowLeft / 2]);
-      if (f.dots.length) marks.push(['acid', f.dots[0]!.left / 4]);
+      const acid = f.dots.find((d) => d.kind === 'acid');
+      if (acid) marks.push(['acid', acid.left / 4]);
       marks.forEach(([kind, left], i) => this.mark(kind, p.x + (i - (marks.length - 1) / 2) * 13, top - 8, Math.min(1, left)));
+      if (f.plates > 0) drawPlates(g, p.x, top - (marks.length ? 20 : 8), f.plates);
       if (f.warn === 1) { g.strokeStyle = '#8fb8ff'; g.lineWidth = 2.5; g.globalAlpha = 0.5 + Math.sin(this.now * 18) * 0.4; g.beginPath(); g.arc(p.x, p.y - 9, WARDER.radius, 0, TAU); g.stroke(); g.globalAlpha = 1; }
     }
     for (const t of b.towers) {
@@ -348,6 +356,7 @@ export class Renderer {
         g.beginPath(); g.arc(t.x, t.y - 6, 30, this.now * 3, this.now * 3 + 3.6); g.stroke(); g.globalAlpha = 1;
         this.mark('jam', t.x, t.y - 48, Math.min(1, t.jamLeft / 3));
       }
+      drawStars(g, t.x, y + (n > 0 ? 10 : 0), t.star);
       if (n > 0) {
         const w = n * 7 + 6 + (t.branch ? 12 : 0);
         g.fillStyle = 'rgba(16,24,44,.8)'; g.beginPath(); g.roundRect(t.x - w / 2, y - 4.5, w, 9, 4.5); g.fill();
@@ -449,10 +458,14 @@ export class Renderer {
       case 'split': f.ring(e.x, e.y, 26, e.foe === 'foe_carrier' ? '#ffc2a8' : '#ff9ad0', 0.3); f.burst(6, e.x, e.y - 6, 130, { color: e.foe === 'foe_carrier' ? '#f5c9b4' : '#8c3560', shape: 'shard', size: 6, gravity: 280, life: 0.45 }); break;
       case 'heal': f.ring(e.x, e.y, MEDIC.radius, '#8ef0a0', 0.5, { width: 3 }); f.burst(5, e.x, e.y - 20, 50, { color: '#9df5ad', size: 4, life: 0.5, gravity: -60 }); break;
       case 'warder': if (e.stage === 'on') f.ring(e.x, e.y, WARDER.radius, '#8fb8ff', 0.45, { width: 6, fill: 0.2 }); break;
-      case 'leak': { this.nestHurt = 0.5; const n = b.paths[0]!.points.at(-1)!; f.ring(n[0], n[1], 60, '#ff5a3c', 0.5, { width: 7, priority: true }); f.text(n[0], n[1] - 66, `−${e.damage}`, '#ff8a78', 22, 0, 0, 1.1); break; }
+      case 'leak': { this.nestHurt = 0.5; f.ring(e.x, e.y, 60, '#ff5a3c', 0.5, { width: 7, priority: true }); f.text(e.x, e.y - 66, `−${e.damage}`, '#ff8a78', 22, 0, 0, 1.1); break; }
       case 'horn_cast': f.hornCharge(e.x, e.y, HORN.radius); break;
       case 'horn_hit': f.hornWave(e.x, e.y, HORN.radius); this.shakeLeft = 0.12; break;
-      case 'wave_clear': { const n = b.paths[0]!.points.at(-1)!; f.coinGlint(n[0] - 10, n[1] - 30); f.text(n[0] - 20, n[1] - 78, `+${e.income}`, '#ffd34d', 18, 0, 0, 1.2); break; }
+      case 'plate': f.burst(4, e.x, e.y - 14, 120, { color: '#f4e2b8', shape: 'shard', size: 4, life: 0.3, gravity: 240 }); f.ring(e.x, e.y - 8, 16, '#fff1c9', 0.18, { width: 3 }); break;
+      case 'freeze': f.burst(6, e.x, e.y - 10, 90, { color: '#d9f6ff', shape: 'shard', size: 4, life: 0.35, gravity: 160 }); f.ring(e.x, e.y, 24, '#bdf0ff', 0.25, { width: 4 }); break;
+      case 'push': f.burst(5, e.x, e.y + 6, 90, { color: '#e8cf98', size: 4, life: 0.3, drag: 3 }); break;
+      case 'sky': f.texture('fx_eclipse_ring', 500, 300, 900, 0.9, { spin: 0.6, priority: true, alpha: 0.55 }); f.ring(500, 300, 560, '#ffc24d', 0.8, { width: 16, priority: true, fill: 0.12 }); this.shakeLeft = 0.2; break;
+      case 'wave_clear': { const n = b.nests[0]!; f.coinGlint(n[0] - 10, n[1] - 30); f.text(n[0] - 20, n[1] - 78, `+${e.income}`, '#ffd34d', 18, 0, 0, 1.2); break; }
       case 'boss_warn': this.shakeLeft = 0.12; break;
       case 'boss_phase': f.ring(e.x, e.y, e.phase.radius ?? 70, '#ffdf6b', 0.5, { width: 10, priority: true, fill: 0.2 }); f.burst(14, e.x, e.y, 200, { color: e.phase.kind === 'ward' ? '#d9f6ff' : '#f0c27a', size: 6, life: 0.5, drag: 2 }); this.shakeLeft = 0.12; break;
       case 'boss_death': f.ring(e.x, e.y, 130, '#ffe08a', 0.8, { width: 14, priority: true }); f.starBurst(e.x, e.y - 30, 70, '#fff3cf'); for (let i = 0; i < 6; i++) f.texture('fx_smoke_puff', e.x + (Math.random() - 0.5) * 90, e.y - Math.random() * 60, 70, 0.7, { delay: i * 0.1, priority: true }); this.shakeLeft = 0.12; break;

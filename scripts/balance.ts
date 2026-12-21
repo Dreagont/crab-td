@@ -1,7 +1,7 @@
 /**
  * Headless balance runs. Bots use the same public actions as the player: no extra money, no hidden damage.
  *   npm run balance                        everything below, 40 seeds, writes artifacts/balance.json
- *   npm run balance -- --suite campaign    one suite: campaign policies nohorn bosses branches loadouts veteran challenges endless
+ *   npm run balance -- --suite campaign    one suite: campaign policies nohorn bosses branches loadouts hard nightmare challenges endless
  *   npm run balance -- --stages 5,10 --seeds 8
  */
 import { spawn } from 'node:child_process';
@@ -10,23 +10,26 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { POLICIES, playOut, type Policy, type RunReport } from '../src/bot/bot';
-import { CHALLENGES, campaignConfig, challengeConfig, endlessConfig, veteranConfig, type BuildOptions } from '../src/data/modes';
+import { CHALLENGES, campaignConfig, challengeConfig, endlessConfig, type BuildOptions } from '../src/data/modes';
 import { slotsAt } from '../src/data/rules';
-import type { Branch, UnitId } from '../src/data/types';
+import { STAGE_COUNT } from '../src/data/stages';
+import type { Branch, Difficulty, UnitId } from '../src/data/types';
 import { Battle } from '../src/sim/battle';
 
 const C4: UnitId[] = ['crab_brawler', 'crab_artillery', 'crab_guard', 'crab_hexer'];
+/** A mixed squad someone who pulls and stars up would bring to the harder boards. */
+const MIXED: UnitId[] = ['crab_brawler', 'crab_artillery', 'crab_guard', 'crab_hexer', 'crab_frost'];
 /** What a player owns without a single summon. */
 export const freeSquad = (stage: number): UnitId[] => {
   const own: UnitId[] = ['crab_brawler', ...(stage >= 2 ? (['crab_artillery', 'crab_guard'] as UnitId[]) : []), ...(stage >= 4 ? (['crab_hexer'] as UnitId[]) : [])];
   return own.slice(0, slotsAt(stage));
 };
 
-interface Job { suite: string; row: string; mode: 'campaign' | 'veteran' | 'challenge' | 'endless'; ref: number; policy: Policy; seed: number; squad: UnitId[]; horn?: boolean; branches?: Partial<Record<UnitId, Branch>>; focus?: UnitId }
+interface Job { suite: string; row: string; mode: 'campaign' | 'challenge' | 'endless'; difficulty?: Difficulty; star?: number; ref: number; policy: Policy; seed: number; squad: UnitId[]; horn?: boolean; branches?: Partial<Record<UnitId, Branch>>; focus?: UnitId }
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
 const seeds = Number(arg('seeds') ?? 40);
-const stages = arg('stages')?.split(',').map(Number) ?? Array.from({ length: 20 }, (_, i) => i + 1);
-const suites = arg('suite')?.split(',') ?? ['campaign', 'policies', 'nohorn', 'bosses', 'branches', 'loadouts', 'veteran', 'challenges', 'endless'];
+const stages = arg('stages')?.split(',').map(Number) ?? Array.from({ length: STAGE_COUNT }, (_, i) => i + 1);
+const suites = arg('suite')?.split(',') ?? ['campaign', 'policies', 'nohorn', 'bosses', 'branches', 'loadouts', 'hard', 'nightmare', 'challenges', 'endless'];
 
 function jobs(): Job[] {
   const out: Job[] = [];
@@ -50,7 +53,8 @@ function jobs(): Job[] {
       'Sét + Nhật Thực': ['crab_storm', 'crab_eclipse', 'crab_guard', 'crab_hexer'],
       'Đủ 5 hiếm': ['crab_frost', 'crab_sand', 'crab_storm', 'crab_eclipse', 'crab_artillery'],
     } as Record<string, UnitId[]>)) for (const s of [5, 8, 11, 14, 17, 20]) add({ suite, row: `${name}|${s}`, mode: 'campaign', ref: s, policy: 'active', squad }, few);
-    if (suite === 'veteran') for (const s of stages) add({ suite, row: `${s}`, mode: 'veteran', ref: s, policy: 'active', squad: C4 }, few);
+    if (suite === 'hard') for (const s of stages) add({ suite, row: `${s}`, mode: 'campaign', difficulty: 'hard', star: 3, ref: s, policy: 'active', squad: MIXED }, few);
+    if (suite === 'nightmare') for (const s of stages) add({ suite, row: `${s}`, mode: 'campaign', difficulty: 'nightmare', star: 4, ref: s, policy: 'active', squad: MIXED }, few);
     if (suite === 'challenges') for (const c of CHALLENGES) add({ suite, row: `${c.id}`, mode: 'challenge', ref: c.id, policy: 'active', squad: C4 }, few);
     if (suite === 'endless') add({ suite, row: 'C4', mode: 'endless', ref: 0, policy: 'active', squad: C4 }, few);
   }
@@ -58,8 +62,9 @@ function jobs(): Job[] {
 }
 
 function run(j: Job): RunReport {
-  const o: BuildOptions = { runId: 'bot', seed: j.seed, squad: j.squad, highest: j.mode === 'campaign' ? j.ref : j.mode === 'challenge' ? CHALLENGES[j.ref - 1]!.after : 20 };
-  const c = j.mode === 'campaign' ? campaignConfig(j.ref, o) : j.mode === 'veteran' ? veteranConfig(j.ref, o) : j.mode === 'challenge' ? challengeConfig(j.ref, o) : endlessConfig(o);
+  const o: BuildOptions = { runId: 'bot', seed: j.seed, squad: j.squad, highest: j.mode === 'campaign' ? (j.difficulty ? STAGE_COUNT : j.ref) : j.mode === 'challenge' ? CHALLENGES[j.ref - 1]!.after : 20,
+    ...(j.difficulty ? { difficulty: j.difficulty } : {}), stars: Object.fromEntries(j.squad.map((u) => [u, j.star ?? 1])) };
+  const c = j.mode === 'campaign' ? campaignConfig(j.ref, o) : j.mode === 'challenge' ? challengeConfig(j.ref, o) : endlessConfig(o);
   return playOut(new Battle(c), { policy: j.policy, seed: j.seed, ...(j.horn === false ? { horn: false } : {}), ...(j.branches ? { branches: j.branches } : {}), ...(j.focus ? { focus: j.focus } : {}) }, 7200);
 }
 
@@ -105,7 +110,8 @@ if (shard) {
   });
   const hash = createHash('sha256');
   for (const f of readdirSync('src/data').sort()) hash.update(readFileSync(join('src/data', f)));
-  hash.update(readFileSync('src/sim/battle.ts')).update(readFileSync('src/bot/bot.ts'));
+  for (const f of readdirSync('src/sim').sort()) hash.update(readFileSync(join('src/sim', f)));
+  hash.update(readFileSync('src/bot/bot.ts'));
   const configHash = hash.digest('hex').slice(0, 12);
   const brief = process.argv.includes('--brief');
   let last = '';

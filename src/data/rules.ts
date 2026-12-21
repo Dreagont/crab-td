@@ -1,4 +1,4 @@
-import type { Rarity, UnitId } from './types';
+import type { Difficulty, Rarity } from './types';
 
 export const TICK = 1 / 30;
 export const WORLD = { w: 1000, h: 600 } as const;
@@ -15,6 +15,9 @@ export const COMBAT = {
   shellLead: 45, shellTime: [0.35, 0.65] as const, pierceWidth: 16,
 } as const;
 
+/** Roots repeated within `echo` seconds last `again` as long; a pushed foe is safe for `pushFree` seconds; bosses only slow down. */
+export const CONTROL = { echo: 6, again: 0.5, pushFree: 3, bossSlow: 0.25 } as const;
+
 export const ECONOMY = {
   perWave: 12, perTier: 8, refund: 0.7, waveDelay: 8, earlyCap: 20, earlyRate: 2, maxActiveWaves: 2,
   groupPause: 1.5, tierHp: 0.12,
@@ -28,36 +31,58 @@ export const WARDER = { every: 6, warn: 0.6, dur: 2, armor: 0.15, radius: 70, ma
 export const SPLIT = { at: 0.5, children: 2, hpShare: 0.5 } as const;
 export const CARRIER = { children: 2 } as const;
 
-/** What the campaign has opened so far, keyed by the highest unlocked stage. */
-export const slotsAt = (stage: number): number => (stage <= 1 ? 2 : stage === 2 ? 3 : stage === 3 ? 4 : 5);
+/** What the campaign has opened so far, keyed by the highest unlocked stage. The stage that has to be reachable before a given squad slot opens. */
+export const SLOT_STAGE: readonly number[] = [1, 1, 2, 3, 4];
+export const slotsAt = (stage: number): number => SLOT_STAGE.filter((s) => s <= stage).length;
 export const levelCapAt = (stage: number): number => (stage >= 11 ? 5 : stage >= 6 ? 4 : stage >= 4 ? 3 : 2);
 export const LEVEL_UNLOCK: Record<number, number> = { 3: 4, 4: 6, 5: 11 };
 export const HORN_STAGE = 3;
 
+/**
+ * Three difficulties per stage. Sand is the same on all of them: harder means tougher waves and a
+ * smaller nest, never a bigger purse. `every` says which waves carry a twist, `last` how many the final one gets.
+ */
+export const DIFFICULTY: Record<Difficulty, { name: string; hp: number; nest: number; pearls: number; tickets: number; starTickets: number; replay: number; every: number; last: number }> = {
+  normal: { name: 'Thường', hp: 1, nest: 20, pearls: 0, tickets: 0, starTickets: 0, replay: 20, every: 0, last: 0 },
+  hard: { name: 'Khó', hp: 1.25, nest: 15, pearls: 60, tickets: 2, starTickets: 1, replay: 35, every: 3, last: 0 },
+  nightmare: { name: 'Ác Mộng', hp: 1.6, nest: 10, pearls: 90, tickets: 3, starTickets: 2, replay: 50, every: 2, last: 2 },
+};
+
 export const META = {
   firstClearPearls: (stage: number) => 40 + 10 * stage,
-  replayPearls: 12, starPearls: 10,
-  veteran: { pearls: 60, tickets: 1, hp: 1.1, cash: 1.35, nest: 10, star2: 8, star3: 10 },
+  replayPearls: 20, starPearls: 10,
   challenge: { pearls: 80, tickets: 1 },
   endless: { perWave: 5, cap: 150 },
-  star2: 15, star3: 20, pullPearls: 100, sandPrice: 300, sandStage: 8, veteranStage: 20, endlessStage: 10,
+  /** Share of the nest that has to survive for two stars; three stars need all of it. */
+  star2: 0.75,
+  pullPearls: 100, sandPrice: 300, sandStage: 8, endlessStage: 10,
   achievementTickets: 2,
 } as const;
 
-export const BANNER: readonly { id: UnitId; weight: number }[] = [
-  { id: 'crab_brawler', weight: 20 }, { id: 'crab_guard', weight: 20 }, { id: 'crab_artillery', weight: 20 }, { id: 'crab_hexer', weight: 20 },
-  { id: 'crab_frost', weight: 9 }, { id: 'crab_sand', weight: 7 }, { id: 'crab_storm', weight: 3 }, { id: 'crab_eclipse', weight: 1 },
-];
-export const PITY = {
-  rare: 20, mythic: 80,
-  pool: [{ id: 'crab_frost', weight: 45 }, { id: 'crab_sand', weight: 35 }, { id: 'crab_storm', weight: 15 }, { id: 'crab_eclipse', weight: 5 }] as readonly { id: UnitId; weight: number }[],
-} as const;
+/** Chance of each rarity, then every crab of that rarity is equally likely unless one of them is wished for. */
+export const RATES: Record<Rarity, number> = { common: 55, rare: 31, epic: 11, mythic: 3 };
+/** A pull this many tries after the last one of that rarity or better is guaranteed. */
+export const PITY = { rare: 10, epic: 40, mythic: 80 } as const;
+export type PityKey = keyof typeof PITY;
+export const PITY_KEYS: readonly PityKey[] = ['mythic', 'epic', 'rare'];
+/** How often a hit of a rarity lands on the crab the player wished for. */
+export const WISH_SHARE = 0.5;
+
 export const SHARDS: Record<Rarity, number> = { common: 5, rare: 10, epic: 20, mythic: 40 };
 export const DUPLICATE_PEARLS = 10;
+export const MAX_STARS = 5;
+/** Shards for two, three, four and five stars. */
+export const STAR_COST: Record<Rarity, readonly [number, number, number, number]> = {
+  common: [15, 25, 40, 60], rare: [20, 30, 40, 60], epic: [20, 40, 60, 80], mythic: [40, 40, 80, 80],
+};
+/** Two and four stars each add this much; support crabs gain reach instead, income crabs gain coins. */
+export const STAR_GAIN = { damage: 0.06, range: 5, income: 0.06 } as const;
+/** Leftover shards of a five-star crab turn into universal ones at this rate. */
+export const WILD_RATE = 2;
 
-/** Cosmetic shell colours, bought with a unit's own shards. They never change a stat. */
+/** Cosmetic shell colours, bought with pearls. They never change a stat. */
 export const SKINS = [
-  { id: 'pearl', name: 'Ngọc Trai', cost: 30, tint: '#f3d9e6', strength: 0.55 },
-  { id: 'lagoon', name: 'Đầm Phá', cost: 60, tint: '#2fb7a4', strength: 0.6 },
+  { id: 'pearl', name: 'Ngọc Trai', cost: 300, tint: '#f3d9e6', strength: 0.55 },
+  { id: 'lagoon', name: 'Đầm Phá', cost: 600, tint: '#2fb7a4', strength: 0.6 },
 ] as const;
 export type SkinId = (typeof SKINS)[number]['id'];

@@ -31,6 +31,8 @@ export interface CompileOptions {
   /** 'spawn' alternates entries inside a wave, 'wave' sends whole waves through one entry. */
   entryMode?: 'spawn' | 'wave' | undefined;
   bossHp?: number | undefined;
+  /** Multiplies the boss's own hit points, which stage and tier never touch. */
+  bossMul?: number | undefined;
   /** Endless sends the recipe first, then this boss. */
   bossAfter?: BossId | undefined;
 }
@@ -59,15 +61,15 @@ export function compileWave(token: string, o: CompileOptions): WavePlan {
     for (let i = 0; i < group.count; i++) {
       const index = spawns.length;
       const forced = 'entry' in group ? group.entry : undefined;
-      const entry = o.routes < 2 ? 0 : forced ?? (o.entryMode === 'wave' ? o.index % 2 : index % 2);
-      spawns.push({ t: round(t), foe: group.foe, entry: entry as 0 | 1, hp: round(ENEMIES[group.foe].hp * hpMul), index });
+      const entry = Math.min(o.routes - 1, forced ?? (o.entryMode === 'wave' ? o.index : index) % o.routes);
+      spawns.push({ t: round(t), foe: group.foe, entry, hp: round(ENEMIES[group.foe].hp * hpMul), index });
       if (i < group.count - 1) t += group.spacing;
     }
   });
   const boss = isBoss ? parsed.boss : o.bossAfter ?? null;
-  const bossHp = boss ? o.bossHp ?? BOSSES[boss].hp : 0;
+  const bossHp = boss ? Math.round((o.bossHp ?? BOSSES[boss].hp) * (o.bossMul ?? 1)) : 0;
   if (boss) spawns.push({ t: round(t + ECONOMY.groupPause), foe: boss, entry: 0, hp: bossHp, index: spawns.length });
-  return { token, tier, spawns, income: o.incomeBase + ECONOMY.perWave * o.index + ECONOMY.perTier * tier, boss, bossHp };
+  return { token, tier, spawns, income: o.incomeBase + ECONOMY.perWave * o.index + ECONOMY.perTier * tier, boss, bossHp, mods: [] };
 }
 
 export function countFoes(plan: WavePlan): { foe: SpawnEvent['foe']; count: number }[] {
