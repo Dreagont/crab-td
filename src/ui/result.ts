@@ -11,7 +11,7 @@ import type { Battle } from '../sim/battle';
 import type { App, DialogButton } from './app';
 import { h } from './dom';
 import { icon } from './icons';
-import { clock, formLabel, num } from './text';
+import { clock, comboLine, formLabel, num } from './text';
 
 const reward = (text: string, ...parts: (Node | string)[]) => h('li', null, h('span', null, text), h('b', null, ...parts));
 
@@ -46,6 +46,12 @@ export function resultScreen(app: App, b: Battle, r: Rewards | null): void {
   const facts = h('ul.facts', null,
     h('li', null, h('b', null, `${b.nestHp}/${c.nestHp}`), 'máu tổ'), h('li', null, h('b', null, clock(b.time)), 'thời gian'), h('li', null, h('b', null, num(b.stats.kills)), 'hạ gục'),
     b.stats.bossTime > 0 && win ? h('li', null, h('b', null, `${Math.round(b.stats.bossTime)}s`), 'hạ trùm') : null);
+  const saver = Object.entries(b.stats.saves).sort((x, y) => y[1] - x[1])[0], combos = comboLine(b.stats);
+  const notes = [
+    saver ? h('p.fine', null, `Cứu trận: ${formLabel(saver[0])} chặn ${num(saver[1])} máu tổ sát cửa.`) : null,
+    combos ? h('p.fine', null, `Combo: ${combos}`) : null,
+    b.stats.income || b.stats.bounty ? h('p.fine', null, `Cua kiếm thêm ${num(b.stats.income + b.stats.bounty)} xu${b.stats.mended ? `, vá tổ ${b.stats.mended} máu` : ''}.`) : null,
+  ];
   const leaked = leaks.size ? h('p.fine', null, `Lọt lưới: ${[...leaks].map(([f, n]) => `${foeName(f)} ×${n}`).join(', ')}`) : win ? h('p.fine', null, 'Không con nào lọt lưới.') : null;
 
   const next = c.mode === 'campaign' && c.ref < STAGE_COUNT && isOpen.stage(app.profile, c.ref + 1, c.difficulty) ? c.ref + 1 : 0;
@@ -56,7 +62,7 @@ export function resultScreen(app: App, b: Battle, r: Rewards | null): void {
   if (win && c.mode === 'campaign' && c.difficulty === 'normal' && c.ref === 1 && r?.firstClear) buttons.splice(0, 3, { label: `Vào sảnh: có ${r.firstClear.tickets} vé gọi`, kind: 'cta', act: () => app.showLobby('summon') }, { label: 'Màn 2', act: () => app.play('campaign', 2) });
 
   // Crabs already have their own picture above.
-  const opened = (r?.unlocks ?? []).filter((t) => !t.startsWith('Nhận Cua'));
+  const opened = (r?.unlocks ?? []).flatMap((t) => t.split(', ')).filter((t) => !t.startsWith('Nhận Cua')).map((t) => t[0]!.toUpperCase() + t.slice(1));
   const title = c.mode === 'endless' ? (win ? 'Viễn Chinh hoàn tất!' : `Dừng ở đợt ${b.nextWave}`) : c.mode === 'sandbox' ? 'Xong buổi thử' : win ? 'Giữ được tổ!' : 'Tổ vỡ rồi';
   app.dialog({
     title, cls: `result ${win ? 'win' : 'lose'}`, locked: true, buttons,
@@ -65,7 +71,7 @@ export function resultScreen(app: App, b: Battle, r: Rewards | null): void {
       win || c.mode === 'endless' ? null : h('div.advice', null, lossAdvice(b).map((t) => h('p', null, t))),
       r?.gains.length ? h('div.gains', null, r.gains.map((g) => gainCard(app, g))) : null,
       opened.length ? h('p.unlock', null, icon('gift'), ' ', opened.join(', ')) : null,
-      loot?.childElementCount ? loot : null, facts, leaked,
+      loot?.childElementCount ? loot : null, facts, leaked, ...notes,
       h('details', null, h('summary', null, 'Sát thương theo cua'), damageTable(b)),
     ],
   });

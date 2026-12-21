@@ -1,6 +1,8 @@
 import { BOSSES, ENEMIES, isBossId } from '../data/enemies';
 import { MAPS, pathsOf } from '../data/maps';
 import { MOD } from '../data/mods';
+import type { ComboId } from '../data/combos';
+import { SKILL } from '../data/stars';
 import { CARRIER, COMBAT, ECONOMY, HORN, PLACE, SPLIT, TICK } from '../data/rules';
 import type { BattleConfig, BossPhase, Branch, EnemyId, FoeId, LevelStats, Point, TargetMode, UnitId, WaveMod, WavePlan } from '../data/types';
 import { UNITS, costTo, formOf, statsOf } from '../data/units';
@@ -9,27 +11,35 @@ import { makeFoe, type DotKind, type Foe } from './foe';
 import { bossThresholds, foeStep } from './foeskills';
 import type { Path, PathPos } from './path';
 import { Rng } from './rng';
-import { onKill, skillStep } from './skills';
+import { bubbleStep, onKill, skillStep } from './skills';
 import { dotStep, slow, speedOf } from './status';
+import { NO_BOOST, boostsOf, payday, priceOf, type Boost } from './support';
+import { layTraps, trapStep, type Trap } from './traps';
 import { zoneStep, type Zone } from './zones';
 
 export type { Dot, Foe } from './foe';
 export type { Projectile } from './attacks';
 export type { Zone } from './zones';
+export type { Trap } from './traps';
+export type { Boost } from './support';
 
 const EPS = 1e-9;
 
 export interface Tower {
   id: number; unit: UnitId; x: number; y: number; level: number; branch: Branch | null; star: number; spent: number; target: TargetMode;
   cooldown: number; windup: number; targetId: number; pause: number; shots: number; rampId: number; rampHits: number;
-  jamPct: number; jamLeft: number; haste: number; hasteLeft: number; skillT: number; damage: number; kills: number; aimX: number; aimY: number; firedAt: number; moltAt: number;
+  jamPct: number; jamLeft: number; haste: number; hasteLeft: number; skillT: number; damage: number; kills: number;
+  /** Extra attack speed a crab gives itself, and the turn of a circling blade in radians. */
+  frenzy: number; angle: number; turn: number; spinning: boolean;
+  /** Index of the first wave it stood through from the start, and the coins it has brought in. */
+  since: number; earned: number; aimX: number; aimY: number; firedAt: number; moltAt: number;
 }
 /** Where a loss of hit points came from. `form` is empty for damage that should not show a hit. */
-export interface Blow { key: string; towerId: number; form: string; primary: boolean; via: 'hit' | 'zone' | 'horn' | DotKind }
+export interface Blow { key: string; towerId: number; form: string; primary: boolean; via: 'hit' | 'zone' | 'horn' | 'combo' | 'pop' | DotKind; /** Nothing softens or adds to it. */ sure?: boolean }
 export interface BossCast { phase: BossPhase; stage: 'warn' | 'active'; left: number; x: number; y: number }
 export interface BossState { foeId: number; type: FoeId; spawnedAt: number; fired: boolean[]; casts: BossCast[]; addsLeft: { at: number; i: number }[] }
 interface Pending { at: number; foe: FoeId; entry: number; hp: number; wave: number; child: boolean }
-interface ActiveWave { index: number; plan: WavePlan; cursor: number; started: number }
+interface ActiveWave { index: number; plan: WavePlan; cursor: number; started: number; leaked: boolean }
 export interface LeakRecord { wave: number; foe: FoeId; hp: number }
 
 export interface BattleStats {
@@ -40,6 +50,9 @@ export interface BattleStats {
   saves: Record<string, number>;
   /** Kinds of crab that were ever on the field, and bosses that fell. */
   units: UnitId[]; bosses: FoeId[];
+  combos: Partial<Record<ComboId, number>>;
+  /** Coins from earners, nest points repaired, coins from marked kills. */
+  income: number; mended: number; bounty: number;
 }
 
 export type BattleEvent =
@@ -54,7 +67,13 @@ export type BattleEvent =
   | { type: 'fizzle'; x: number; y: number; form: string }
   | { type: 'plate'; foeId: number; x: number; y: number; left: number }
   | { type: 'freeze' | 'push'; foeId: number; x: number; y: number }
-  | { type: 'sky'; x: number; y: number }
+  | { type: 'sky' | 'pop'; x: number; y: number }
+  | { type: 'bubble' | 'mark'; foeId: number; x: number; y: number }
+  | { type: 'combo'; id: ComboId; foeId: number; x: number; y: number }
+  | { type: 'trap' | 'roll'; towerId: number; x: number; y: number }
+  | { type: 'income'; towerId: number; x: number; y: number; amount: number }
+  | { type: 'coins'; x: number; y: number; amount: number }
+  | { type: 'mend'; left: number }
   | { type: 'spawn'; foeId: number; foe: FoeId; first: boolean }
   | { type: 'death'; foeId: number; foe: FoeId; x: number; y: number; facing: 1 | -1 }
   | { type: 'split'; x: number; y: number; foe: FoeId }
@@ -79,13 +98,15 @@ const no = (issue: Issue): { ok: false; issue: Issue } => ({ ok: false, issue })
 
 export interface Checkpoint {
   nextWave: number; cash: number; nestHp: number; hornCooldown: number; hornUses: number; hornOpen: boolean; squad: UnitId[]; time: number;
-  towers: { unit: UnitId; x: number; y: number; level: number; branch: Branch | null; spent: number; target: TargetMode; damage: number; skillT?: number }[];
+  towers: { unit: UnitId; x: number; y: number; level: number; branch: Branch | null; spent: number; target: TargetMode; damage: number; skillT?: number; earned?: number }[];
+  /** Mines still lying on the road, by the index of their crab in `towers`. */
+  traps?: { tower: number; x: number; y: number }[];
   stats: BattleStats;
 }
 
 export const emptyStats = (): BattleStats => ({
   damage: {}, spentOn: {}, spent: 0, refunded: 0, earned: 0, earlyBonus: 0, leaks: [], kills: 0, hornUses: 0, bossTime: 0,
-  placed: 0, upgraded: 0, sold: 0, branches: [], seen: [], maxAlive: 0, saves: {}, units: [], bosses: [],
+  placed: 0, upgraded: 0, sold: 0, branches: [], seen: [], maxAlive: 0, saves: {}, units: [], bosses: [], combos: {}, income: 0, mended: 0, bounty: 0,
 });
 
 const CELL = 70, COLS = 16, ROWS = 11;
@@ -112,6 +133,7 @@ export class Battle {
   wards: { x: number; y: number; r: number; left: number; amount: number }[] = [];
   /** Lasting patches on the ground: fire, and later nets and whirlpools. */
   zones: Zone[] = [];
+  traps: Trap[] = [];
   boss: BossState | null = null;
   active: ActiveWave[] = [];
   horn = { open: false, cooldown: HORN.firstReady as number, uses: HORN.uses as number, pending: null as null | { x: number; y: number; left: number } };
@@ -120,6 +142,7 @@ export class Battle {
   /** Headless runs switch this off to skip building event objects. */
   record = true;
 
+  private boosts: Map<number, Boost> | null = null;
   private readonly rng: Rng;
   private nextId = 1;
   private pending: Pending[] = [];
@@ -178,6 +201,8 @@ export class Battle {
     this.pay(unit, null, cost);
     const tower = this.makeTower(unit, x, y, cost);
     this.towers.push(tower);
+    this.touch();
+    if (unit === 'crab_miner' && tower.star >= 3) layTraps(this, tower, 1, 1);
     this.stats.placed++;
     if (!this.stats.units.includes(unit)) this.stats.units.push(unit);
     this.emit({ type: 'place', tower });
@@ -187,7 +212,8 @@ export class Battle {
   private makeTower(unit: UnitId, x: number, y: number, spent: number): Tower {
     return {
       id: this.nextId++, unit, x, y, level: 0, branch: null, star: this.config.stars[unit] ?? 1, spent, target: 'first', cooldown: 0.2, windup: 0, targetId: 0, pause: 0,
-      shots: 0, rampId: 0, rampHits: 0, jamPct: 0, jamLeft: 0, haste: 0, hasteLeft: 0, skillT: 0, damage: 0, kills: 0, aimX: 1, aimY: 0.4, firedAt: -9, moltAt: -9,
+      shots: 0, rampId: 0, rampHits: 0, jamPct: 0, jamLeft: 0, haste: 0, hasteLeft: 0, skillT: 0, damage: 0, kills: 0,
+      frenzy: 0, angle: 0, turn: 0, spinning: false, since: this.nextWave, earned: 0, aimX: 1, aimY: 0.4, firedAt: -9, moltAt: -9,
     };
   }
 
@@ -206,18 +232,19 @@ export class Battle {
     if (next > 5) return 'max';
     if (next > this.config.maxLevel) return 'locked';
     if (next === 3 ? !branch : branch !== undefined && branch !== t.branch) return 'branch';
-    if (this.cash < costTo(t.unit, next)) return 'cash';
+    if (this.cash < priceOf(this, t)) return 'cash';
     return null;
   }
 
   upgrade(id: number, branch?: Branch): Result<{ tower: Tower }> {
     const issue = this.upgradeIssue(id, branch);
     if (issue) return no(issue);
-    const t = this.tower(id)!, cost = costTo(t.unit, t.level + 1);
+    const t = this.tower(id)!, cost = priceOf(this, t);
     if (t.level === 2) t.branch = branch!;
     this.pay(t.unit, t.branch, cost);
     t.level++;
     t.spent += cost;
+    this.touch();
     this.stats.upgraded++;
     if (t.level === 3) {
       t.pause = COMBAT.moltPause;
@@ -229,7 +256,9 @@ export class Battle {
     return { ok: true, tower: t };
   }
 
-  refundOf(t: Tower): number { return Math.floor(t.spent * ECONOMY.refund + EPS); }
+  refundOf(t: Tower): number { return Math.floor(t.spent * (t.unit === 'crab_jeweler' && t.star >= 3 ? SKILL.jewelerRefund : ECONOMY.refund) + EPS); }
+  /** Price of the next level, with any trade discount around the crab. */
+  priceOf(t: Tower): number { return priceOf(this, t); }
 
   sell(id: number): Result<{ refund: number }> {
     const t = this.tower(id);
@@ -237,6 +266,8 @@ export class Battle {
     if (!t) return no('missing');
     const refund = this.refundOf(t);
     this.towers = this.towers.filter((o) => o !== t);
+    this.traps = this.traps.filter((o) => o.towerId !== id);
+    this.touch();
     this.cash += refund;
     this.stats.refunded += refund;
     this.stats.sold++;
@@ -302,7 +333,8 @@ export class Battle {
     const index = this.nextWave++;
     this.cash += bonus;
     this.stats.earlyBonus += bonus;
-    this.active.push({ index, plan: this.config.waves[index]!, cursor: 0, started: this.time });
+    this.active.push({ index, plan: this.config.waves[index]!, cursor: 0, started: this.time, leaked: false });
+    this.touch();
     this.phase = 'wave';
     this.countdown = null;
     this.emit({ type: 'wave_start', index, bonus });
@@ -326,6 +358,8 @@ export class Battle {
     this.indexFoes();
     for (const t of this.towers) { towerStep(this, t); skillStep(this, t); }
     projectileStep(this);
+    trapStep(this);
+    bubbleStep(this);
     zoneStep(this);
     this.hornStep();
     dotStep(this);
@@ -393,6 +427,9 @@ export class Battle {
 
   /** Slows a crab's attacks for a while. The strongest jam counts. */
   jam(t: Tower, pct: number, dur: number): void {
+    const help = this.boostOf(t);
+    if (help.calm) return;
+    dur *= 1 - help.steady;
     if (t.jamLeft > 0 && pct < t.jamPct) return;
     t.jamPct = pct; t.jamLeft = dur;
   }
@@ -405,6 +442,8 @@ export class Battle {
       if (f.dist >= path.length) {
         f.alive = false;
         this.nestHp = Math.max(0, this.nestHp - f.leak);
+        this.touch();
+        for (const w of this.active) if (w.index === f.wave) w.leaked = true;
         this.stats.leaks.push({ wave: f.wave, foe: f.type, hp: f.hp });
         const home = path.points.at(-1)!;
         this.emit({ type: 'leak', foe: f.type, damage: f.leak, x: home[0], y: home[1] });
@@ -456,11 +495,16 @@ export class Battle {
 
   statsOf(t: Tower): LevelStats { return statsOf(t.unit, t.level, t.branch, t.star); }
   /** Night waves shorten every crab's reach while any of them is on the field. */
-  reach(t: Tower, s: LevelStats = this.statsOf(t)): number { return this.dark ? s.range * (1 - MOD.night) : s.range; }
+  reach(t: Tower, s: LevelStats = this.statsOf(t)): number { return this.dim(s.range * (1 + this.boostOf(t).range)); }
+  dim(range: number): number { return this.dark ? range * (1 - MOD.night) : range; }
+  /** What the supports around a crab lend it. Worked out again only after something changed. */
+  boostOf(t: Tower): Boost { return (this.boosts ??= boostsOf(this)).get(t.id) ?? NO_BOOST; }
+  /** Call when crabs, the nest or the light changed. */
+  touch(): void { this.boosts = null; }
   /** Attack speed multiplier, before jams. */
-  rateOf(t: Tower): number { return 1 + t.haste; }
+  rateOf(t: Tower): number { return 1 + t.haste + t.frenzy + this.boostOf(t).haste; }
   /** Damage multiplier from everything outside the crab itself. */
-  powerOf(_t: Tower): number { return 1; }
+  powerOf(t: Tower): number { return 1 + this.boostOf(t).damage; }
   private get dark(): boolean { return this.active.some((w) => w.plan.mods.includes('night')); }
   acquire(t: Tower, range: number): Foe | null { return acquire(this, t, range); }
 
@@ -487,7 +531,8 @@ export class Battle {
   /** The only place that removes hit points. */
   hurt(f: Foe, amount: number, blow: Blow): void {
     if (!f.alive || amount <= 0) return;
-    for (const w of this.wards) if (!f.boss && Math.hypot(f.x - w.x, f.y - w.y) <= w.r) { amount *= 1 - w.amount; break; }
+    if (!blow.sure) { if (f.markLeft > 0) amount *= 1 + f.markPct; if (f.wetLeft > 0) amount *= 1 + f.soak; }
+    for (const w of this.wards) if (!blow.sure && !f.boss && Math.hypot(f.x - w.x, f.y - w.y) <= w.r) { amount *= 1 - w.amount; break; }
     const dealt = Math.min(f.hp, amount);
     f.hp -= amount;
     f.sinceHit = 0;
@@ -542,12 +587,14 @@ export class Battle {
       this.cash += w.plan.income;
       this.stats.earned += w.plan.income;
       this.emit({ type: 'wave_clear', index: w.index, income: w.plan.income });
+      payday(this, w.index, w.leaked);
       return false;
     });
     if (this.nextWave >= this.config.waves.length && !this.active.length) { this.finish('win'); return; }
     this.deliver();
     if (this.active.length) return;
     this.phase = 'build';
+    this.touch();
     this.zones = [];
     this.countdown = this.config.waveDelay;
   }
@@ -570,7 +617,8 @@ export class Battle {
     return structuredClone({
       nextWave: this.nextWave, cash: this.cash, nestHp: this.nestHp, hornCooldown: this.horn.cooldown, hornUses: this.horn.uses, hornOpen: this.horn.open,
       squad: this.squad, time: this.time, stats: this.stats,
-      towers: this.towers.map(({ unit, x, y, level, branch, spent, target, damage, skillT }) => ({ unit, x, y, level, branch, spent, target, damage, skillT })),
+      towers: this.towers.map(({ unit, x, y, level, branch, spent, target, damage, skillT, earned }) => ({ unit, x, y, level, branch, spent, target, damage, skillT, earned })),
+      traps: this.traps.map((o) => ({ tower: this.towers.findIndex((t) => t.id === o.towerId), x: o.x, y: o.y })),
     });
   }
 
@@ -583,9 +631,10 @@ export class Battle {
     b.stats = { ...emptyStats(), ...structuredClone(cp.stats) };
     for (const t of cp.towers) {
       const n = b.makeTower(t.unit, t.x, t.y, t.spent);
-      Object.assign(n, { level: t.level, branch: t.branch, target: t.target, damage: t.damage, skillT: t.skillT ?? 0 });
+      Object.assign(n, { level: t.level, branch: t.branch, target: t.target, damage: t.damage, skillT: t.skillT ?? 0, earned: t.earned ?? 0, since: 0 });
       b.towers.push(n);
     }
+    for (const o of cp.traps ?? []) { const t = b.towers[o.tower]; if (t) b.traps.push({ id: b.newId(), towerId: t.id, x: o.x, y: o.y, big: !!b.statsOf(t).heavy, born: b.time }); }
     b.countdown = config.waveDelay;
     return b;
   }

@@ -39,7 +39,7 @@ function crabs(): HTMLElement {
     h('div.poses', null, ['idle', 'impact', 'portrait'].map((p) => figure(p, art.picture(`${u}_${f}_${p}`, 120, { skin, flip }))))))));
   const pick = h('select', { onchange: (e: Event) => { skin = ((e.target as HTMLSelectElement).value || null) as SkinId | null; draw(); } }, h('option', { value: '' }, 'Nguyên bản'), SKINS.map((s) => h('option', { value: s.id }, s.name)));
   draw();
-  return section('crabs', 'Cua', '8 cua, 24 dạng, mỗi dạng có tư thế đứng, ra đòn và chân dung.', h('div.row', null, h('label', null, 'Màu mai ', pick), h('label.check', null, h('input', { type: 'checkbox', onchange: (e: Event) => { flip = (e.target as HTMLInputElement).checked; draw(); } }), h('span', null, 'Quay mặt sang trái'))), grid);
+  return section('crabs', 'Cua', `${UNIT_IDS.length} cua, ${UNIT_IDS.length * 3} dạng, mỗi dạng có tư thế đứng, ra đòn và chân dung.`, h('div.row', null, h('label', null, 'Màu mai ', pick), h('label.check', null, h('input', { type: 'checkbox', onchange: (e: Event) => { flip = (e.target as HTMLInputElement).checked; draw(); } }), h('span', null, 'Quay mặt sang trái'))), grid);
 }
 
 function foes(): HTMLElement {

@@ -1,6 +1,6 @@
 import { COMBAT, CONTROL, TICK } from '../data/rules';
 import type { Battle } from './battle';
-import type { DotKind, Foe } from './foe';
+import { DOT_KINDS, type DotKind, type Foe } from './foe';
 
 const EPS = 1e-9;
 
@@ -48,6 +48,16 @@ export function addDot(f: Foe, kind: DotKind, source: { towerId: number; key: st
   f.dots.push({ towerId: source.towerId, unit: unit as never, kind, dps, left: dur, key: source.key, stacks: 1 });
 }
 
+export const burning = (f: Foe): boolean => f.hot > 0 || f.dots.some((d) => d.kind === 'fire');
+/** Water and fire cancel out. */
+export function douse(f: Foe): void { f.wetLeft = 0; f.soak = 0; f.hot = 0; f.dots = f.dots.filter((d) => d.kind !== 'fire'); }
+export function wet(f: Foe, dur: number, soak = 0): void { f.wetLeft = Math.max(f.wetLeft, dur); f.soak = Math.max(f.soak, soak); }
+/** The strongest mark wins; an equal one is refreshed. */
+export function mark(f: Foe, pct: number, dur: number, towerId: number): void {
+  if (f.markLeft > 0 && pct < f.markPct) return;
+  f.markPct = pct; f.markLeft = dur; f.markBy = towerId;
+}
+
 /** Counts every timed effect on one foe down by a tick. */
 export function fade(f: Foe): void {
   if (f.slowLeft > 0 && (f.slowLeft -= TICK) <= EPS) { f.slowLeft = 0; f.slowPct = 0; }
@@ -56,6 +66,9 @@ export function fade(f: Foe): void {
   if (f.rootLeft > 0 && (f.rootLeft -= TICK) <= EPS) f.rootLeft = 0;
   if (f.freezeLeft > 0 && (f.freezeLeft -= TICK) <= EPS) f.freezeLeft = 0;
   if (f.rootEcho > 0) f.rootEcho -= TICK;
+  if (f.wetLeft > 0 && (f.wetLeft -= TICK) <= EPS) { f.wetLeft = 0; f.soak = 0; }
+  if (f.markLeft > 0 && (f.markLeft -= TICK) <= EPS) { f.markLeft = 0; f.markPct = 0; }
+  if (f.hot > 0 && (f.hot -= TICK) <= EPS) f.hot = 0;
   if (f.pushFree > 0 && (f.pushFree -= TICK) <= EPS) f.pushFree = 0;
 }
 
@@ -69,7 +82,7 @@ export function speedOf(f: Foe): number {
 export function dotStep(b: Battle): void {
   for (const f of b.foes) {
     if (!f.alive || !f.dots.length) continue;
-    for (const kind of ['acid', 'fire'] as const) {
+    for (const kind of DOT_KINDS) {
       let best = null as Foe['dots'][number] | null;
       for (const d of f.dots) if (d.kind === kind && (!best || d.dps * d.stacks > best.dps * best.stacks)) best = d;
       if (!best || best.dps <= 0) continue;

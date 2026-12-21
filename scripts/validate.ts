@@ -11,26 +11,28 @@ import { COMBAT, DIFFICULTY, META, PLACE, RATES, STAR_COST, WORLD, levelCapAt, s
 import { SKILLS } from '../src/data/stars';
 import { CLEAR_GRANTS, STAGES, STAGE_COUNT, WORLDS, stageById } from '../src/data/stages';
 import { BOSS_IDS, ENEMY_IDS, RARITIES, UNIT_IDS, type BattleConfig, type UnitId } from '../src/data/types';
-import { COMMONS, UNITS, areaDps, costTo, singleDps, statsOf } from '../src/data/units';
+import { COMMONS, UNITS, areaDps, costTo, isSupport, singleDps, statsOf } from '../src/data/units';
 import { RECIPES, countFoes } from '../src/data/waves';
 import { ACHIEVEMENTS } from '../src/meta/progression';
 import { Battle } from '../src/sim/battle';
 
 /** What this build is supposed to contain. Raised together with the content, never to hide a gap. */
-const EXPECT = { units: 8, foes: 10, bosses: 4, stages: 20 };
+const EXPECT = { units: 19, foes: 10, bosses: 4, stages: 20 };
 const errors: string[] = [];
 const check = (ok: boolean, text: string): void => { if (!ok) errors.push(text); };
 const opt = (highest: number) => ({ runId: 'v', seed: 1, squad: [...COMMONS] as UnitId[], highest });
 
 // ---- Tables -------------------------------------------------------------------------------------
 check(UNIT_IDS.length === EXPECT.units && ENEMY_IDS.length === EXPECT.foes && BOSS_IDS.length === EXPECT.bosses, 'sai số lượng cua, địch hoặc trùm');
+/** What a crab is paid for: damage, coins, or how much it lends to the others. */
+const job = (u: UnitId, s: ReturnType<typeof statsOf>): number => (s.income ? s.income * (1 + (s.discount ?? 0) * 10) : isSupport(u) ? singleDps(s) + ((s.aura?.haste ?? 0) + (s.aura?.damage ?? 0) + (s.aura?.range ?? 0)) * 1000 + s.range : singleDps(s) + (s.bubble?.cap ?? 0));
 for (const u of UNIT_IDS) {
   const d = UNITS[u];
   check(d.costs.length === 6 && d.costs.every((c) => c > 0), `${u}: giá phải có 6 mức dương`);
   for (const b of ['a', 'b'] as const) for (let l = 0; l < 6; l++) {
     const s = statsOf(u, l, b);
-    check(s.damage > 0 && s.period > 0.1 && s.range >= 80 && s.range <= 250, `${u} cấp ${l}${b}: chỉ số lạ`);
-    if (l && l !== 3) check(singleDps(s) > singleDps(statsOf(u, l - 1, b)), `${u} cấp ${l}${b}: lên cấp mà yếu đi`);
+    check((s.damage > 0 || s.kind === 'none') && s.period > 0.1 && s.range >= 80 && s.range <= 250, `${u} cấp ${l}${b}: chỉ số lạ`);
+    if (l && l !== 3) check(job(u, s) > job(u, statsOf(u, l - 1, b)), `${u} cấp ${l}${b}: lên cấp mà yếu đi`);
   }
 }
 for (const e of ENEMY_IDS) { const d = ENEMIES[e]; check(d.hp > 0 && d.speed > 0 && d.armor >= 0 && d.armor <= COMBAT.armorCap && d.leak >= 1, `${e}: chỉ số lạ`); }
@@ -42,7 +44,7 @@ check(RARITIES.reduce((s, r) => s + RATES[r], 0) === 100, 'tỉ lệ triệu h�
 for (const r of RARITIES) check(UNIT_IDS.some((u) => UNITS[u].rarity === r) && STAR_COST[r].every((c) => c > 0), `${r}: không có cua hoặc giá sao hỏng`);
 for (const u of UNIT_IDS) {
   check(!!SKILLS[u]?.three.text && !!SKILLS[u].five.text, `${u}: thiếu kỹ năng 3 hoặc 5 sao`);
-  for (const b of ['a', 'b'] as const) for (let star = 2; star <= 5; star++) check(singleDps(statsOf(u, 5, b, star)) >= singleDps(statsOf(u, 5, b, star - 1)) - 1e-9, `${u} ${b}: lên ${star} sao mà yếu đi`);
+  for (const b of ['a', 'b'] as const) for (let star = 2; star <= 5; star++) check(job(u, statsOf(u, 5, b, star)) >= job(u, statsOf(u, 5, b, star - 1)) - 1e-9, `${u} ${b}: lên ${star} sao mà yếu đi`);
 }
 check(STAGES.length === EXPECT.stages && STAGES.every((s, i) => s.id === i + 1), `phải có đủ ${EXPECT.stages} màn theo thứ tự`);
 check(new Set(STAGES.map((s) => s.mapId)).size === STAGE_COUNT, 'mỗi màn phải có bản đồ riêng');
@@ -110,7 +112,8 @@ function cheapest(stage: number): Plan {
     const s = statsOf(u, level, br), price = [...Array(level + 1).keys()].reduce((t, l) => t + costTo(u, l), 0);
     const road = places.map((p) => covered(c.mapId, p.x, p.y, s.range).reduce((x, y) => x + y, 0) / b.paths.length).sort((x, y) => y - x);
     // Half the advertised area damage, because a wave is a line and not a pile.
-    const dps = Math.max(singleDps(s), areaDps(s) * 0.5);
+    // Mines are laid at their own pace, so few of them ever catch a full crowd.
+    const dps = Math.max(singleDps(s), areaDps(s) * (s.kind === 'trap' ? 0.2 : 0.5));
     for (let n = 1; n <= PLACE.maxTowers; n++) {
       const reach = road[Math.min(road.length - 1, n * 6)]!;
       const worst = Math.max(...heavy.map((h) => h.hp / (dps * n * (reach * h.slowness + h.span))));

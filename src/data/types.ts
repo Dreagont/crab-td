@@ -1,4 +1,8 @@
-export const UNIT_IDS = ['crab_brawler', 'crab_guard', 'crab_artillery', 'crab_hexer', 'crab_frost', 'crab_sand', 'crab_storm', 'crab_eclipse'] as const;
+export const UNIT_IDS = [
+  'crab_brawler', 'crab_guard', 'crab_artillery', 'crab_hexer', 'crab_spitter', 'crab_miner', 'crab_drummer', 'crab_netter',
+  'crab_frost', 'crab_sand', 'crab_jeweler', 'crab_boomer', 'crab_lava', 'crab_hunter', 'crab_coral', 'crab_bubble', 'crab_urchin',
+  'crab_storm', 'crab_eclipse',
+] as const;
 export type UnitId = (typeof UNIT_IDS)[number];
 export const ENEMY_IDS = ['foe_scout', 'foe_swarm', 'foe_runner', 'foe_shellback', 'foe_carrier', 'foe_medic', 'foe_regenerator', 'foe_splitter', 'foe_warder', 'foe_elite'] as const;
 export type EnemyId = (typeof ENEMY_IDS)[number];
@@ -28,8 +32,19 @@ export type Stars = 1 | 2 | 3 | 4 | 5;
  * bolt    homing projectile, optional splash
  * pierce  straight projectile that passes through a limited number of targets
  * chain   instant lightning, jumps between targets
+ * nova       everything around the crab at once
+ * boomerang  flies out in a line and back, hitting on both legs
+ * sweep      a blade or beam that keeps turning around the crab and hits what it passes
+ * pool       lobbed onto the road, burns there for a while; `damage` is per second
+ * trap       laid on the road, goes off when something steps on it
+ * none       never attacks
  */
-export type AttackKind = 'claw' | 'cone' | 'shell' | 'bolt' | 'pierce' | 'chain';
+export type AttackKind = 'claw' | 'cone' | 'shell' | 'bolt' | 'pierce' | 'chain' | 'nova' | 'boomerang' | 'sweep' | 'pool' | 'trap' | 'none';
+/** Attacks that work on the ground and pass under anything that flies. */
+export const GROUND_KINDS: readonly AttackKind[] = ['claw', 'shell', 'pool', 'trap'];
+
+/** What a support lends to the crabs around it. `whole` is extra damage while the nest is untouched. */
+export interface Aura { haste?: number; damage?: number; range?: number; steady?: number; calm?: boolean; whole?: number }
 
 export interface LevelStats {
   kind: AttackKind;
@@ -57,6 +72,37 @@ export interface LevelStats {
   vsSlowed?: number;
   nth?: { every: number; bonus: number };
   ramp?: { step: number; cap: number };
+  /** Separate targets picked by one attack; every one after the first takes `secondary`. */
+  volley?: number;
+  /** Damage split evenly between everyone hit, instead of dealt to each. */
+  shared?: boolean;
+  /** Extra damage on a boomerang's way home. */
+  back?: number;
+  /** Blades or beams of a sweep, or boomerangs thrown at once. */
+  arms?: number;
+  /** A single hard blow, the kind that breaks ice. */
+  heavy?: boolean;
+  cold?: boolean;
+  /** Seconds of being wet. */
+  wet?: number;
+  burn?: { dps: number; dur: number };
+  push?: number;
+  /** Seconds held in place. */
+  root?: number;
+  thorn?: { dps: number; dur: number };
+  mark?: { pct: number; dur: number };
+  /** Finishes ordinary foes below this share of health; bosses below 30% take the extra damage instead. */
+  execute?: { at: number; boss: number };
+  bubble?: { dur: number; pct: number; cap: number; bossPct: number; bossCap: number };
+  pool?: { radius: number; dur: number; max: number };
+  trap?: { count: number; max: number };
+  /** Shows foes that hide underground. */
+  reveal?: boolean;
+  aura?: Aura;
+  /** Coins for every wave cleared, share off the upgrades around it, nest repairs per battle. */
+  income?: number;
+  discount?: number;
+  mend?: number;
 }
 
 export interface UnitDef {
@@ -81,6 +127,8 @@ export interface EnemyDef {
   speed: number;
   armor: number;
   leak: number;
+  /** Goes straight from its entry to the nest, above everything that works on the ground. */
+  fly?: boolean;
   intro: string;
   counter: string;
 }
@@ -107,6 +155,7 @@ export interface BossDef {
   opening: AddGroup[];
   adds: { at: number; groups: AddGroup[] }[];
   phases: BossPhase[];
+  fly?: boolean;
   intro: string;
   counter: string;
 }

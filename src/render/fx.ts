@@ -81,6 +81,13 @@ export class Fx {
       g.globalCompositeOperation = 'source-over';
     }, o);
   }
+  /** True once this picture can really be drawn; until then effects fall back to plain shapes. */
+  has(id: string): boolean { return this.assets.drawable(id); }
+  /** A picture standing on its own pivot instead of centred. */
+  stampPivot(g: CanvasRenderingContext2D, id: string, x: number, y: number, size: number): void {
+    const s = this.assets.sprite(id, 128), k = size / s.w;
+    g.drawImage(s.image, x - s.px * k, y - s.py * k, s.w * k, s.h * k);
+  }
   stamp(g: CanvasRenderingContext2D, id: string, x: number, y: number, size: number, rot = 0, flip = false): void {
     const s = this.assets.sprite(id, 192);
     g.save(); g.translate(x, y); g.rotate(rot); if (flip) g.scale(1, -1);
@@ -176,6 +183,16 @@ export class Fx {
       for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + k * 0.5, rr = i % 2 ? s * 0.28 : s; if (i) g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
       g.closePath(); g.fill();
     });
+  }
+  /** Two effects meeting on one foe: a short word and a star of its own colour. */
+  comboBurst(x: number, y: number, name: string, color: string): void {
+    this.ring(x, y + 6, 40, color, 0.4, { width: 6, from: 0.2, priority: true });
+    this.impact(x, y, 0.35, (g, k) => {
+      const e = easeOut(k); g.globalAlpha = 1 - k; g.strokeStyle = color; g.lineWidth = 3.4; g.lineCap = 'round';
+      g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.2, r0 = 8 + e * 16, r1 = 14 + e * 26; g.moveTo(x + Math.cos(a) * r0, y - 8 + Math.sin(a) * r0); g.lineTo(x + Math.cos(a) * r1, y - 8 + Math.sin(a) * r1); } g.stroke();
+    }, { priority: true });
+    if (this.texts.some((t) => t.text === name && t.t < 0.25)) return;
+    this.text(x, y - 46, name, color, 15, 0, 0, 0.95);
   }
   hornCharge(x: number, y: number, r: number): void {
     this.impact(x, y, 0.15, (g, k) => { g.globalAlpha = 0.3 + k * 0.5; g.strokeStyle = '#e9fbff'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, Math.max(1, r * (1 - k)), 0, TAU); g.stroke(); }, { priority: true });

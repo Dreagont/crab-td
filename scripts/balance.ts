@@ -1,7 +1,7 @@
 /**
  * Headless balance runs. Bots use the same public actions as the player: no extra money, no hidden damage.
  *   npm run balance                        everything below, 40 seeds, writes artifacts/balance.json
- *   npm run balance -- --suite campaign    one suite: campaign policies nohorn bosses branches loadouts hard nightmare challenges endless
+ *   npm run balance -- --suite campaign    one suite: campaign policies nohorn bosses branches loadouts crabs hard nightmare challenges endless
  *   npm run balance -- --stages 5,10 --seeds 8
  */
 import { spawn } from 'node:child_process';
@@ -13,7 +13,7 @@ import { POLICIES, playOut, type Policy, type RunReport } from '../src/bot/bot';
 import { CHALLENGES, campaignConfig, challengeConfig, endlessConfig, type BuildOptions } from '../src/data/modes';
 import { slotsAt } from '../src/data/rules';
 import { STAGE_COUNT } from '../src/data/stages';
-import type { Branch, Difficulty, UnitId } from '../src/data/types';
+import { UNIT_IDS, type Branch, type Difficulty, type UnitId } from '../src/data/types';
 import { Battle } from '../src/sim/battle';
 
 const C4: UnitId[] = ['crab_brawler', 'crab_artillery', 'crab_guard', 'crab_hexer'];
@@ -21,7 +21,7 @@ const C4: UnitId[] = ['crab_brawler', 'crab_artillery', 'crab_guard', 'crab_hexe
 const MIXED: UnitId[] = ['crab_brawler', 'crab_artillery', 'crab_guard', 'crab_hexer', 'crab_frost'];
 /** What a player owns without a single summon. */
 export const freeSquad = (stage: number): UnitId[] => {
-  const own: UnitId[] = ['crab_brawler', ...(stage >= 2 ? (['crab_artillery', 'crab_guard'] as UnitId[]) : []), ...(stage >= 4 ? (['crab_hexer'] as UnitId[]) : [])];
+  const own: UnitId[] = ['crab_brawler', ...(stage >= 2 ? (['crab_artillery', 'crab_guard'] as UnitId[]) : []), ...(stage >= 4 ? (['crab_hexer'] as UnitId[]) : []), ...(stage >= 7 ? (['crab_miner'] as UnitId[]) : stage >= 3 ? (['crab_spitter'] as UnitId[]) : [])];
   return own.slice(0, slotsAt(stage));
 };
 
@@ -29,7 +29,7 @@ interface Job { suite: string; row: string; mode: 'campaign' | 'challenge' | 'en
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
 const seeds = Number(arg('seeds') ?? 40);
 const stages = arg('stages')?.split(',').map(Number) ?? Array.from({ length: STAGE_COUNT }, (_, i) => i + 1);
-const suites = arg('suite')?.split(',') ?? ['campaign', 'policies', 'nohorn', 'bosses', 'branches', 'loadouts', 'hard', 'nightmare', 'challenges', 'endless'];
+const suites = arg('suite')?.split(',') ?? ['campaign', 'policies', 'nohorn', 'bosses', 'branches', 'loadouts', 'crabs', 'hard', 'nightmare', 'challenges', 'endless'];
 
 function jobs(): Job[] {
   const out: Job[] = [];
@@ -56,6 +56,8 @@ function jobs(): Job[] {
     if (suite === 'hard') for (const s of stages) add({ suite, row: `${s}`, mode: 'campaign', difficulty: 'hard', star: 3, ref: s, policy: 'active', squad: MIXED }, few);
     if (suite === 'nightmare') for (const s of stages) add({ suite, row: `${s}`, mode: 'campaign', difficulty: 'nightmare', star: 4, ref: s, policy: 'active', squad: MIXED }, few);
     if (suite === 'challenges') for (const c of CHALLENGES) add({ suite, row: `${c.id}`, mode: 'challenge', ref: c.id, policy: 'active', squad: C4 }, few);
+    // One crab at a time next to the four a player always has, with the fifth place for it, and the same squad without it to compare.
+    if (suite === 'crabs') for (const s of arg('stages') ? stages : [8, 11, 14, 17, 19]) for (const u of [null, ...UNIT_IDS.filter((x) => !C4.includes(x))]) add({ suite, row: `${s}|${u ?? 'chỉ C4'}`, mode: 'campaign', ref: s, policy: 'active', squad: u ? [...C4, u] : C4, ...(u ? { focus: u } : {}) }, few);
     if (suite === 'endless') add({ suite, row: 'C4', mode: 'endless', ref: 0, policy: 'active', squad: C4 }, few);
   }
   return out;

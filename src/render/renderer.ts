@@ -1,35 +1,19 @@
 import { COMBAT, HORN, MEDIC, PLACE, WARDER, type SkinId } from '../data/rules';
+import { COMBOS } from '../data/combos';
 import type { FoeId, UnitId } from '../data/types';
 import { formOf } from '../data/units';
 import type { Battle, BattleEvent, Foe, Projectile, Tower } from '../sim/battle';
+import { ANIM, FOE_SIZE, foeSize } from './anim';
 import type { Assets, Sprite } from './assets';
-import { drawFoeState, drawPlates, drawStars, drawZones, nightVeil } from './field';
+import { drawAura, drawFoeState, drawMark, drawPlates, drawStars, drawTraps, drawZones, nightVeil } from './field';
 import { CAPS, Fx, easeOut, type Level } from './fx';
+import { drawBlade, drawBolt, drawLob } from './shots';
 import { Terrain, fitView, lookOf, tracePath, type Insets, type View } from './terrain';
 
 const TAU = Math.PI * 2;
 const TOWER_SIZE = 82, TOWER_FOOT = 13;
-export const FOE_SIZE: Record<FoeId, number> = {
-  foe_scout: 52, foe_swarm: 37, foe_runner: 52, foe_shellback: 66, foe_carrier: 64, foe_medic: 62, foe_regenerator: 62, foe_splitter: 60, foe_warder: 66, foe_elite: 76,
-  boss_reef_warden: 132, boss_dune_crusher: 138, boss_frost_matron: 134, boss_abyss_regent: 144,
-};
 const PROP_SIZE: Record<string, number> = { coral_cluster: 58, palm: 74, driftwood: 56, shell_pile: 46, ice_cluster: 56, ruin_pillar: 66 };
 
-/** How each crab carries itself: rest, wind up, strike. Units are world units and radians. */
-interface Anim { bob: number; pace: number; lunge: number; recoil: number; squash: number; hold: number }
-const ANIM: Record<UnitId, Anim> = {
-  crab_brawler: { bob: 1.4, pace: 2.6, lunge: 9, recoil: 0, squash: 0.05, hold: 0.16 },
-  crab_guard: { bob: 1.1, pace: 1.8, lunge: 7, recoil: 0, squash: 0.06, hold: 0.2 },
-  crab_artillery: { bob: 1, pace: 1.5, lunge: 0, recoil: 8, squash: 0.06, hold: 0.22 },
-  crab_hexer: { bob: 1.6, pace: 2, lunge: 3, recoil: 2, squash: 0.05, hold: 0.2 },
-  crab_frost: { bob: 1.2, pace: 1.8, lunge: 4, recoil: 2, squash: 0.04, hold: 0.18 },
-  crab_sand: { bob: 1.3, pace: 2.8, lunge: 2, recoil: 4, squash: 0.04, hold: 0.12 },
-  crab_storm: { bob: 1.8, pace: 2.2, lunge: 0, recoil: 5, squash: 0.05, hold: 0.22 },
-  crab_eclipse: { bob: 2, pace: 1.4, lunge: 3, recoil: 4, squash: 0.05, hold: 0.28 },
-};
-/** The leading foe of an Elite wave stands out by size alone. */
-const BIG = 1.4;
-export const foeSize = (f: Pick<Foe, 'type' | 'child' | 'boss' | 'big'>): number => FOE_SIZE[f.type] * (f.child && !f.boss ? 0.82 : 1) * (f.big ? BIG : 1);
 const BRANCH_COLOR = { a: '#ffb545', b: '#8fd8ff' } as const;
 
 export interface Ghost { unit: UnitId; x: number; y: number; ok: boolean; range: number }
@@ -40,8 +24,10 @@ export interface Overlay {
   nextRange: number;
   horn: { x: number; y: number; ok: boolean } | null;
   hints: boolean;
+  /** The support being placed or looked at, its reach, and the crabs it would help. */
+  aura: { x: number; y: number; r: number; helped: readonly { x: number; y: number }[] } | null;
 }
-export const NO_OVERLAY: Overlay = { ghost: null, selected: 0, nextRange: 0, horn: null, hints: false };
+export const NO_OVERLAY: Overlay = { ghost: null, selected: 0, nextRange: 0, horn: null, hints: false, aura: null };
 interface Look { level: Level; shake: boolean; reduced: boolean; numbers: boolean; worn: Partial<Record<UnitId, SkinId>> }
 interface Corpse { type: FoeId; x: number; y: number; facing: 1 | -1; t: number; max: number; size: number }
 
@@ -115,6 +101,7 @@ export class Renderer {
     this.bossMarks(b);
     this.overheads(b, alpha);
     if (this.look.numbers) this.fx.drawTexts(g);
+    if (o.aura) drawAura(g, o.aura, o.aura.r, o.aura.helped, this.now, this.look.reduced);
     if (o.ghost) this.ghost(b, o.ghost);
     if (o.horn) this.hornAim(o.horn);
     if (this.showAreas) this.debug(b);
@@ -135,7 +122,8 @@ export class Renderer {
 
   private areas(b: Battle, o: Overlay): void {
     const g = this.g;
-    drawZones(g, b.zones, this.now, this.look.reduced);
+    drawZones(g, this.fx, b.zones, this.now, this.look.reduced);
+    drawTraps(g, this.fx, b.traps, b.time, this.now);
     for (const w of b.wards) {
       g.globalAlpha = 0.2; g.fillStyle = '#9fe6ff'; g.beginPath(); g.arc(w.x, w.y, w.r, 0, TAU); g.fill();
       g.globalAlpha = 0.8; g.strokeStyle = '#e6fbff'; g.lineWidth = 2.5; g.setLineDash([8, 6]); g.stroke(); g.setLineDash([]);
@@ -212,7 +200,8 @@ export class Renderer {
 
   private tower(b: Battle, t: Tower, alpha: number): void {
     const a = ANIM[t.unit], s = b.statsOf(t), time = b.time + alpha / 30;
-    const flip = t.aimX < -0.12, molt = time - t.moltAt;
+    const whirl = s.kind === 'sweep', turn = whirl ? t.angle + (t.spinning ? ((alpha - 1) * TAU * b.rateOf(t)) / (30 * s.period) : 0) : 0;
+    const flip = whirl && t.spinning ? Math.cos(turn) < 0 : t.aimX < -0.12, molt = time - t.moltAt;
     let form = formOf(t.unit, t.branch), pose = 'idle', ox = 0, oy = 0, kx = 1, ky = 1, white = false;
     const sinceFire = time - t.firedAt;
     const breath = this.look.reduced ? 0 : Math.sin(this.now * a.pace + t.id * 1.7);
@@ -235,6 +224,14 @@ export class Renderer {
     const size = TOWER_SIZE * (1 + t.level * 0.022), x = t.x + ox, y = t.y + TOWER_FOOT + oy;
     this.shadow(t.x, t.y + TOWER_FOOT - 2, 29);
     this.put(this.sprite(`${form}_${pose}`, size, { flip, skin: this.look.worn[t.unit] ?? null, white }), x, y, kx, ky);
+    if (whirl) {
+      const range = b.reach(t, s) - 14, g = this.g;
+      for (let i = 0; i < (s.arms ?? 1); i++) {
+        const at = turn + (i * TAU) / (s.arms ?? 1), px = t.x + Math.cos(at) * range, py = t.y - 6 + Math.sin(at) * range;
+        if (t.spinning && !this.look.reduced) { g.globalAlpha = 0.35; g.strokeStyle = '#ffd9a0'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(t.x, t.y - 6, range, at - 0.9, at - 0.1); g.stroke(); g.globalAlpha = 1; }
+        g.save(); g.translate(t.spinning ? px : t.x + 24, t.spinning ? py : t.y - 26); g.rotate(t.spinning ? this.now * 16 : 0.6); drawBlade(g, this.fx, 17); g.restore();
+      }
+    }
   }
 
   private foeBody(f: Foe, p: { x: number; y: number }, dt: number): void {
@@ -249,7 +246,7 @@ export class Renderer {
     this.shadow(p.x, p.y - 2, size * 0.36);
     const s = this.sprite(`${f.type}_idle`, size, { flip: turn < 0, white: hurt > 0.05 });
     this.put(s, p.x, p.y - hop * (f.boss ? 2.4 : 2), Math.max(0.15, Math.abs(turn)) * grow * (1 + (1 - hop) * 0.02), grow * (0.98 + hop * 0.035), roll);
-    drawFoeState(this.g, f, p.x, p.y, size, this.now, this.look.reduced);
+    drawFoeState(this.g, this.fx, f, p.x, p.y, size, this.now, this.look.reduced);
   }
 
   private corpse(c: Corpse): void {
@@ -273,59 +270,16 @@ export class Renderer {
     for (const q of b.projectiles) {
       const x = q.px + (q.x - q.px) * alpha, y = q.py + (q.y - q.py) * alpha, m = this.muzzleOf(b, q);
       if (q.kind === 'shell') {
-        const k = Math.min(1, Math.max(0, (q.t - (1 - alpha) / 30) / q.dur)), gx = m.x + (q.tx - m.x) * k, gy = m.y + (q.ty - m.y) * k;
-        const arc = Math.sin(k * Math.PI) * (30 + Math.hypot(q.tx - q.x0, q.ty - q.y0) * 0.26), big = q.form.endsWith('_b') ? 8 : q.form.endsWith('_a') ? 6.5 : 5.5;
-        this.shadow(gx, q.y0 + (q.ty - q.y0) * k + 4, big * 1.1, 0.3);
-        if (Math.random() < 0.7) this.fx.particle({ x: gx, y: gy - arc, life: 0.3, size: big * 0.9, grow: 8, color: '#8f8a86', alpha: 0.45 });
-        g.fillStyle = '#1d2135'; g.beginPath(); g.arc(gx, gy - arc, big, 0, TAU); g.fill();
-        g.fillStyle = '#f0a35a'; g.beginPath(); g.arc(gx - big * 0.3, gy - arc - big * 0.35, big * 0.4, 0, TAU); g.fill();
-        // The landing point is shown while the shell is in the air; it equals the real blast area.
-        g.globalAlpha = 0.35; g.strokeStyle = '#fff1c9'; g.lineWidth = 1.5; g.beginPath(); g.arc(q.tx, q.ty, q.stats.radius ?? 12, 0, TAU); g.stroke(); g.globalAlpha = 1;
+        const k = Math.min(1, Math.max(0, (q.t - (1 - alpha) / 30) / q.dur));
+        drawLob(g, this.fx, q, m.x + (q.tx - m.x) * k, m.y + (q.ty - m.y) * k, Math.sin(k * Math.PI) * (30 + Math.hypot(q.tx - q.x0, q.ty - q.y0) * 0.26), q.y0 + (q.ty - q.y0) * k);
         continue;
       }
       // Simulated shots leave from the crab's centre; the drawing slides over from the muzzle in the first steps.
       const gone = Math.hypot(x - q.x0, y - q.y0), k = Math.max(0, 1 - gone / 55), px = x + (m.x - q.x0) * k, py = y - 11 * (1 - k) + (m.y - q.y0) * k;
-      const dir = q.kind === 'pierce' ? Math.atan2(q.dy, q.dx) : Math.atan2(q.ty - 10 - py, q.tx - px);
-      this.bolt(q, px, py, dir);
+      const dir = q.kind === 'pierce' || q.kind === 'boomerang' ? Math.atan2(q.dy, q.dx) : Math.atan2(q.ty - 10 - py, q.tx - px);
+      drawBolt(g, this.fx, q, px, py, dir, this.now);
     }
     g.globalAlpha = 1;
-  }
-
-  private bolt(q: Projectile, x: number, y: number, dir: number): void {
-    const g = this.g, f = this.fx, unit = q.form.slice(5).split('_')[0], branch = q.form.slice(-2);
-    g.save(); g.translate(x, y); g.rotate(dir);
-    switch (unit) {
-      case 'hexer': {
-        const r = branch === '_b' ? 7.5 : branch === '_a' ? 7 : 5.5;
-        g.fillStyle = '#4c7a12'; g.beginPath(); g.ellipse(0, 0, r * 1.5, r, 0, 0, TAU); g.fill();
-        g.fillStyle = '#b9ee3c'; g.beginPath(); g.ellipse(1, -r * 0.15, r * 1.1, r * 0.65, 0, 0, TAU); g.fill();
-        if (Math.random() < 0.6) f.particle({ x, y, vx: 0, vy: 10, gravity: 120, life: 0.35, size: 4, color: branch === '_b' ? '#e0a32b' : '#9fdc2e' });
-        break;
-      }
-      case 'frost': {
-        const l = branch === '_b' ? 20 : 13;
-        g.fillStyle = '#2b6fb8'; g.beginPath(); g.moveTo(l, 0); g.lineTo(-4, -5.5); g.lineTo(-l * 0.8, 0); g.lineTo(-4, 5.5); g.closePath(); g.fill();
-        g.fillStyle = '#d9f6ff'; g.beginPath(); g.moveTo(l * 0.86, 0); g.lineTo(-3, -3.4); g.lineTo(-l * 0.5, 0); g.closePath(); g.fill();
-        if (Math.random() < 0.5) f.particle({ x, y, life: 0.3, size: 3, color: '#c9f1ff', shape: 'shard', spin: 6 });
-        break;
-      }
-      case 'sand': {
-        const l = branch === '_b' ? 46 : branch === '_a' ? 26 : 20;
-        const grad = g.createLinearGradient(-l, 0, 8, 0); grad.addColorStop(0, 'rgba(255,214,140,0)'); grad.addColorStop(1, branch === '_b' ? '#fff0c2' : '#ffe1a6');
-        g.strokeStyle = grad; g.lineWidth = branch === '_b' ? 5 : 3.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(-l, 0); g.lineTo(6, 0); g.stroke();
-        g.fillStyle = '#8c4a22'; g.beginPath(); g.moveTo(11, 0); g.lineTo(-3, -3); g.lineTo(-3, 3); g.closePath(); g.fill();
-        break;
-      }
-      default: {
-        const r = branch === '_a' ? 11 : branch === '_b' ? 9 : 8;
-        g.rotate(-dir);
-        g.fillStyle = branch === '_a' ? '#ffb02e' : '#b98cff'; g.globalAlpha = 0.4; g.beginPath(); g.arc(0, 0, r * 1.7, 0, TAU); g.fill();
-        g.globalAlpha = 1; g.fillStyle = '#23123f'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
-        g.strokeStyle = '#ffd56b'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, r, this.now * 9, this.now * 9 + 4.4); g.stroke();
-        f.particle({ x, y, life: 0.32, size: r * 1.1, grow: -14, color: branch === '_a' ? '#ffb545' : '#a77be8', alpha: 0.5 });
-      }
-    }
-    g.restore();
   }
 
   // ---- Overheads ------------------------------------------------------------------------------
@@ -345,6 +299,7 @@ export class Renderer {
       if (f.slowLeft > 0) marks.push(['slow', f.slowLeft / 2]);
       const acid = f.dots.find((d) => d.kind === 'acid');
       if (acid) marks.push(['acid', acid.left / 4]);
+      if (f.markLeft > 0) drawMark(g, this.fx, p.x, top - (marks.length ? 26 : 15) - (f.plates > 0 ? 10 : 0), this.now, this.look.reduced);
       marks.forEach(([kind, left], i) => this.mark(kind, p.x + (i - (marks.length - 1) / 2) * 13, top - 8, Math.min(1, left)));
       if (f.plates > 0) drawPlates(g, p.x, top - (marks.length ? 20 : 8), f.plates);
       if (f.warn === 1) { g.strokeStyle = '#8fb8ff'; g.lineWidth = 2.5; g.globalAlpha = 0.5 + Math.sin(this.now * 18) * 0.4; g.beginPath(); g.arc(p.x, p.y - 9, WARDER.radius, 0, TAU); g.stroke(); g.globalAlpha = 1; }
@@ -465,6 +420,15 @@ export class Renderer {
       case 'freeze': f.burst(6, e.x, e.y - 10, 90, { color: '#d9f6ff', shape: 'shard', size: 4, life: 0.35, gravity: 160 }); f.ring(e.x, e.y, 24, '#bdf0ff', 0.25, { width: 4 }); break;
       case 'push': f.burst(5, e.x, e.y + 6, 90, { color: '#e8cf98', size: 4, life: 0.3, drag: 3 }); break;
       case 'sky': f.texture('fx_eclipse_ring', 500, 300, 900, 0.9, { spin: 0.6, priority: true, alpha: 0.55 }); f.ring(500, 300, 560, '#ffc24d', 0.8, { width: 16, priority: true, fill: 0.12 }); this.shakeLeft = 0.2; break;
+      case 'combo': f.comboBurst(e.x, e.y - 6, COMBOS[e.id].name, COMBOS[e.id].color); if (e.id === 'steam') for (let i = 0; i < 4; i++) f.particle({ x: e.x + (Math.random() - 0.5) * 50, y: e.y, vy: -24, life: 0.8, size: 26, grow: 22, tex: f.has('fx_steam_puff') ? 'fx_steam_puff' : 'fx_smoke_puff', alpha: 0.5, rot: Math.random() * 6 }); break;
+      case 'bubble': f.ring(e.x, e.y, 24, '#bfeaff', 0.3, { width: 3 }); break;
+      case 'pop': f.burst(8, e.x, e.y - 14, 150, { color: '#d9f4ff', size: 4, life: 0.35 }); f.ring(e.x, e.y, 34, '#e9fbff', 0.25, { width: 4 }); break;
+      case 'mark': f.ring(e.x, e.y, 22, '#ff8a5c', 0.3, { width: 3 }); break;
+      case 'trap': f.burst(4, e.x, e.y + 2, 60, { color: '#e8cf98', size: 4, life: 0.3, drag: 3 }); break;
+      case 'roll': { const t = b.tower(e.towerId); if (t) f.ring(e.x, e.y, b.reach(t), '#ffd98a', 0.5, { width: 8, priority: true, fill: 0.12 }); break; }
+      case 'income': { const t = b.tower(e.towerId); if (t) t.firedAt = b.time; f.coinGlint(e.x, e.y - 20); f.text(e.x, e.y - 52, `+${e.amount}`, '#ffd34d', 17, 0, 0, 1.3); break; }
+      case 'coins': f.text(e.x, e.y - 40, `+${e.amount}`, '#ffd34d', 13, 0, 0, 0.8); break;
+      case 'mend': { const n = b.nests[0]!; f.text(n[0] + 20, n[1] - 56, '+1', '#8ef0a0', 20, 0, 0, 1.3); f.ring(n[0], n[1], 54, '#8ef0a0', 0.5, { width: 5 }); break; }
       case 'wave_clear': { const n = b.nests[0]!; f.coinGlint(n[0] - 10, n[1] - 30); f.text(n[0] - 20, n[1] - 78, `+${e.income}`, '#ffd34d', 18, 0, 0, 1.2); break; }
       case 'boss_warn': this.shakeLeft = 0.12; break;
       case 'boss_phase': f.ring(e.x, e.y, e.phase.radius ?? 70, '#ffdf6b', 0.5, { width: 10, priority: true, fill: 0.2 }); f.burst(14, e.x, e.y, 200, { color: e.phase.kind === 'ward' ? '#d9f6ff' : '#f0c27a', size: 6, life: 0.5, drag: 2 }); this.shakeLeft = 0.12; break;
@@ -476,7 +440,16 @@ export class Renderer {
   private onFire(e: Extract<BattleEvent, { type: 'fire' }>): void {
     const f = this.fx, dir = Math.atan2(e.ty - e.y, e.tx - e.x), unit = e.form.slice(5).split('_')[0]!, b = e.form.endsWith('_b');
     const m = this.assets.muzzle(`${e.form}_impact`, e.tx < e.x), mx = e.x + m[0] * TOWER_SIZE, my = e.y + TOWER_FOOT + m[1] * TOWER_SIZE;
-    if (e.kind === 'cone') f.sweep(e.x, e.y - 4, dir, e.cone, e.range, unit === 'guard' ? 'rgba(130,232,214,.85)' : 'rgba(255,206,130,.9)', 0.22);
+    if (e.kind === 'cone') f.sweep(e.x, e.y - 4, dir, e.cone, e.range, unit === 'guard' ? 'rgba(130,232,214,.85)' : unit === 'spitter' ? 'rgba(110,205,255,.9)' : 'rgba(255,206,130,.9)', 0.22);
+    else if (unit === 'drummer') f.ring(e.x, e.y + 4, e.range, b ? '#ff9a5c' : '#ffd98a', 0.35, { width: 4, from: 0.15 });
+    else if (unit === 'urchin') {
+      f.ring(e.x, e.y + 4, e.range, '#c9a6f2', 0.22, { width: 4, from: 0.3 });
+      if (f.has('fx_spike_burst')) f.texture('fx_spike_burst', e.x, e.y - 4, e.range * 1.9, 0.24, { rot: Math.random() * 6, grow: 0.5 });
+      else for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; f.streak(e.x + Math.cos(a) * 20, e.y - 6 + Math.sin(a) * 20, e.x + Math.cos(a) * e.range, e.y - 6 + Math.sin(a) * e.range, '#d8bcff', 3.4, 0.18); }
+    } else if (unit === 'lava') f.burst(5, mx, my, 90, { color: '#ff8a34', size: 5, life: 0.35, gravity: 160 }, 1.2, dir);
+    else if (unit === 'bubble') f.burst(3, mx, my, 40, { color: '#d9f4ff', size: 5, life: 0.3 }, 1, dir);
+    else if (unit === 'spitter') f.burst(2, mx, my, 80, { color: '#bfe9ff', size: 3, life: 0.2 }, 0.7, dir);
+    else if (unit === 'hunter') f.streak(mx, my, mx + Math.cos(dir) * 34, my + Math.sin(dir) * 34, '#fff0c2', 4, 0.1);
     else if (unit === 'artillery') {
       f.texture('fx_muzzle_flash', mx + Math.cos(dir) * 16, my + Math.sin(dir) * 8 - 4, b ? 54 : 40, 0.16, { rot: dir, priority: true });
       f.particle({ x: mx, y: my, vx: Math.cos(dir) * 30, vy: -22, life: 0.55, size: b ? 30 : 22, grow: 26, tex: 'fx_smoke_puff', alpha: 0.65, rot: Math.random() * 6 });
@@ -506,6 +479,15 @@ export class Renderer {
       case 'sand': f.burst(branch === '_b' ? 8 : 3, x, y, branch === '_b' ? 190 : 120, { color: '#ffe3ac', shape: 'spark', size: 3.4, life: 0.2 }); if (branch === '_b') f.starBurst(x, y, 18, '#fff3cf'); break;
       case 'storm': if (branch === '_b') { f.starBurst(x, y, 24, '#cfe8ff'); f.ring(x, y + 10, 26, '#58a6ff', 0.25); } break;
       case 'eclipse': if (branch === '_b') { f.texture('fx_eclipse_ring', x, y, 54, 0.32, { spin: 2, priority: true }); } break;
+      case 'spitter':
+        if (primary && !low) f.burst(3, x, y, 100, { color: '#bfe9ff', size: 3.4, life: 0.24, gravity: 200 });
+        if (branch === '_a' && primary && f.has('fx_water_splash')) f.texture('fx_water_splash', x, y, 44, 0.28, { rot });
+        break;
+      case 'netter': if (primary) f.ring(x, y + 10, 24, '#f3e3bd', 0.3, { width: 3 }); if (branch === '_b') f.burst(4, x, y, 100, { color: '#c8e08a', shape: 'shard', size: 4, life: 0.3 }); break;
+      case 'boomer': f.texture('fx_hit_slash', x, y, branch === '_b' ? 48 : 34, 0.18, { rot }); break;
+      case 'hunter': f.burst(branch === '_b' ? 7 : 4, x, y, 150, { color: '#ffe3ac', shape: 'spark', size: 3.6, life: 0.2 }); if (branch === '_b') f.starBurst(x, y, 20, '#fff3cf'); break;
+      case 'coral': if (primary) f.burst(3, x, y, 100, { color: branch === '_b' ? '#a9f0c4' : '#ffc2cf', shape: 'shard', size: 4, life: 0.25 }); break;
+      case 'urchin': if (branch === '_b' || !low) f.burst(branch === '_b' ? 5 : 2, x, y, 120, { color: '#d8bcff', shape: 'shard', size: 4, life: 0.22 }); break;
       case 'horn': f.slowRing(x, y + 10, 20); break;
       default: break;
     }
@@ -526,6 +508,21 @@ export class Renderer {
         f.texture('fx_acid_splat', x, y - 4, r * 1.9, 0.4, { rot: Math.random() * 6, priority: true });
         f.decal(x, y + 4, r * 1.8, { tex: 'fx_acid_mist', max: 2.6, alpha: 0.6 });
         break;
+      case 'miner': {
+        const heavy = form.endsWith('_b');
+        f.ring(x, y, r, '#ffd08a', 0.3, { width: heavy ? 8 : 5, fill: 0.3, priority: true });
+        f.texture('fx_hit_blunt', x, y - 6, r * (heavy ? 2.8 : 2.1), 0.26, { rot: Math.random() * 6, priority: true });
+        f.burst(heavy ? 12 : 7, x, y - 4, heavy ? 210 : 150, { color: '#8a6b45', shape: 'shard', size: 5, gravity: 380, life: 0.5 });
+        for (let i = 0; i < (heavy ? 3 : 1); i++) f.particle({ x: x + (Math.random() - 0.5) * r, y: y - 8, vy: -30, life: 0.6, size: r * 0.9, grow: 24, tex: 'fx_smoke_puff', alpha: 0.5, rot: Math.random() * 6 });
+        f.decal(x, y + 2, r * 1.2, { color: '#2b2230', alpha: 0.14, max: 1.8, rot: 0 });
+        break;
+      }
+      case 'lava':
+        f.ring(x, y, r, '#ff9a3c', 0.35, { width: 5, fill: 0.3, priority: true });
+        if (f.has('fx_ember_burst')) f.texture('fx_ember_burst', x, y - 6, r * 2.4, 0.34, { rot: Math.random() * 6, priority: true });
+        f.burst(8, x, y - 4, 140, { color: '#ffb347', size: 5, gravity: 260, life: 0.45 });
+        break;
+      case 'netter': f.ring(x, y, r, '#f3e3bd', 0.35, { width: 4, fill: 0.14 }); if (f.has('fx_net_web')) f.texture('fx_net_web', x, y - 4, r * 2.2, 0.35, { rot: Math.random() * 6 }); break;
       case 'frost':
         f.ring(x, y, r, '#bdf0ff', 0.35, { width: 4, fill: 0.22 });
         f.texture('fx_frost_burst', x, y - 4, r * 2, 0.32, { rot: Math.random() * 6, priority: true });

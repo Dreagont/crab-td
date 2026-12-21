@@ -225,7 +225,7 @@ describe('save file', () => {
     const notes: string[] = [];
     const p = parseProfile({ version: 1, stars: [3, 9, -1, 3], owned: ['crab_hexer', 'crab_unicorn'], squad: ['crab_unicorn', 'crab_hexer', 'crab_storm'], pearls: -50, tickets: 3.7, shards: { crab_hexer: 12, nope: 5 }, settings: { master: 7, music: 0.2, quality: 'ultra' }, seen: ['foe_scout', 'foe_ghost'] }, 1, false, (m) => notes.push(m));
     expect(p.stars.slice(0, 4)).toEqual([3, 3, 0, 0]);
-    expect([p.owned, p.squad, p.pearls, p.tickets, p.shards, p.seen]).toEqual([['crab_brawler', 'crab_hexer'], ['crab_hexer'], 0, 3, { crab_hexer: 12 }, ['foe_scout']]);
+    expect([p.owned, p.squad, p.pearls, p.tickets, p.shards, p.seen]).toEqual([['crab_brawler', 'crab_guard', 'crab_hexer', 'crab_spitter'], ['crab_hexer'], 0, 3, { crab_hexer: 12 }, ['foe_scout']]);
     expect([p.settings.master, p.settings.music, p.settings.quality]).toEqual([0.8, 0.2, 'auto']);
     expect(notes.some((n) => n.includes('crab_unicorn'))).toBe(true);
   });
@@ -296,9 +296,11 @@ describe('saves from version 1', () => {
     expect(s.data.get(V1_KEY)).toBe(text);
   });
   it('after stage 20: Kỳ Cựu stars become Khó stars without a second reward, and its battle is dropped with a note', () => {
-    const { p, store } = open({ ...base, stars: stars(20), veteran: [3, 2, 1, ...Array(17).fill(0)], challenges: [1, 2, 3, 4, 5, 6, 7, 8], owned: [...UNIT_IDS.slice(0, 8)], squad: ['crab_eclipse', 'crab_storm', 'crab_frost'], shards: { crab_eclipse: 40 }, tickets: 30, pearls: 5000, pity: { rare: 0, mythic: 79 }, pulls: 300, endless: { best: 41, scores: [{ wave: 41, seed: 9, squad: ['crab_storm'] }] }, run: run('veteran') });
+    const { p, store } = open({ ...base, stars: stars(20), veteran: [3, 2, 1, ...Array(17).fill(0)], challenges: [1, 2, 3, 4, 5, 6, 7, 8], owned: ['crab_brawler', 'crab_guard', 'crab_artillery', 'crab_hexer', 'crab_frost', 'crab_sand', 'crab_storm', 'crab_eclipse'], squad: ['crab_eclipse', 'crab_storm', 'crab_frost'], shards: { crab_eclipse: 40 }, tickets: 30, pearls: 5000, pity: { rare: 0, mythic: 79 }, pulls: 300, endless: { best: 41, scores: [{ wave: 41, seed: 9, squad: ['crab_storm'] }] }, run: run('veteran') });
     expect([p.hard.slice(0, 4), p.nightmare.every((s) => s === 0), p.tickets, p.pearls, p.pity.mythic, p.endless.best]).toEqual([[3, 2, 1, 0], true, 30, 5000, 79, 41]);
-    expect(p.owned).toEqual(expect.arrayContaining(['crab_storm', 'crab_eclipse']));
+    expect(p.owned).toEqual(expect.arrayContaining(['crab_storm', 'crab_eclipse', 'crab_spitter', 'crab_miner', 'crab_drummer']));
+    expect(p.owned).toHaveLength(11);
+    expect(store.notes.filter((n) => n.startsWith('Nhận bù'))).toHaveLength(3);
     expect(p.run).toBeNull();
     expect(store.notes.join()).toContain('Kỳ Cựu');
     expect([1, 2, 3, 4].map((n) => isOpen.stage(p, n, 'nightmare'))).toEqual([true, true, true, false]);

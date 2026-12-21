@@ -1,4 +1,5 @@
 import type { Settings } from '../meta/profile';
+import type { ComboId } from '../data/combos';
 import type { UnitId } from '../data/types';
 import { TRACKS, barEvents, barSeconds, trackSeconds, type Drum, type Track, type Voice } from './music';
 
@@ -111,6 +112,8 @@ export type Cue =
   | 'ui_hover' | 'ui_click' | 'ui_back' | 'ui_error' | 'place' | 'select' | 'upgrade' | 'molt_start' | 'molt_finish' | 'sell' | 'coin' | 'wave_start' | 'wave_clear'
   | 'leak' | 'horn' | 'boss_warning' | 'boss_phase' | 'boss_death' | 'victory' | 'defeat' | 'summon_charge' | 'summon_reveal_common' | 'summon_reveal_rare' | 'summon_reveal_mythic'
   | 'atk_brawler' | 'atk_guard' | 'atk_artillery' | 'atk_hexer' | 'atk_frost' | 'atk_sand' | 'atk_storm' | 'atk_eclipse'
+  | 'atk_spitter' | 'atk_miner' | 'atk_drummer' | 'atk_netter' | 'atk_jeweler' | 'atk_boomer' | 'atk_lava' | 'atk_hunter' | 'atk_coral' | 'atk_bubble' | 'atk_urchin'
+  | `combo_${ComboId}` | 'hit_pop' | 'hit_mine' | 'hit_net' | 'hit_lava'
   | 'hit_shell' | 'hit_acid' | 'hit_ice' | 'hit_eclipse' | 'foe_death' | 'split' | 'shield_up' | 'star';
 
 type Bus = 'ui' | 'combat';
@@ -163,6 +166,30 @@ export const CUES: Record<Cue, CueDef> = {
   atk_sand: { bus: 'combat', gap: 0.03, gain: 0.42, play: (s, o, t, p) => s.hiss(s.env(o, t, 0.5, 0.001, 0, 0.06), 'bandpass', 5200 * p, 1500, 1.6, t, 0.07) },
   atk_storm: { bus: 'combat', gap: 0.05, gain: 0.5, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.5, 0.001, 0.01, 0.1), 'highpass', 2400 * p, 900, 1.4, t, 0.12); s.osc(s.low(s.env(o, t, 0.2, 0.001, 0, 0.09), 4200, 900, t, 0.1), 'sawtooth', 1250 * p, 160, t, 0.09); } },
   atk_eclipse: { bus: 'combat', gap: 0.05, gain: 0.6, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.5, 0.02, 0.02, 0.28), 'sine', 92 * p, 58, t, 0.32); s.note(o, 'bell', 79, t + 0.02, 0.3, 0.09); } },
+  atk_spitter: { bus: 'combat', gap: 0.05, gain: 0.3, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.34, 0.004, 0, 0.07), 'bandpass', 1500 * p, 3200, 1.4, t, 0.08); s.osc(s.env(o, t, 0.14, 0.002, 0, 0.05), 'sine', 720 * p, 1100, t, 0.05); } },
+  atk_miner: { bus: 'combat', gap: 0.08, gain: 0.45, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.4, 0.002, 0, 0.09), 'sine', 170 * p, 80, t, 0.1); s.osc(s.env(o, t + 0.09, 0.16, 0.001, 0, 0.04), 'square', 1250 * p, 1250 * p, t + 0.09, 0.04); } },
+  atk_drummer: { bus: 'combat', gap: 0.12, gain: 0.42, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.55, 0.002, 0.01, 0.17), 'sine', 175 * p, 78, t, 0.18); s.hiss(s.env(o, t, 0.12, 0.001, 0, 0.04), 'bandpass', 900, 500, 1, t, 0.05); } },
+  atk_netter: { bus: 'combat', gap: 0.06, gain: 0.45, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.4, 0.03, 0.02, 0.12), 'bandpass', 600 * p, 2100, 1.1, t, 0.18); } },
+  atk_jeweler: { bus: 'combat', gap: 0.1, gain: 0.4, play: (s, o, t) => { s.note(o, 'bell', 88, t, 0.2, 0.12); s.note(o, 'bell', 95, t + 0.05, 0.2, 0.1); } },
+  atk_boomer: { bus: 'combat', gap: 0.05, gain: 0.42, play: (s, o, t, p) => { for (const d of [0, 0.075, 0.15]) s.hiss(s.env(o, t + d, 0.26, 0.012, 0, 0.05), 'bandpass', 900 * p, 1700, 2.2, t + d, 0.07); } },
+  atk_lava: { bus: 'combat', gap: 0.06, gain: 0.5, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.5, 0.01, 0.02, 0.2), 'sine', 110 * p, 60, t, 0.24); s.hiss(s.env(o, t, 0.3, 0.02, 0.02, 0.16), 'lowpass', 900, 260, 1.4, t, 0.22); } },
+  atk_hunter: { bus: 'combat', gap: 0.05, gain: 0.46, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.34, 0.001, 0, 0.1), 'triangle', 330 * p, 150, t, 0.1); s.hiss(s.env(o, t + 0.02, 0.3, 0.002, 0, 0.08), 'highpass', 2600, 1800, 0.8, t + 0.02, 0.09); } },
+  atk_coral: { bus: 'combat', gap: 0.06, gain: 0.36, play: (s, o, t, p) => { s.note(o, 'marimba', 76 + Math.round((p - 1) * 40), t, 0.2, 0.26); s.hiss(s.env(o, t, 0.1, 0.002, 0, 0.05), 'highpass', 3400, 3000, 0.7, t, 0.06); } },
+  atk_bubble: { bus: 'combat', gap: 0.08, gain: 0.44, play: (s, o, t, p) => { for (const [d, f] of [[0, 260], [0.08, 340], [0.15, 450]] as const) s.osc(s.env(o, t + d, 0.28, 0.01, 0, 0.07), 'sine', f * p, f * 1.7 * p, t + d, 0.08); } },
+  atk_urchin: { bus: 'combat', gap: 0.05, gain: 0.42, play: (s, o, t, p) => { for (const d of [0, 0.02, 0.045]) s.hiss(s.env(o, t + d, 0.3, 0.001, 0, 0.04), 'bandpass', 3400 * p, 1500, 3, t + d, 0.05); } },
+  hit_pop: { bus: 'combat', gap: 0.05, gain: 0.5, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.5, 0.001, 0, 0.06), 'sine', 420 * p, 1250, t, 0.06); s.hiss(s.env(o, t + 0.03, 0.2, 0.001, 0, 0.05), 'highpass', 3000, 2500, 0.8, t + 0.03, 0.06); } },
+  hit_mine: { bus: 'combat', gap: 0.05, gain: 0.62, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.6, 0.001, 0.01, 0.26), 'sine', 145 * p, 34, t, 0.28); s.hiss(s.env(o, t, 0.44, 0.001, 0.01, 0.2), 'lowpass', 2100, 220, 0.8, t, 0.24); s.hiss(s.env(o, t + 0.1, 0.12, 0.004, 0, 0.16), 'bandpass', 2600, 900, 1.5, t + 0.1, 0.18); } },
+  hit_net: { bus: 'combat', gap: 0.08, gain: 0.4, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.34, 0.004, 0, 0.1), 'bandpass', 700 * p, 380, 1.2, t, 0.12); s.osc(s.env(o, t, 0.2, 0.002, 0, 0.08), 'triangle', 210, 120, t, 0.08); } },
+  hit_lava: { bus: 'combat', gap: 0.08, gain: 0.44, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.4, 0.004, 0.04, 0.24), 'bandpass', 1300 * p, 340, 0.9, t, 0.3); s.osc(s.env(o, t, 0.3, 0.004, 0, 0.16), 'sine', 130, 55, t, 0.18); } },
+  // Combos sit on the interface bus: they are rare, short, and meant to be noticed.
+  combo_shock: { bus: 'ui', gap: 0.15, gain: 0.5, play: (s, o, t) => { s.hiss(s.env(o, t, 0.4, 0.001, 0.02, 0.16), 'highpass', 2100, 700, 1.4, t, 0.2); s.osc(s.low(s.env(o, t, 0.22, 0.001, 0.01, 0.14), 5200, 900, t, 0.16), 'sawtooth', 1560, 130, t, 0.15); s.note(o, 'bell', 91, t + 0.03, 0.2, 0.1); } },
+  combo_deepfreeze: { bus: 'ui', gap: 0.15, gain: 0.5, play: chime([86, 93, 98], 0.04, 'bell', 0.14) },
+  combo_shatter: { bus: 'ui', gap: 0.15, gain: 0.6, play: (s, o, t) => { for (const [m, d] of [[2400, 0], [3100, 0.02], [1900, 0.05], [3700, 0.075]] as const) s.osc(s.env(o, t + d, 0.2, 0.001, 0, 0.12), 'triangle', m, m * 0.93, t + d, 0.12); s.hiss(s.env(o, t, 0.4, 0.001, 0, 0.12), 'highpass', 3000, 1800, 0.9, t, 0.14); s.osc(s.env(o, t, 0.4, 0.001, 0, 0.12), 'sine', 160, 60, t, 0.13); } },
+  combo_steam: { bus: 'ui', gap: 0.2, gain: 0.5, play: (s, o, t) => s.hiss(s.env(o, t, 0.5, 0.02, 0.08, 0.4), 'highpass', 1800, 4200, 0.6, t, 0.5) },
+  combo_gas: { bus: 'ui', gap: 0.15, gain: 0.55, play: (s, o, t) => { s.osc(s.env(o, t, 0.5, 0.002, 0.02, 0.22), 'sine', 190, 42, t, 0.24); s.hiss(s.env(o, t, 0.36, 0.002, 0, 0.2), 'bandpass', 1100, 300, 0.8, t, 0.22); s.osc(s.env(o, t + 0.05, 0.2, 0.004, 0, 0.1), 'sine', 420, 700, t + 0.05, 0.1); } },
+  combo_spread: { bus: 'ui', gap: 0.2, gain: 0.45, play: (s, o, t) => { for (const [d, f] of [[0, 330], [0.07, 440], [0.14, 590]] as const) s.osc(s.env(o, t + d, 0.26, 0.004, 0, 0.09), 'sine', f, f * 0.6, t + d, 0.1); } },
+  combo_snare: { bus: 'ui', gap: 0.15, gain: 0.55, play: (s, o, t) => { s.osc(s.env(o, t, 0.4, 0.001, 0, 0.05), 'square', 980, 420, t, 0.05); s.osc(s.env(o, t + 0.05, 0.5, 0.001, 0.01, 0.2), 'sine', 150, 40, t + 0.05, 0.22); } },
+  combo_weak: { bus: 'ui', gap: 0.15, gain: 0.45, play: (s, o, t) => { s.note(o, 'bell', 79, t, 0.2, 0.14); s.hiss(s.env(o, t, 0.24, 0.001, 0, 0.06), 'bandpass', 3600, 1500, 2, t, 0.07); } },
   hit_shell: { bus: 'combat', gap: 0.05, gain: 0.55, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.5, 0.002, 0, 0.2), 'sine', 120 * p, 38, t, 0.2); s.hiss(s.env(o, t, 0.36, 0.002, 0, 0.18), 'lowpass', 1300, 200, 0.7, t, 0.2); } },
   hit_acid: { bus: 'combat', gap: 0.07, gain: 0.36, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.3, 0.003, 0, 0.18), 'bandpass', 900 * p, 2400, 2.5, t, 0.2); s.osc(s.env(o, t, 0.22, 0.004, 0, 0.08), 'sine', 380, 190, t, 0.08); } },
   hit_ice: { bus: 'combat', gap: 0.06, gain: 0.34, play: (s, o, t, p) => { for (const [m, d] of [[2100, 0], [2640, 0.02], [3300, 0.045]] as const) s.osc(s.env(o, t + d, 0.14, 0.001, 0, 0.09), 'triangle', m * p, m * p * 0.97, t + d, 0.09); } },
@@ -173,6 +200,10 @@ export const CUES: Record<Cue, CueDef> = {
 };
 export const CUE_IDS = Object.keys(CUES) as Cue[];
 export const attackCue = (unit: UnitId): Cue => `atk_${unit.replace('crab_', '')}` as Cue;
+
+export const comboCue = (id: ComboId): Cue => `combo_${id}`;
+const SPLASHES: Record<string, Cue> = { hexer: 'hit_acid', frost: 'hit_ice', eclipse: 'hit_eclipse', miner: 'hit_mine', netter: 'hit_net', lava: 'hit_lava', bubble: 'hit_pop' };
+export const splashCue = (form: string): Cue => SPLASHES[form.slice(5).split('_')[0]!] ?? 'hit_shell';
 
 interface Mix { master: GainNode; music: GainNode; duck: GainNode; sfx: GainNode; ambience: GainNode }
 function buildMix(ctx: Ctx, out: AudioNode): Mix {

@@ -15,6 +15,14 @@ Bản mở rộng "Biển Sâu", làm theo `05-PROMPT-CLAUDE-TD-EXPANSION.md`, t
 - Bản lưu cũ tự lên bản 2. Bản gốc được cất riêng, không bị ghi đè.
 - Thay đổi cố ý: Sấm Sét và Nhật Thực không còn được tặng ở màn 15 và 20, thay bằng 10 vé mỗi màn. Ai đã có thì giữ.
 
+### Mốc 2: 11 cua mới và combo
+
+- 4 cua Thường mới: Phun Nước, Đặt Mìn, Trống, Quăng Lưới. 7 cua Hiếm mới: Thợ Ngọc, Phi Càng, Dung Nham, Thợ Săn, San Hô, Bọt, Nhím. Đủ hai nhánh, 6 cấp và kỹ năng 3★, 5★.
+- Cơ chế mới: mìn nằm trên đường, càng bay đi rồi về, vũng lửa, bọt nhốt, trói, đẩy lùi, đánh dấu, kết liễu, hỗ trợ cua quanh mình, kiếm xu, giảm giá nâng cấp, vá tổ.
+- 8 combo khi hai loại cua cùng đánh một con: Dẫn Điện, Đông Cứng, Vỡ Băng, Hơi Nước, Nổ Khí, Lan Độc, Sập Bẫy, Điểm Yếu. Sổ tay ghi combo đã nổ, thẻ cua chỉ ra cua hợp combo.
+- Tặng Cua Phun Nước sau màn 2, Cua Đặt Mìn sau màn 6, Cua Trống sau màn 12. Ai đã qua các màn này được nhận bù khi mở game.
+- `npm run assets:merge` gộp hình mới vào manifest, chỉ nhận mục có ảnh thật đúng cỡ.
+
 ## 1.0.0
 
 Game mới, thay game công thành Crab Siege. Bản cũ nằm nguyên trong `archive/crab-siege-v1/`.

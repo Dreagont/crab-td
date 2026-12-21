@@ -1,14 +1,16 @@
 import { MAX_STARS, META, SKINS, SLOT_STAGE, STAR_GAIN } from '../data/rules';
 import { SKILLS } from '../data/stars';
 import { RARITIES, ROLES, UNIT_IDS, type Rarity, type Role, type UnitId } from '../data/types';
-import { RARITY_NAME, UNITS, areaDps, costTo, isSupport, singleDps, statsOf } from '../data/units';
+import { COMBOS } from '../data/combos';
+import { partnersOf } from '../data/synergy';
+import { RARITY_NAME, UNITS, costTo, isSupport, statsOf } from '../data/units';
 import { squadSlots, starOf } from '../meta/profile';
 import { TEAM_SLOTS, buySand, buySkin, canStar, checkAchievements, loadTeam, sandForSale, saveTeam, starPrice, starUp, toggleSquad, wearSkin, wildFor } from '../meta/progression';
 import type { App } from './app';
 import { h } from './dom';
 import { icon } from './icons';
 import { gainCard } from './result';
-import { ROLE_NAME, dec, effectTags, num } from './text';
+import { ROLE_NAME, effectTags, headline, num } from './text';
 
 type Sort = 'order' | 'stars' | 'cost';
 interface Filter { own: 'all' | 'owned' | 'missing'; role: Role | 'all'; rarity: Rarity | 'all'; sort: Sort }
@@ -18,6 +20,7 @@ export const starRow = (n: number, cls = ''): HTMLElement => h('span.starrow', {
 
 const HOW: Partial<Record<UnitId, string>> = {
   crab_guard: 'Tặng sau màn 1', crab_artillery: 'Tặng ở màn 1', crab_hexer: 'Tặng sau màn 3', crab_frost: 'Tặng sau màn 10, hoặc triệu hồi',
+  crab_spitter: 'Tặng sau màn 2', crab_miner: 'Tặng sau màn 6', crab_drummer: 'Tặng sau màn 12',
   crab_sand: `Triệu hồi, hoặc mua ${META.sandPrice} ngọc sau màn ${META.sandStage}`,
 };
 
@@ -95,13 +98,15 @@ export class Collection {
       h('button.cta', { disabled: !canStar(p, u), 'data-quiet': '1', onclick: () => this.raise(u, again) }, `Lên ${star + 1}★`),
       c.wild && canStar(p, u) ? h('small', null, `Dùng thêm ${c.wild} Mảnh Vạn Năng`) : !canStar(p, u) ? h('small', null, `Thiếu ${c.need - c.own - Math.min(c.wild, wildFor(p, d.rarity))} mảnh. Mảnh đến từ cua trùng khi triệu hồi.`) : null) : null;
     const fork = (b: 'a' | 'b') => { const x = statsOf(u, 3, b, star); return h('div', { class: b }, app.art.portrait(`${u}_${b}`, 56, { skin }), h('div', null, h('b', null, icon(`branch_${b}`), d.branches[b].name), h('small', null, d.branches[b].blurb), h('small.fine', null, effectTags(x).slice(1).join(' · ') || 'Một mục tiêu'))); };
+    const pals = partnersOf(u);
     const sheet = app.dialog({
       title: d.name, cls: `unitsheet ${d.rarity}`,
       body: [
-        h('div.face', null, app.art.portrait(`${u}_base`, 116, { skin, alt: d.name }), h('div', null, h('small.rarity', null, RARITY_NAME[d.rarity]), own ? starRow(star) : null, h('p', null, d.blurb), h('p.fine', null, `${d.roles.map((r) => ROLE_NAME[r]).join(', ')} · Tầm ${s.range}${singleDps(s) ? ` · ${dec(singleDps(s))}/giây lên 1 con` : ''}${s.maxTargets > 1 && areaDps(s) ? ` · ${dec(areaDps(s))} khi đủ ${s.maxTargets}` : ''} · tối đa ${d.maxCopies} con`))),
+        h('div.face', null, app.art.portrait(`${u}_base`, 116, { skin, alt: d.name }), h('div', null, h('small.rarity', null, RARITY_NAME[d.rarity]), own ? starRow(star) : null, h('p', null, d.blurb), h('p.fine', null, `${d.roles.map((r) => ROLE_NAME[r]).join(', ')}, tối đa ${d.maxCopies} con`), h('p.fine', null, headline(u, s).map((r) => `${r.label}: ${r.value}`).join(' · ')))),
         raise, own ? null : h('p.how', null, icon('lock'), ` ${HOW[u] ?? 'Triệu hồi'}`),
         h('ul.skills', null, step(2, gain), step(3, SKILLS[u].three.text), step(4, gain), step(5, SKILLS[u].five.text)),
         h('div.forks', null, fork('a'), fork('b')),
+        pals.length ? h('div.pals', null, h('b', null, 'Combo hợp'), pals.map((r) => h('div', { title: COMBOS[r.combo].result }, h('em', { style: { '--c': COMBOS[r.combo].color } }, COMBOS[r.combo].name), h('span', null, r.units.slice(0, 5).map((x) => app.art.portrait(`${x}_base`, 30, { alt: UNITS[x].name })))))) : null,
         h('div.does', null,
           own ? h('button', { class: on ? 'btn' : 'cta', onclick: () => { this.toggle(u); again(); } }, on ? 'Bỏ khỏi đội' : 'Vào đội') : null,
           h('button.btn', { onclick: () => app.play('sandbox', 0, { trial: u }) }, 'Dùng thử'),

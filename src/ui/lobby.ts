@@ -1,3 +1,4 @@
+import { COMBOS, COMBO_IDS } from '../data/combos';
 import { BOSSES, ENEMIES, foeName, isBossId } from '../data/enemies';
 import { MAPS } from '../data/maps';
 import { MISSION_REWARD, missionById } from '../data/missions';
@@ -171,6 +172,8 @@ export class Lobby {
     };
     return [h('section', null, h('h2', null, 'Thành tựu', h('small', null, ' mỗi cái +2 vé, nhận một lần')),
       h('ul.achievements', null, ACHIEVEMENTS.map((a) => h('li', { class: p.achievements.includes(a.id) ? 'done' : '' }, icon(p.achievements.includes(a.id) ? 'trophy' : 'lock'), h('div', null, h('b', null, a.name), h('small', null, a.id === 'branches' ? `${a.text} (${p.branches.filter((b) => COMMONS.slice(0, 4).includes(b.slice(0, -2) as UnitId)).length}/8)` : a.text))))),
+      h('h2', null, 'Combo', h('small', null, ' hai loại cua cùng đánh một con')),
+      h('div.grid.combos', null, COMBO_IDS.map((id) => { const c = COMBOS[id], met = p.combos.includes(id); return h('article.tile.combo', { class: met ? '' : 'unseen', style: { '--c': c.color } }, h('h3', null, c.name), h('p.tip', null, c.need), h('p', null, met ? c.result : 'Chưa nổ lần nào. Thử ghép hai thứ trên.')); })),
       h('h2', null, 'Địch'), h('div.grid', null, ENEMY_IDS.map(foe)), h('h2', null, 'Trùm'), h('div.grid', null, BOSS_IDS.map(foe)))];
   }
 

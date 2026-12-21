@@ -238,12 +238,13 @@ async function journey(g) {
     ok(`vào tiếp lần ${i + 1}: đúng tiền, máu, đợt, cua`, s.battle.cash === cp.cash && s.battle.nestHp === cp.nestHp && s.battle.nextWave === cp.nextWave && s.battle.towers.length === cp.towers.length, `${s.battle.cash}/${cp.cash}`);
   }
   await g.shot('07-vao-tiep');
-  const pearls = s.pearls, done = s.done;
+  // Stage 6 gives a crab; whoever already pulled it gets its shards and 10 pearls instead.
+  const pearls = s.pearls, done = s.done, twice = s.owned.includes('crab_miner') ? 10 : 0;
   const tries = await g.win();
   s = await g.state();
   ok('thắng trận đã vào tiếp', tries > 0);
   const paid = s.pearls - pearls;
-  ok('trả thưởng màn 6 đúng: 100 ngọc + 10 mỗi sao + 30 mỗi nhiệm vụ', paid === 100 + 10 * s.stars[5] + 30 * (s.done - done), `${paid} ngọc, ${s.stars[5]} sao, ${s.done - done} nhiệm vụ`);
+  ok('trả thưởng màn 6 đúng: 100 ngọc + 10 mỗi sao + 30 mỗi nhiệm vụ', paid === 100 + 10 * s.stars[5] + 30 * (s.done - done) + twice, `${paid} ngọc, ${s.stars[5]} sao, ${s.done - done} nhiệm vụ, quà trùng ${twice}`);
   await page.reload(); await page.waitForFunction(() => window.__crab);
   const after = await g.state();
   ok('tải lại sau khi nhận không cộng lần hai, không còn trận dở', after.pearls === s.pearls && after.run === null);
@@ -619,7 +620,8 @@ async function oldsaves(g) {
   ok('người mới: giữ tiến độ và đội', s.stars.filter((x) => x).length === 2 && s.squad.join() === 'crab_guard,crab_brawler');
   await withSave(g, { ...V1, stars: stars(20), veteran: [3, 2, ...stars(0).slice(2)], owned: ['crab_brawler', 'crab_guard', 'crab_artillery', 'crab_hexer', 'crab_frost', 'crab_sand', 'crab_storm', 'crab_eclipse'], squad: ['crab_eclipse', 'crab_storm'], shards: { crab_eclipse: 40 }, tickets: 30, pearls: 5000, pity: { rare: 0, mythic: 79 }, pulls: 300, endless: { best: 41, scores: [] } });
   s = await g.state();
-  ok('đã xong 20 màn: Kỳ Cựu thành Khó, giữ Sấm và Nhật Thực, không trả thưởng lại', s.hard.slice(0, 3).join() === '3,2,0' && s.owned.length === 8 && s.pearls === 5000 && s.tickets === 30 && s.best === 41);
+  const late = ['crab_storm', 'crab_eclipse', 'crab_spitter', 'crab_miner', 'crab_drummer'];
+  ok('đã xong 20 màn: Kỳ Cựu thành Khó, giữ Sấm và Nhật Thực, nhận bù cua tặng mới, không trả thưởng lại', s.hard.slice(0, 3).join() === '3,2,0' && s.owned.length === 11 && late.every((u) => s.owned.includes(u)) && s.pearls === 5000 && s.tickets === 30 && s.best === 41);
   await page.locator('.mode .nightmare').click();
   ok('Ác Mộng mở đúng các màn đã qua Khó', (await page.locator('.node:not(.locked)').count()) === 2);
   await g.tab('Đội cua');

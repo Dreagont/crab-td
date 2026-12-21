@@ -22,6 +22,11 @@ export function ctxOf(c: Canvas, readback = false): CanvasRenderingContext2D { r
 export const TILE_OF: Record<Biome, string> = { reef: 'tile_path_sand', dunes: 'tile_path_stone', frost: 'tile_path_snow', abyss: 'tile_path_basalt' };
 /** Kinds cut out of their background. Scenes and tiles are opaque on purpose. */
 const CUTOUT = new Set(['unit', 'portrait', 'fx']);
+/** Art outside a crab's own sheet that its attacks need, fetched only when it is in the squad. */
+export const FX_OF: Partial<Record<UnitId, readonly string[]>> = {
+  crab_spitter: ['fx_water_jet'], crab_miner: ['trap_mine_idle', 'trap_mine_heavy_idle'], crab_netter: ['fx_net_web'], crab_boomer: ['fx_boomerang_claw'],
+  crab_lava: ['fx_fire_patch', 'fx_ember_burst'], crab_hunter: ['fx_mark_sigil'], crab_bubble: ['fx_bubble'], crab_urchin: ['fx_spike_burst'],
+};
 const ROOT = `${import.meta.env.BASE_URL}assets/`;
 
 export class Assets {
@@ -65,6 +70,9 @@ export class Assets {
   entry(id: string): AssetEntry | undefined { return this.manifest.assets.get(id); }
   ready(id: string): boolean { const e = this.entry(id); return !e || this.images.has(e.source) || this.lost.has(e.source) || !this.manifest.sources.has(e.source); }
 
+  /** The real picture is in memory, not a stand-in. */
+  drawable(id: string): boolean { const e = this.entry(id); return !!e && this.images.has(e.source); }
+
   /** Loads source sheets, each at most once. Never rejects: a missing sheet becomes placeholders and an issue. */
   async load(sources: Iterable<string>, progress?: (done: number, total: number) => void): Promise<void> {
     const list = [...new Set(sources)].filter((s) => this.manifest.sources.has(s));
@@ -100,7 +108,7 @@ export class Assets {
   /** `first` is needed before the field can be shown; `later` arrives while the player places the first crab. */
   battleSources(biome: Biome, squad: readonly UnitId[], foes: readonly FoeId[], props: readonly string[]): { first: string[]; later: string[] } {
     const first = this.sourcesOf([...squad.map((u) => `${u}_base_idle`), ...foes.slice(0, 1).map((f) => `${f}_idle`), 'prop_nest', TILE_OF[biome], `arena_${biome}`]);
-    const all = this.sourcesOf([...foes.map((f) => `${f}_idle`), ...props.map((p) => `prop_${p}`), 'fx_hit_slash']);
+    const all = this.sourcesOf([...foes.map((f) => `${f}_idle`), ...props.map((p) => `prop_${p}`), 'fx_hit_slash', ...squad.flatMap((u) => FX_OF[u] ?? [])]);
     return { first, later: all.filter((s) => !first.includes(s)) };
   }
 
@@ -182,6 +190,9 @@ function tint(c: Canvas, color: string, strength: number, mode: GlobalCompositeO
 
 const HUE: Record<string, string> = {
   crab_brawler: '#d8493a', crab_guard: '#2f8f83', crab_artillery: '#35508f', crab_hexer: '#7a4a94', crab_frost: '#6db7e8', crab_sand: '#dd9a5c', crab_storm: '#5a50c0', crab_eclipse: '#d8a53a',
+  crab_spitter: '#3fa7d6', crab_miner: '#8d7a4c', crab_drummer: '#c2603a', crab_netter: '#5d8a4e', crab_jeweler: '#d6b23c', crab_boomer: '#b9763a', crab_lava: '#d2491f', crab_hunter: '#6f7d3a',
+  crab_coral: '#e07f8f', crab_bubble: '#8fc7e6', crab_urchin: '#5b3f7d', crab_mirror: '#a9b8c9', crab_brood: '#c98a6b', crab_whirl: '#2d7fa8', crab_prism: '#b678d8', crab_hourglass: '#c9a25a',
+  crab_ronin: '#3b3f55', crab_beacon: '#e8c65a', crab_leviathan: '#1f6f78', crab_abyss: '#3a2a6e', minion: '#d9a06a', trap: '#6b5b3a',
   foe: '#8c3550', boss: '#a4433f', prop: '#8a8f86', fx: '#ffd98a', tile: '#c9a878', arena: '#d9bf8b',
 };
 /** Labelled stand-in for art that has not arrived: plainly a placeholder, but still readable in play. */

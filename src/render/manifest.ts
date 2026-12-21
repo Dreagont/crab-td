@@ -9,7 +9,10 @@ export interface AssetEntry {
 export interface SourceEntry { id: string; path: string; width: number; height: number }
 export interface Manifest { sources: Map<string, SourceEntry>; assets: Map<string, AssetEntry>; issues: string[] }
 
-export const GENERATORS = ['slow_ring', 'armor_break', 'lightning_branch', 'upgrade_ring', 'coin_glint', 'star_burst', 'boss_warning', 'horn_wave'] as const;
+export const GENERATORS = [
+  'slow_ring', 'armor_break', 'lightning_branch', 'upgrade_ring', 'coin_glint', 'star_burst', 'boss_warning', 'horn_wave',
+  'aura_ring', 'beam_line', 'portal_swirl', 'shield_pips', 'freeze_shell', 'combo_burst', 'wind_streak', 'tide_line',
+] as const;
 
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);

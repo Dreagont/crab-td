@@ -1,7 +1,8 @@
 import { LEVEL_UNLOCK, PLACE } from '../data/rules';
 import type { FoeId, LevelStats, Role, TargetMode, UnitId, WaveMod, WavePlan } from '../data/types';
-import { UNITS } from '../data/units';
-import type { Issue } from '../sim/battle';
+import { COMBOS, COMBO_IDS } from '../data/combos';
+import { UNITS, areaDps, singleDps } from '../data/units';
+import type { BattleStats, Issue } from '../sim/battle';
 
 export const num = (v: number): string => Math.floor(v).toLocaleString('vi-VN');
 export const dec = (v: number): string => (v >= 100 ? num(Math.round(v)) : v.toLocaleString('vi-VN', { maximumFractionDigits: 1 }));
@@ -26,22 +27,84 @@ export const TARGET_TEXT: Record<TargetMode, { name: string; hint: string }> = {
   close: { name: 'Gần nhất', hint: 'Con sát cua nhất' },
 };
 
-const KIND: Record<LevelStats['kind'], string> = { claw: 'Đánh gần', cone: 'Quét hình quạt', shell: 'Đạn pháo, có thể trượt', bolt: 'Đạn đuổi', pierce: 'Đạn xuyên thẳng', chain: 'Sét nhảy' };
+const KIND: Record<LevelStats['kind'], string> = {
+  claw: 'Đánh gần', cone: 'Quét hình quạt', shell: 'Đạn pháo, có thể trượt', bolt: 'Đạn đuổi', pierce: 'Đạn xuyên thẳng', chain: 'Sét nhảy',
+  nova: 'Đánh mọi hướng', boomerang: 'Càng bay đi rồi về', sweep: 'Càng bay vòng quanh', pool: 'Vũng lửa trên đường', trap: 'Mìn trên đường', none: 'Không đánh',
+};
 /** What an attack does, in the player's words. No number here hides a condition. */
 export function effectTags(s: LevelStats): string[] {
   const out = [KIND[s.kind]];
-  if (s.maxTargets > 1) out.push(`${s.maxTargets} mục tiêu${s.secondary < 1 ? `, phụ ${pct(s.secondary)}` : ''}`);
-  if (s.radius) out.push(`Vùng nổ ${s.radius}`);
+  if (s.volley) out.push(`${s.volley} mục tiêu một lượt${s.secondary < 1 ? `, phụ ${pct(s.secondary)}` : ''}`);
+  if (s.shared) out.push(`Chia đều cho tối đa ${s.maxTargets} con`);
+  else if (s.maxTargets >= 99) out.push(s.kind === 'pool' ? 'Trúng mọi con đứng trong vũng' : 'Trúng mọi con nó chạm');
+  else if (s.maxTargets > 1) out.push(`${s.maxTargets} mục tiêu${s.kind === 'boomerang' ? ' mỗi lượt' : ''}${s.secondary < 1 ? `, phụ ${pct(s.secondary)}` : ''}`);
+  if (s.arms && s.arms > 1) out.push(`${s.arms} càng`);
+  if (s.trap) out.push(`${s.trap.count} mìn mỗi ${dec(s.period)} giây, tối đa ${s.trap.max}`);
+  if (s.pool) out.push(`Vũng ${s.pool.radius}, cháy ${dec(s.pool.dur)} giây, tối đa ${s.pool.max}`);
+  else if (s.radius) out.push(`Vùng nổ ${s.radius}`);
+  if (s.back) out.push(`Lượt về +${pct(s.back)}`);
+  if (s.income) out.push(`+${s.income} xu mỗi đợt sạch`);
+  if (s.discount) out.push(`Cua trong tầm nâng cấp rẻ hơn ${pct(s.discount)}`);
+  if (s.aura) out.push(...auraTags(s.aura));
+  if (s.mend) out.push(`Đợt không lọt con nào: tổ +1 máu, tối đa ${s.mend} mỗi trận`);
   if (s.pen) out.push(`Xuyên ${Math.round(s.pen * 100)} điểm giáp`);
   if (s.armorBreak) out.push(`Phá ${Math.round(s.armorBreak.pts * 100)} điểm giáp ${s.armorBreak.dur} giây`);
   if (s.slow) out.push(`Chậm ${pct(s.slow.pct)} ${dec(s.slow.dur)} giây`);
   if (s.dot) out.push(`Axit ${dec(s.dot.dps)}/giây, ${s.dot.dur} giây`);
+  if (s.burn) out.push(`Cháy ${dec(s.burn.dps)}/giây, ${s.burn.dur} giây`);
+  if (s.thorn) out.push(`Gai ${dec(s.thorn.dps)}/giây, ${s.thorn.dur} giây`);
+  if (s.wet) out.push(`Ướt ${s.wet} giây`);
+  if (s.root) out.push(`Trói ${dec(s.root)} giây`);
+  if (s.push) out.push(`Đẩy lùi ${s.push}`);
+  if (s.mark) out.push(`Đánh dấu: chịu thêm ${pct(s.mark.pct)} trong ${s.mark.dur} giây`);
+  if (s.execute) out.push(`Giết ngay địch thường dưới ${pct(s.execute.at)} máu`, `Trùm dưới 30% máu: +${pct(s.execute.boss)}`);
+  if (s.bubble) out.push(`Bọt vỡ lấy ${pct(s.bubble.pct)} máu, tối đa ${num(s.bubble.cap)}`, s.bubble.bossPct ? `Trùm mất ${pct(s.bubble.bossPct)}, tối đa ${s.bubble.bossCap}` : 'Trùm chỉ bị chậm');
+  if (s.reveal) out.push('Thấy địch chui cát');
   if (s.vsSlowed) out.push(`+${pct(s.vsSlowed)} lên địch đang chậm`);
   if (s.nth) out.push(`Phát thứ ${s.nth.every}: +${pct(s.nth.bonus)}`);
   if (s.hops) out.push(`Bay tiếp sang ${s.hops} con`);
   if (s.ramp) out.push(`Cùng mục tiêu: +${pct(s.ramp.step)} mỗi đòn, tối đa ${pct(s.ramp.cap)}`);
   return out;
 }
+
+function auraTags(a: NonNullable<LevelStats['aura']>): string[] {
+  const out: string[] = [];
+  if (a.haste) out.push(`Cua trong tầm đánh nhanh +${pct(a.haste)}`);
+  if (a.damage) out.push(`Cua trong tầm đánh đau +${pct(a.damage)}`);
+  if (a.range) out.push(`Cua trong tầm đánh xa +${pct(a.range)}`);
+  if (a.calm) out.push('Cua trong tầm miễn bị phá nhịp');
+  else if (a.steady) out.push('Cua trong tầm chỉ bị phá nhịp nửa thời gian');
+  if (a.whole) out.push(`Tổ còn đủ máu: cua trong tầm +${pct(a.whole)} sát thương`);
+  return out;
+}
+
+/** The numbers worth comparing before paying. A crab whose job is not damage shows its job instead of a low number. */
+export function headline(unit: UnitId, s: LevelStats): { label: string; value: string }[] {
+  const out: { label: string; value: string }[] = [], put = (label: string, value: string) => { out.push({ label, value }); }, roles = UNITS[unit].roles, a = s.aura;
+  if (s.income) put('Mỗi đợt', `+${s.income} xu`);
+  if (s.discount) put('Nâng cấp rẻ hơn', pct(s.discount));
+  if (a?.haste) put('Tốc đánh cho đội', `+${pct(a.haste)}`);
+  if (a?.damage) put('Sát thương cho đội', `+${pct(a.damage)}`);
+  if (a?.range) put('Tầm cho đội', `+${pct(a.range)}`);
+  if (a?.steady) put('Phá nhịp', 'chịu nửa');
+  if (s.mend) put('Vá tổ', `${s.mend} máu/trận`);
+  if (s.root) put('Trói', `${dec(s.root)} giây`);
+  if (s.bubble) put('Bọt vỡ', `${pct(s.bubble.pct)}, trần ${num(s.bubble.cap)}`);
+  if (s.mark) put('Đánh dấu', `+${pct(s.mark.pct)}`);
+  if (s.slow && roles[0] === 'control') put('Làm chậm', pct(s.slow.pct));
+  if (s.armorBreak && roles[0] === 'control') put('Phá giáp', `${Math.round(s.armorBreak.pts * 100)} điểm`);
+  const one = singleDps(s), many = areaDps(s), n = s.volley ?? s.maxTargets;
+  if (one > 0 && !s.bubble && (roles.includes('single') || roles.includes('area'))) {
+    put('1 mục tiêu', `${dec(one)}/giây`);
+    if (n > 1 && many > one) put(n >= 99 ? 'Đủ 8 con' : `Đủ ${n} con`, `${dec(many)}/giây`);
+  }
+  put('Tầm', String(s.range));
+  return out;
+}
+/** Can this crab pick its victims? Blades that circle, mines and earners do not. */
+export const picksTargets = (s: LevelStats): boolean => !['none', 'sweep', 'trap', 'nova'].includes(s.kind);
+/** 'Dẫn Điện ×4, Vỡ Băng ×2', most frequent first. */
+export const comboLine = (s: BattleStats): string => COMBO_IDS.filter((id) => s.combos[id]).sort((x, y) => s.combos[y]! - s.combos[x]!).map((id) => `${COMBOS[id].name} ×${s.combos[id]}`).join(', ');
 
 /** Foes of a wave in order of appearance, with counts. */
 export function waveFoes(w: WavePlan): { foe: FoeId; count: number }[] {

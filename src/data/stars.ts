@@ -9,6 +9,17 @@ export const SKILL = {
   frostChill: { hits: 4, freeze: 0.8 }, frostShatter: { radius: 50, share: 1, max: 6 },
   sandHop: 60,
   stormTail: 1.5,
+  spitterWet: 7, spitterSoak: 0.1,
+  minerChain: { radius: 60, bonus: 0.25 },
+  drummerRange: 15, drummerRoll: 20,
+  netterFly: { slow: 0.4, dur: 2 }, netterHop: 90,
+  jewelerRefund: 0.85, jewelerBonus: 0.25,
+  boomerSpin: { dur: 0.5, radius: 30, haste: 0.15 }, boomerTwin: 0.32,
+  lavaLinger: 2, lavaErupt: { every: 4, seconds: 3, share: 0.15 },
+  hunterBounty: { coins: 3, max: 60 }, hunterJump: 90,
+  coralRange: 15, coralWhole: 0.08,
+  bubbleWet: 45, bubbleEcho: 90,
+  urchinRage: { per: 3, haste: 0.1, max: 0.5 }, urchinSpikes: { share: 0.3, radius: 40, dur: 4 },
   eclipseRefund: 0.3, eclipseSky: { every: 40, damage: 150 },
 } as const;
 
@@ -42,6 +53,50 @@ export const SKILLS: Record<UnitId, { three: StarSkill; five: StarSkill }> = {
   crab_sand: {
     three: { text: 'Xuyên thêm 1 con. Nhánh Kính Sa Mạc bay tiếp sang 1 con', stats: (s) => (s.kind === 'pierce' ? { maxTargets: s.maxTargets + 1 } : { hops: 1, secondary: 0.6 }) },
     five: { text: 'Trúng con cuối thì kim bật ngược lại' },
+  },
+  crab_spitter: {
+    three: { text: 'Ướt kéo dài 7 giây', stats: () => ({ wet: SKILL.spitterWet }) },
+    five: { text: 'Địch Ướt chịu thêm 10% từ mọi cua' },
+  },
+  crab_miner: {
+    three: { text: 'Vừa đặt xuống đã có sẵn 1 mìn' },
+    five: { text: 'Mìn nổ kích luôn mìn kế bên, mạnh thêm 25%' },
+  },
+  crab_drummer: {
+    three: { text: 'Tầm +15', stats: (s) => ({ range: s.range + SKILL.drummerRange }) },
+    five: { text: 'Cứ 20 giây, cua trong tầm đánh ngay 1 phát' },
+  },
+  crab_netter: {
+    three: { text: 'Địch bay trúng lưới chậm 40%' },
+    five: { text: 'Lưới bật sang 1 con nữa', stats: () => ({ hops: 1 }) },
+  },
+  crab_jeweler: {
+    three: { text: 'Bán hoàn 85%' },
+    five: { text: 'Đợt không lọt con nào: thêm 25% xu' },
+  },
+  crab_boomer: {
+    three: { text: 'Tới đầu đường bay thì xoáy tại chỗ 0,5 giây. Nhánh Càng Lượn quay nhanh thêm 15%', stats: (s) => (s.kind === 'sweep' ? { period: Number((s.period / (1 + SKILL.boomerSpin.haste)).toFixed(4)) } : {}) },
+    five: { text: 'Phóng 2 càng', stats: () => ({ arms: 2 }) },
+  },
+  crab_lava: {
+    three: { text: 'Ra khỏi vũng vẫn Cháy thêm 2 giây. Nhánh Phun Trào: Cháy lâu thêm 2 giây', stats: (s) => (s.burn ? { burn: { dps: s.burn.dps, dur: s.burn.dur + SKILL.lavaLinger } } : {}) },
+    five: { text: 'Vũng thứ 4 phun trào, nổ ngay một lượt lớn. Nhánh Phun Trào: phát thứ 4 để lại vũng lửa' },
+  },
+  crab_hunter: {
+    three: { text: 'Con bị đánh dấu chết thì được 3 xu, tối đa 60 mỗi trận' },
+    five: { text: 'Con bị đánh dấu chết thì dấu nhảy sang con khác' },
+  },
+  crab_coral: {
+    three: { text: 'Tầm +15', stats: (s) => ({ range: s.range + SKILL.coralRange }) },
+    five: { text: 'Tổ còn đủ máu thì cua trong tầm +8% sát thương', stats: (s) => ({ aura: { ...s.aura, whole: SKILL.coralWhole } }) },
+  },
+  crab_bubble: {
+    three: { text: 'Bọt vỡ làm Ướt xung quanh' },
+    five: { text: 'Địch chết trong bọt sinh ra bọt mới' },
+  },
+  crab_urchin: {
+    three: { text: 'Cứ 3 địch trong tầm thì đánh nhanh thêm 10%, tối đa 50%' },
+    five: { text: 'Gai cắm lại trên đường 4 giây' },
   },
   crab_storm: {
     three: { text: 'Nhảy thêm 1 con', stats: (s) => ({ maxTargets: s.maxTargets + 1, bounce: s.bounce ?? 70, secondary: Math.min(s.secondary, 0.65) }) },

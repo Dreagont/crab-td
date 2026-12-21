@@ -1,8 +1,9 @@
+import { COMBO_IDS, type ComboId } from '../data/combos';
 import { isFoeId } from '../data/enemies';
 import { CHALLENGES } from '../data/modes';
 import { MISSIONS, missionById } from '../data/missions';
 import { MAX_STARS, PITY, SKINS, SLOT_STAGE, slotsAt, type SkinId } from '../data/rules';
-import { STAGE_COUNT } from '../data/stages';
+import { CLEAR_GRANTS, STAGE_COUNT } from '../data/stages';
 import { DIFFICULTIES, RARITIES, TARGET_MODES, UNIT_IDS, type Branch, type Difficulty, type FoeId, type Mode, type Rarity, type TargetMode, type UnitId } from '../data/types';
 import { UNITS, isUnitId } from '../data/units';
 import type { Checkpoint } from '../sim/battle';
@@ -66,6 +67,8 @@ export interface Profile {
   missionsDone: number;
   branches: string[];
   seen: FoeId[];
+  /** Combos this player has set off at least once. */
+  combos: ComboId[];
   tips: string[];
   endless: { best: number; scores: EndlessScore[] };
   presets: Partial<Record<UnitId, TargetMode>>;
@@ -85,7 +88,7 @@ export function newProfile(seed: number, reducedMotion = false): Profile {
     stars: Array(STAGE_COUNT).fill(0) as number[], hard: Array(STAGE_COUNT).fill(0) as number[], nightmare: Array(STAGE_COUNT).fill(0) as number[], challenges: [],
     owned: ['crab_brawler'], fresh: [], levels: {}, shards: {}, wild: { common: 0, rare: 0, epic: 0, mythic: 0 }, skins: [], worn: {}, squad: ['crab_brawler'], teams: [null, null, null],
     tickets: 0, pearls: 0, rng: seed >>> 0, pity: { rare: 0, epic: 0, mythic: 0 }, wish: {}, pulls: 0,
-    claimed: [], achievements: [], missions: MISSIONS.slice(0, 3).map((m) => ({ id: m.id, n: 0 })), missionAt: 3, missionsDone: 0, branches: [], seen: [], tips: [],
+    claimed: [], achievements: [], missions: MISSIONS.slice(0, 3).map((m) => ({ id: m.id, n: 0 })), missionAt: 3, missionsDone: 0, branches: [], seen: [], combos: [], tips: [],
     endless: { best: 0, scores: [] }, presets: {}, layouts: {}, run: null, settings: defaultSettings(reducedMotion),
   };
 }
@@ -168,6 +171,8 @@ export function parseProfile(input: unknown, seed: number, reducedMotion = false
   p.challenges = [...new Set(list(raw.challenges).filter((c): c is number => CHALLENGES.some((d) => d.id === c)))];
   p.owned = UNIT_IDS.filter((u) => u === 'crab_brawler' || units(raw.owned, 'owned').includes(u));
   p.fresh = units(raw.fresh, 'fresh').filter((u) => p.owned.includes(u));
+  // A gift added to a stage later still reaches whoever cleared that stage before.
+  for (const [stage, u] of Object.entries(CLEAR_GRANTS)) if (p.stars[Number(stage) - 1] && !p.owned.includes(u)) { p.owned = UNIT_IDS.filter((x) => x === u || p.owned.includes(x)); p.fresh.push(u); log(`Nhận bù ${UNITS[u].name}, quà của màn ${stage}`); }
   for (const u of UNIT_IDS) {
     const n = count(isObject(raw.shards) ? raw.shards[u] : 0, 99999);
     if (n) p.shards[u] = n;
@@ -204,6 +209,7 @@ export function parseProfile(input: unknown, seed: number, reducedMotion = false
   p.achievements = strings(raw.achievements, 40);
   p.branches = strings(raw.branches, 80);
   p.seen = [...new Set(list(raw.seen).filter((x): x is FoeId => typeof x === 'string' && isFoeId(x)))];
+  p.combos = COMBO_IDS.filter((c) => list(raw.combos).includes(c));
   p.tips = strings(raw.tips, 200);
   if (isObject(raw.endless)) {
     p.endless.best = count(raw.endless.best, 60);

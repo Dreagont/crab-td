@@ -106,6 +106,171 @@
       "path": "scenes/summon_shrine.png",
       "width": 1920,
       "height": 1080
+    },
+    "units_crab_spitter": {
+      "path": "sheets/units_crab_spitter.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_miner": {
+      "path": "sheets/units_crab_miner.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_drummer": {
+      "path": "sheets/units_crab_drummer.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_netter": {
+      "path": "sheets/units_crab_netter.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_jeweler": {
+      "path": "sheets/units_crab_jeweler.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_boomer": {
+      "path": "sheets/units_crab_boomer.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_lava": {
+      "path": "sheets/units_crab_lava.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_hunter": {
+      "path": "sheets/units_crab_hunter.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_coral": {
+      "path": "sheets/units_crab_coral.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_bubble": {
+      "path": "sheets/units_crab_bubble.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_urchin": {
+      "path": "sheets/units_crab_urchin.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "enemies_03": {
+      "path": "sheets/enemies_03.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "enemies_04": {
+      "path": "sheets/enemies_04.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "enemies_05": {
+      "path": "sheets/enemies_05.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "enemies_06": {
+      "path": "sheets/enemies_06.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "fx_02": {
+      "path": "sheets/fx_02.png",
+      "width": 1024,
+      "height": 1024
+    },
+    "units_crab_mirror": {
+      "path": "sheets/units_crab_mirror.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_brood": {
+      "path": "sheets/units_crab_brood.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_whirl": {
+      "path": "sheets/units_crab_whirl.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_prism": {
+      "path": "sheets/units_crab_prism.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_hourglass": {
+      "path": "sheets/units_crab_hourglass.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_ronin": {
+      "path": "sheets/units_crab_ronin.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_beacon": {
+      "path": "sheets/units_crab_beacon.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_leviathan": {
+      "path": "sheets/units_crab_leviathan.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_abyss": {
+      "path": "sheets/units_crab_abyss.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "bosses_02": {
+      "path": "sheets/bosses_02.png",
+      "width": 1024,
+      "height": 1024
+    },
+    "arena_mangrove": {
+      "path": "scenes/arena_mangrove.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "arena_wreck": {
+      "path": "scenes/arena_wreck.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "arena_volcano": {
+      "path": "scenes/arena_volcano.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "arena_storm": {
+      "path": "scenes/arena_storm.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "props_03": {
+      "path": "sheets/props_03.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "props_04": {
+      "path": "sheets/props_04.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "path_tiles_02": {
+      "path": "sheets/path_tiles_02.png",
+      "width": 1024,
+      "height": 1024
     }
   },
   "assets": {
@@ -368,7 +533,6 @@
       ]
     },
     "crab_guard_base_idle": {
-      "kind": "unit",
       "source": "units_crab_guard",
       "rect": [
         0,
@@ -376,37 +540,35 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        63,
+        476,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_guard_base",
       "pose": "idle",
       "facing": "se",
       "anchors": {
         "body": [
-          0.50437,
-          0.39812
+          0.5,
+          0.4766
         ],
         "muzzle": [
-          0.70435,
-          0.62333
+          0.70625,
+          0.625
         ]
-      },
-      "alphaBounds": [
-        50,
-        86,
-        461,
-        420
-      ],
-      "qc": {
-        "status": "Pass",
-        "scope": "Static art review only; runtime alignment and aim NotRun"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_guard_a_idle": {
-      "kind": "unit",
       "source": "units_crab_guard",
       "rect": [
         512,
@@ -414,42 +576,35 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        128,
+        476,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_guard_a",
       "pose": "idle",
       "facing": "se",
       "anchors": {
         "body": [
-          0.52569,
-          0.42547
+          0.5,
+          0.54
         ],
         "muzzle": [
-          0.7671,
-          0.65968
+          0.5,
+          0.45
         ]
-      },
-      "alphaBounds": [
-        49,
-        101,
-        464,
-        421
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Branch A has wide pincer claws instead of the required joined fan shield plates; silhouette reads as sweeping damage, not shield area slow."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "crab_guard_a_idle",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_guard_b_idle": {
-      "kind": "unit",
       "source": "units_crab_guard",
       "rect": [
         1024,
@@ -457,37 +612,35 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        38,
+        475,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_guard_b",
       "pose": "idle",
       "facing": "se",
       "anchors": {
         "body": [
-          0.52058,
-          0.40366
+          0.5,
+          0.4521
         ],
         "muzzle": [
-          0.77822,
-          0.67391
+          0.86875,
+          0.81875
         ]
-      },
-      "alphaBounds": [
-        51,
-        76,
-        460,
-        420
-      ],
-      "qc": {
-        "status": "Pass",
-        "scope": "Static art review only; runtime alignment and aim NotRun"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_guard_base_impact": {
-      "kind": "unit",
       "source": "units_crab_guard",
       "rect": [
         0,
@@ -495,37 +648,35 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        53,
+        475,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_guard_base",
       "pose": "impact",
       "facing": "se",
       "anchors": {
         "body": [
-          0.48905,
-          0.38186
+          0.5,
+          0.4668
         ],
         "muzzle": [
-          0.68903,
-          0.6539
+          0.70625,
+          0.625
         ]
-      },
-      "alphaBounds": [
-        44,
-        51,
-        467,
-        421
-      ],
-      "qc": {
-        "status": "Pass",
-        "scope": "Static art review only; runtime alignment and aim NotRun"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_guard_a_impact": {
-      "kind": "unit",
       "source": "units_crab_guard",
       "rect": [
         512,
@@ -533,42 +684,35 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        88,
+        474,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_guard_a",
       "pose": "impact",
       "facing": "se",
       "anchors": {
         "body": [
-          0.49489,
-          0.39312
+          0.5,
+          0.501
         ],
         "muzzle": [
-          0.74351,
-          0.68138
+          0.5,
+          0.45
         ]
-      },
-      "alphaBounds": [
-        35,
-        54,
-        475,
-        420
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Branch A has wide pincer claws instead of the required joined fan shield plates; silhouette reads as sweeping damage, not shield area slow."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "crab_guard_a_impact",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_guard_b_impact": {
-      "kind": "unit",
       "source": "units_crab_guard",
       "rect": [
         1024,
@@ -576,34 +720,33 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        56,
+        38,
+        455,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_guard_b",
       "pose": "impact",
       "facing": "se",
       "anchors": {
         "body": [
-          0.53621,
-          0.39956
+          0.5,
+          0.4521
         ],
         "muzzle": [
-          0.79564,
-          0.69682
+          0.86875,
+          0.81875
         ]
-      },
-      "alphaBounds": [
-        58,
-        37,
-        453,
-        420
-      ],
-      "qc": {
-        "status": "Pass",
-        "scope": "Static art review only; runtime alignment and aim NotRun"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_guard_base_portrait": {
       "kind": "portrait",
@@ -623,11 +766,7 @@
         0.08,
         0.76,
         0.76
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Alias refers to a region marked for repair."
-      }
+      ]
     },
     "crab_guard_b_portrait": {
       "kind": "portrait",
@@ -1672,7 +1811,6 @@
       ]
     },
     "crab_storm_base_idle": {
-      "kind": "unit",
       "source": "units_crab_storm",
       "rect": [
         0,
@@ -1680,42 +1818,35 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        63,
+        39,
+        448,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_storm_base",
       "pose": "idle",
       "facing": "se",
       "anchors": {
         "body": [
           0.5,
-          0.42969
+          0.4531
         ],
         "muzzle": [
-          0.6626,
-          0.59814
+          0.50625,
+          0.225
         ]
-      },
-      "alphaBounds": [
-        64,
-        40,
-        448,
-        424
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "crab_storm_base_idle",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_storm_a_idle": {
-      "kind": "unit",
       "source": "units_crab_storm",
       "rect": [
         512,
@@ -1723,42 +1854,35 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        47,
+        39,
+        464,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_storm_a",
       "pose": "idle",
       "facing": "se",
       "anchors": {
         "body": [
           0.5,
-          0.42969
+          0.4531
         ],
         "muzzle": [
-          0.69043,
-          0.59814
+          0.5,
+          0.13125
         ]
-      },
-      "alphaBounds": [
-        64,
-        40,
-        448,
-        424
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "crab_storm_a_idle",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_storm_b_idle": {
-      "kind": "unit",
       "source": "units_crab_storm",
       "rect": [
         1024,
@@ -1766,42 +1890,35 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        51,
+        37,
+        460,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_storm_b",
       "pose": "idle",
       "facing": "se",
       "anchors": {
         "body": [
           0.5,
-          0.42969
+          0.4512
         ],
         "muzzle": [
-          0.65234,
-          0.59814
+          0.5,
+          0.16875
         ]
-      },
-      "alphaBounds": [
-        64,
-        40,
-        448,
-        424
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "crab_storm_b_idle",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_storm_base_impact": {
-      "kind": "unit",
       "source": "units_crab_storm",
       "rect": [
         0,
@@ -1809,42 +1926,35 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        65,
+        37,
+        447,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_storm_base",
       "pose": "impact",
       "facing": "se",
       "anchors": {
         "body": [
           0.5,
-          0.42969
+          0.4512
         ],
         "muzzle": [
-          0.66553,
-          0.64209
+          0.50625,
+          0.225
         ]
-      },
-      "alphaBounds": [
-        64,
-        40,
-        448,
-        424
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "crab_storm_base_impact",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_storm_a_impact": {
-      "kind": "unit",
       "source": "units_crab_storm",
       "rect": [
         512,
@@ -1852,42 +1962,35 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        39,
+        37,
+        473,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_storm_a",
       "pose": "impact",
       "facing": "se",
       "anchors": {
         "body": [
           0.5,
-          0.42969
+          0.4512
         ],
         "muzzle": [
-          0.69189,
-          0.64209
+          0.5,
+          0.13125
         ]
-      },
-      "alphaBounds": [
-        64,
-        40,
-        448,
-        424
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "crab_storm_a_impact",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_storm_b_impact": {
-      "kind": "unit",
       "source": "units_crab_storm",
       "rect": [
         1024,
@@ -1895,39 +1998,33 @@
         512,
         512
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        57,
+        37,
+        455,
+        425
+      ],
       "pivot": [
         0.5,
         0.828125
       ],
+      "kind": "unit",
       "form": "crab_storm_b",
       "pose": "impact",
       "facing": "se",
       "anchors": {
         "body": [
           0.5,
-          0.42969
+          0.4512
         ],
         "muzzle": [
-          0.65234,
-          0.64209
+          0.5,
+          0.16875
         ]
-      },
-      "alphaBounds": [
-        64,
-        40,
-        448,
-        424
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "crab_storm_b_impact",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      },
-      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+      }
     },
     "crab_storm_base_portrait": {
       "kind": "portrait",
@@ -1937,11 +2034,7 @@
         0.08,
         0.76,
         0.76
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Alias refers to a region marked for repair."
-      }
+      ]
     },
     "crab_storm_a_portrait": {
       "kind": "portrait",
@@ -1951,11 +2044,7 @@
         0.08,
         0.76,
         0.76
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Alias refers to a region marked for repair."
-      }
+      ]
     },
     "crab_storm_b_portrait": {
       "kind": "portrait",
@@ -1965,11 +2054,7 @@
         0.08,
         0.76,
         0.76
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Alias refers to a region marked for repair."
-      }
+      ]
     },
     "crab_eclipse_base_idle": {
       "kind": "unit",
@@ -2862,7 +2947,6 @@
       }
     },
     "fx_hit_slash": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         0,
@@ -2870,28 +2954,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        20,
+        42,
+        236,
+        214
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        228,
-        228
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_hit_slash",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_hit_blunt": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         256,
@@ -2899,28 +2977,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        20,
+        32,
+        236,
+        224
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        227,
-        228
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_hit_blunt",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_muzzle_flash": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         512,
@@ -2928,28 +3000,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        20,
+        48,
+        236,
+        209
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        227,
-        228
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_muzzle_flash",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_smoke_puff": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         768,
@@ -2957,28 +3023,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        20,
+        31,
+        236,
+        225
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        228,
-        228
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_smoke_puff",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_shell_shard": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         0,
@@ -2986,28 +3046,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        29,
+        235,
+        226
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        228,
-        227
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_shell_shard",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_water_splash": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         256,
@@ -3015,28 +3069,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        20,
+        30,
+        235,
+        226
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        228,
-        228
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_water_splash",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_foam_patch": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         512,
@@ -3044,28 +3092,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        20,
+        57,
+        236,
+        198
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        228,
-        228
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_foam_patch",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_caustic_soft": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         768,
@@ -3073,28 +3115,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        20,
+        55,
+        236,
+        200
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        228,
-        227
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_caustic_soft",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_acid_splat": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         0,
@@ -3102,28 +3138,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        35,
+        235,
+        221
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        228,
-        227
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_acid_splat",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_acid_mist": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         256,
@@ -3131,28 +3161,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        20,
+        38,
+        235,
+        218
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        228,
-        228
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_acid_mist",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_ice_shard": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         512,
@@ -3160,28 +3184,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        20,
+        234,
+        236
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        228,
-        228
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_ice_shard",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_frost_burst": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         768,
@@ -3189,28 +3207,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        25,
+        235,
+        230
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        228,
-        227
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_frost_burst",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_storm_cloud": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         0,
@@ -3218,28 +3230,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        32,
+        236,
+        224
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        228,
-        228
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_storm_cloud",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_eclipse_ring": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         256,
@@ -3247,28 +3253,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        20,
+        22,
+        235,
+        234
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        227,
-        228
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_eclipse_ring",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_eclipse_ribbon": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         512,
@@ -3276,28 +3276,22 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        44,
+        235,
+        212
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        28,
-        227,
-        228
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_eclipse_ribbon",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_molt_shell": {
-      "kind": "fx",
       "source": "fx",
       "rect": [
         768,
@@ -3305,25 +3299,20 @@
         256,
         256
       ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        45,
+        235,
+        211
+      ],
       "pivot": [
         0.5,
         0.5
       ],
-      "alphaBounds": [
-        28,
-        34,
-        228,
-        218
-      ],
-      "qc": {
-        "status": "Fail",
-        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
-      },
-      "fallback": {
-        "type": "labelled_placeholder",
-        "label": "fx_molt_shell",
-        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
-      }
+      "kind": "fx"
     },
     "fx_slow_ring": {
       "kind": "fx",
@@ -3480,6 +3469,6776 @@
         1920,
         1080
       ]
+    },
+    "crab_spitter_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_spitter_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_spitter_base_idle": {
+      "source": "units_crab_spitter",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        39,
+        473,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_spitter_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.575,
+          0.15
+        ]
+      }
+    },
+    "crab_spitter_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_spitter_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_spitter_a_idle": {
+      "source": "units_crab_spitter",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        55,
+        38,
+        456,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_spitter_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.6625,
+          0.2
+        ]
+      }
+    },
+    "crab_spitter_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_spitter_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_spitter_b_idle": {
+      "source": "units_crab_spitter",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        43,
+        37,
+        470,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_spitter_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ],
+        "muzzle": [
+          0.86875,
+          0.5
+        ]
+      }
+    },
+    "crab_spitter_base_impact": {
+      "source": "units_crab_spitter",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        45,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_spitter_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.459
+        ],
+        "muzzle": [
+          0.575,
+          0.15
+        ]
+      }
+    },
+    "crab_spitter_a_impact": {
+      "source": "units_crab_spitter",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        44,
+        39,
+        468,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_spitter_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.6625,
+          0.2
+        ]
+      }
+    },
+    "crab_spitter_b_impact": {
+      "source": "units_crab_spitter",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        54,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_spitter_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4678
+        ],
+        "muzzle": [
+          0.86875,
+          0.5
+        ]
+      }
+    },
+    "crab_miner_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_miner_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_miner_base_idle": {
+      "source": "units_crab_miner",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        39,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_miner_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.7125,
+          0.69375
+        ]
+      }
+    },
+    "crab_miner_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_miner_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_miner_a_idle": {
+      "source": "units_crab_miner",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        76,
+        39,
+        437,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_miner_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.6875,
+          0.6875
+        ]
+      }
+    },
+    "crab_miner_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_miner_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_miner_b_idle": {
+      "source": "units_crab_miner",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        66,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_miner_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4795
+        ],
+        "muzzle": [
+          0.69375,
+          0.61875
+        ]
+      }
+    },
+    "crab_miner_base_impact": {
+      "source": "units_crab_miner",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        37,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_miner_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ],
+        "muzzle": [
+          0.7125,
+          0.69375
+        ]
+      }
+    },
+    "crab_miner_a_impact": {
+      "source": "units_crab_miner",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        72,
+        38,
+        440,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_miner_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.6875,
+          0.6875
+        ]
+      }
+    },
+    "crab_miner_b_impact": {
+      "source": "units_crab_miner",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        55,
+        38,
+        458,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_miner_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.69375,
+          0.61875
+        ]
+      }
+    },
+    "crab_drummer_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_drummer_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_drummer_base_idle": {
+      "source": "units_crab_drummer",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        48,
+        39,
+        464,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_drummer_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5,
+          0.6625
+        ]
+      }
+    },
+    "crab_drummer_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_drummer_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_drummer_a_idle": {
+      "source": "units_crab_drummer",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        41,
+        39,
+        471,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_drummer_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5,
+          0.675
+        ]
+      }
+    },
+    "crab_drummer_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_drummer_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_drummer_b_idle": {
+      "source": "units_crab_drummer",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        52,
+        38,
+        460,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_drummer_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.5,
+          0.64375
+        ]
+      }
+    },
+    "crab_drummer_base_impact": {
+      "source": "units_crab_drummer",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        67,
+        37,
+        444,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_drummer_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ],
+        "muzzle": [
+          0.5,
+          0.6625
+        ]
+      }
+    },
+    "crab_drummer_a_impact": {
+      "source": "units_crab_drummer",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        67,
+        38,
+        446,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_drummer_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.5,
+          0.675
+        ]
+      }
+    },
+    "crab_drummer_b_impact": {
+      "source": "units_crab_drummer",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        62,
+        39,
+        449,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_drummer_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5,
+          0.64375
+        ]
+      }
+    },
+    "crab_netter_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_netter_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_netter_base_idle": {
+      "source": "units_crab_netter",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        50,
+        37,
+        461,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_netter_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ],
+        "muzzle": [
+          0.70625,
+          0.6125
+        ]
+      }
+    },
+    "crab_netter_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_netter_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_netter_a_idle": {
+      "source": "units_crab_netter",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        56,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_netter_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4697
+        ],
+        "muzzle": [
+          0.5,
+          0.2
+        ]
+      }
+    },
+    "crab_netter_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_netter_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_netter_b_idle": {
+      "source": "units_crab_netter",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        43,
+        38,
+        470,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_netter_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.6625,
+          0.71875
+        ]
+      }
+    },
+    "crab_netter_base_impact": {
+      "source": "units_crab_netter",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        72,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_netter_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4854
+        ],
+        "muzzle": [
+          0.70625,
+          0.6125
+        ]
+      }
+    },
+    "crab_netter_a_impact": {
+      "source": "units_crab_netter",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        69,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_netter_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4824
+        ],
+        "muzzle": [
+          0.5,
+          0.2
+        ]
+      }
+    },
+    "crab_netter_b_impact": {
+      "source": "units_crab_netter",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        58,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_netter_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4717
+        ],
+        "muzzle": [
+          0.6625,
+          0.71875
+        ]
+      }
+    },
+    "crab_jeweler_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_jeweler_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_jeweler_base_idle": {
+      "source": "units_crab_jeweler",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        65,
+        39,
+        447,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_jeweler_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.49375,
+          0.30625
+        ]
+      }
+    },
+    "crab_jeweler_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_jeweler_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_jeweler_a_idle": {
+      "source": "units_crab_jeweler",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        40,
+        38,
+        471,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_jeweler_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.53125,
+          0.2875
+        ]
+      }
+    },
+    "crab_jeweler_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_jeweler_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_jeweler_b_idle": {
+      "source": "units_crab_jeweler",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        69,
+        39,
+        442,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_jeweler_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.51875,
+          0.15
+        ]
+      }
+    },
+    "crab_jeweler_base_impact": {
+      "source": "units_crab_jeweler",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        43,
+        38,
+        469,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_jeweler_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.49375,
+          0.30625
+        ]
+      }
+    },
+    "crab_jeweler_a_impact": {
+      "source": "units_crab_jeweler",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        44,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_jeweler_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.458
+        ],
+        "muzzle": [
+          0.53125,
+          0.2875
+        ]
+      }
+    },
+    "crab_jeweler_b_impact": {
+      "source": "units_crab_jeweler",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        45,
+        38,
+        466,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_jeweler_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.51875,
+          0.15
+        ]
+      }
+    },
+    "crab_boomer_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_boomer_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_boomer_base_idle": {
+      "source": "units_crab_boomer",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        64,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_boomer_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4775
+        ],
+        "muzzle": [
+          0.73125,
+          0.64375
+        ]
+      }
+    },
+    "crab_boomer_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_boomer_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_boomer_a_idle": {
+      "source": "units_crab_boomer",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        61,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_boomer_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4746
+        ],
+        "muzzle": [
+          0.7125,
+          0.625
+        ]
+      }
+    },
+    "crab_boomer_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_boomer_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_boomer_b_idle": {
+      "source": "units_crab_boomer",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        71,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_boomer_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4844
+        ],
+        "muzzle": [
+          0.71875,
+          0.63125
+        ]
+      }
+    },
+    "crab_boomer_base_impact": {
+      "source": "units_crab_boomer",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        111,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_boomer_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5234
+        ],
+        "muzzle": [
+          0.73125,
+          0.64375
+        ]
+      }
+    },
+    "crab_boomer_a_impact": {
+      "source": "units_crab_boomer",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Both sockets empty after throw. Branches mainly distinguished by carapace at 72px."
+      },
+      "alphaBounds": [
+        37,
+        126,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_boomer_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5381
+        ],
+        "muzzle": [
+          0.7125,
+          0.625
+        ]
+      }
+    },
+    "crab_boomer_b_impact": {
+      "source": "units_crab_boomer",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Both sockets empty after throw. Branches mainly distinguished by carapace at 72px."
+      },
+      "alphaBounds": [
+        37,
+        120,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_boomer_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5322
+        ],
+        "muzzle": [
+          0.71875,
+          0.63125
+        ]
+      }
+    },
+    "crab_lava_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_lava_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_lava_base_idle": {
+      "source": "units_crab_lava",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        74,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_lava_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4873
+        ],
+        "muzzle": [
+          0.5,
+          0.225
+        ]
+      }
+    },
+    "crab_lava_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_lava_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_lava_a_idle": {
+      "source": "units_crab_lava",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        89,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_lava_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.502
+        ],
+        "muzzle": [
+          0.5,
+          0.33125
+        ]
+      }
+    },
+    "crab_lava_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_lava_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_lava_b_idle": {
+      "source": "units_crab_lava",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        59,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_lava_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4727
+        ],
+        "muzzle": [
+          0.50625,
+          0.175
+        ]
+      }
+    },
+    "crab_lava_base_impact": {
+      "source": "units_crab_lava",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        59,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_lava_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4727
+        ],
+        "muzzle": [
+          0.5,
+          0.225
+        ]
+      }
+    },
+    "crab_lava_a_impact": {
+      "source": "units_crab_lava",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        73,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_lava_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4863
+        ],
+        "muzzle": [
+          0.5,
+          0.33125
+        ]
+      }
+    },
+    "crab_lava_b_impact": {
+      "source": "units_crab_lava",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        59,
+        38,
+        453,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_lava_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.50625,
+          0.175
+        ]
+      }
+    },
+    "crab_hunter_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_hunter_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_hunter_base_idle": {
+      "source": "units_crab_hunter",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        73,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hunter_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4863
+        ],
+        "muzzle": [
+          0.80625,
+          0.8125
+        ]
+      }
+    },
+    "crab_hunter_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_hunter_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_hunter_a_idle": {
+      "source": "units_crab_hunter",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        45,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hunter_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.459
+        ],
+        "muzzle": [
+          0.80625,
+          0.78125
+        ]
+      }
+    },
+    "crab_hunter_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_hunter_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_hunter_b_idle": {
+      "source": "units_crab_hunter",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        110,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hunter_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5225
+        ],
+        "muzzle": [
+          0.9125,
+          0.8125
+        ]
+      }
+    },
+    "crab_hunter_base_impact": {
+      "source": "units_crab_hunter",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        82,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hunter_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4951
+        ],
+        "muzzle": [
+          0.80625,
+          0.8125
+        ]
+      }
+    },
+    "crab_hunter_a_impact": {
+      "source": "units_crab_hunter",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        59,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hunter_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4727
+        ],
+        "muzzle": [
+          0.80625,
+          0.78125
+        ]
+      }
+    },
+    "crab_hunter_b_impact": {
+      "source": "units_crab_hunter",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        115,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hunter_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5273
+        ],
+        "muzzle": [
+          0.9125,
+          0.8125
+        ]
+      }
+    },
+    "crab_coral_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_coral_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_coral_base_idle": {
+      "source": "units_crab_coral",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        60,
+        39,
+        451,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_coral_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5,
+          0.25625
+        ]
+      }
+    },
+    "crab_coral_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_coral_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_coral_a_idle": {
+      "source": "units_crab_coral",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        39,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_coral_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5,
+          0.18125
+        ]
+      }
+    },
+    "crab_coral_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_coral_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_coral_b_idle": {
+      "source": "units_crab_coral",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        49,
+        38,
+        463,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_coral_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.5,
+          0.225
+        ]
+      }
+    },
+    "crab_coral_base_impact": {
+      "source": "units_crab_coral",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        59,
+        38,
+        452,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_coral_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.5,
+          0.25625
+        ]
+      }
+    },
+    "crab_coral_a_impact": {
+      "source": "units_crab_coral",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        61,
+        39,
+        452,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_coral_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5,
+          0.18125
+        ]
+      }
+    },
+    "crab_coral_b_impact": {
+      "source": "units_crab_coral",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        68,
+        39,
+        444,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_coral_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5,
+          0.225
+        ]
+      }
+    },
+    "crab_bubble_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_bubble_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_bubble_base_idle": {
+      "source": "units_crab_bubble",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        86,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_bubble_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.499
+        ],
+        "muzzle": [
+          0.53125,
+          0.6375
+        ]
+      }
+    },
+    "crab_bubble_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_bubble_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_bubble_a_idle": {
+      "source": "units_crab_bubble",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        85,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_bubble_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.498
+        ],
+        "muzzle": [
+          0.5375,
+          0.63125
+        ]
+      }
+    },
+    "crab_bubble_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_bubble_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_bubble_b_idle": {
+      "source": "units_crab_bubble",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        72,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_bubble_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4854
+        ],
+        "muzzle": [
+          0.5375,
+          0.64375
+        ]
+      }
+    },
+    "crab_bubble_base_impact": {
+      "source": "units_crab_bubble",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        70,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_bubble_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4834
+        ],
+        "muzzle": [
+          0.53125,
+          0.6375
+        ]
+      }
+    },
+    "crab_bubble_a_impact": {
+      "source": "units_crab_bubble",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        54,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_bubble_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4678
+        ],
+        "muzzle": [
+          0.5375,
+          0.63125
+        ]
+      }
+    },
+    "crab_bubble_b_impact": {
+      "source": "units_crab_bubble",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        46,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_bubble_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.46
+        ],
+        "muzzle": [
+          0.5375,
+          0.64375
+        ]
+      }
+    },
+    "crab_urchin_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_urchin_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_urchin_base_idle": {
+      "source": "units_crab_urchin",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        45,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_urchin_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.459
+        ],
+        "muzzle": [
+          0.51875,
+          0.375
+        ]
+      }
+    },
+    "crab_urchin_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_urchin_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_urchin_a_idle": {
+      "source": "units_crab_urchin",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        44,
+        39,
+        469,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_urchin_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5,
+          0.34375
+        ]
+      }
+    },
+    "crab_urchin_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_urchin_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_urchin_b_idle": {
+      "source": "units_crab_urchin",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        51,
+        39,
+        462,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_urchin_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.64375,
+          0.43125
+        ]
+      }
+    },
+    "crab_urchin_base_impact": {
+      "source": "units_crab_urchin",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        50,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_urchin_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4639
+        ],
+        "muzzle": [
+          0.51875,
+          0.375
+        ]
+      }
+    },
+    "crab_urchin_a_impact": {
+      "source": "units_crab_urchin",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        43,
+        38,
+        469,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_urchin_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.5,
+          0.34375
+        ]
+      }
+    },
+    "crab_urchin_b_impact": {
+      "source": "units_crab_urchin",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        67,
+        38,
+        445,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_urchin_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.64375,
+          0.43125
+        ]
+      }
+    },
+    "foe_glider_idle": {
+      "source": "enemies_03",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        186,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_burrower_idle": {
+      "source": "enemies_03",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        123,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_shielder_idle": {
+      "source": "enemies_03",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        80,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_inker_idle": {
+      "source": "enemies_03",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        51,
+        37,
+        462,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_sponge_idle": {
+      "source": "enemies_03",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        57,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_thief_idle": {
+      "source": "enemies_03",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        42,
+        39,
+        468,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_leaper_idle": {
+      "source": "enemies_04",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        43,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_ghost_idle": {
+      "source": "enemies_04",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        51,
+        38,
+        462,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_totem_idle": {
+      "source": "enemies_04",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        80,
+        38,
+        433,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_frostling_idle": {
+      "source": "enemies_04",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        39,
+        39,
+        473,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_magma_idle": {
+      "source": "enemies_04",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        41,
+        37,
+        471,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_hive_idle": {
+      "source": "enemies_04",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        52,
+        39,
+        461,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_phalanx_idle": {
+      "source": "enemies_05",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        56,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_twin_idle": {
+      "source": "enemies_05",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        90,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_roller_idle": {
+      "source": "enemies_05",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        66,
+        39,
+        445,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_necro_idle": {
+      "source": "enemies_05",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        47,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_anchor_idle": {
+      "source": "enemies_05",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        61,
+        38,
+        451,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_parasite_idle": {
+      "source": "enemies_05",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        40,
+        37,
+        471,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_rusher_idle": {
+      "source": "enemies_06",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        132,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "foe_colossus_idle": {
+      "source": "enemies_06",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        63,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "enemy",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "minion_crablet_idle": {
+      "source": "enemies_06",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        137,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "minion_guardian_idle": {
+      "source": "enemies_06",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        88,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "trap_mine_idle": {
+      "source": "enemies_06",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        149,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "trap_mine_heavy_idle": {
+      "source": "enemies_06",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        107,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "fx_water_jet": {
+      "source": "fx_02",
+      "rect": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        55,
+        236,
+        202
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_bubble": {
+      "source": "fx_02",
+      "rect": [
+        256,
+        0,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        19,
+        24,
+        237,
+        240
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_net_web": {
+      "source": "fx_02",
+      "rect": [
+        512,
+        0,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        19,
+        25,
+        235,
+        230
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_fire_patch": {
+      "source": "fx_02",
+      "rect": [
+        768,
+        0,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        59,
+        235,
+        198
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_ember_burst": {
+      "source": "fx_02",
+      "rect": [
+        0,
+        256,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        29,
+        236,
+        227
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_steam_puff": {
+      "source": "fx_02",
+      "rect": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        19,
+        24,
+        237,
+        227
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_mark_sigil": {
+      "source": "fx_02",
+      "rect": [
+        512,
+        256,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        26,
+        235,
+        230
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_boomerang_claw": {
+      "source": "fx_02",
+      "rect": [
+        768,
+        256,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        20,
+        30,
+        235,
+        226
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_spike_burst": {
+      "source": "fx_02",
+      "rect": [
+        0,
+        512,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        26,
+        236,
+        231
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_beam_core": {
+      "source": "fx_02",
+      "rect": [
+        256,
+        512,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        28,
+        102,
+        228,
+        157
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_whirlpool": {
+      "source": "fx_02",
+      "rect": [
+        512,
+        512,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        18,
+        22,
+        235,
+        234
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_sand_clock": {
+      "source": "fx_02",
+      "rect": [
+        768,
+        512,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        19,
+        30,
+        236,
+        225
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_slash_dash": {
+      "source": "fx_02",
+      "rect": [
+        0,
+        768,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        20,
+        104,
+        236,
+        151
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_tidal_wave": {
+      "source": "fx_02",
+      "rect": [
+        256,
+        768,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        17,
+        38,
+        236,
+        218
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_void_orb": {
+      "source": "fx_02",
+      "rect": [
+        512,
+        768,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        19,
+        25,
+        235,
+        230
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "fx_ink_splat": {
+      "source": "fx_02",
+      "rect": [
+        768,
+        768,
+        256,
+        256
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        21,
+        33,
+        236,
+        223
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "kind": "fx"
+    },
+    "crab_mirror_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_mirror_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_mirror_base_idle": {
+      "source": "units_crab_mirror",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        60,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_mirror_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4736
+        ],
+        "muzzle": [
+          0.46875,
+          0.30625
+        ]
+      }
+    },
+    "crab_mirror_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_mirror_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_mirror_a_idle": {
+      "source": "units_crab_mirror",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        65,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_mirror_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4785
+        ],
+        "muzzle": [
+          0.78125,
+          0.275
+        ]
+      }
+    },
+    "crab_mirror_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_mirror_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_mirror_b_idle": {
+      "source": "units_crab_mirror",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        56,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_mirror_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4697
+        ],
+        "muzzle": [
+          0.55,
+          0.6375
+        ]
+      }
+    },
+    "crab_mirror_base_impact": {
+      "source": "units_crab_mirror",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        84,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_mirror_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4971
+        ],
+        "muzzle": [
+          0.46875,
+          0.30625
+        ]
+      }
+    },
+    "crab_mirror_a_impact": {
+      "source": "units_crab_mirror",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        44,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_mirror_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.458
+        ],
+        "muzzle": [
+          0.78125,
+          0.275
+        ]
+      }
+    },
+    "crab_mirror_b_impact": {
+      "source": "units_crab_mirror",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        65,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_mirror_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4785
+        ],
+        "muzzle": [
+          0.55,
+          0.6375
+        ]
+      }
+    },
+    "crab_brood_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_brood_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_brood_base_idle": {
+      "source": "units_crab_brood",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        58,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_brood_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4717
+        ],
+        "muzzle": [
+          0.44375,
+          0.325
+        ]
+      }
+    },
+    "crab_brood_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_brood_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_brood_a_idle": {
+      "source": "units_crab_brood",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        59,
+        39,
+        453,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_brood_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5125,
+          0.3625
+        ]
+      }
+    },
+    "crab_brood_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_brood_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_brood_b_idle": {
+      "source": "units_crab_brood",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        54,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_brood_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4678
+        ],
+        "muzzle": [
+          0.525,
+          0.34375
+        ]
+      }
+    },
+    "crab_brood_base_impact": {
+      "source": "units_crab_brood",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        39,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_brood_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.44375,
+          0.325
+        ]
+      }
+    },
+    "crab_brood_a_impact": {
+      "source": "units_crab_brood",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        70,
+        38,
+        442,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_brood_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.5125,
+          0.3625
+        ]
+      }
+    },
+    "crab_brood_b_impact": {
+      "source": "units_crab_brood",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        47,
+        38,
+        465,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_brood_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.525,
+          0.34375
+        ]
+      }
+    },
+    "crab_whirl_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_whirl_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_whirl_base_idle": {
+      "source": "units_crab_whirl",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        67,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_whirl_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4805
+        ],
+        "muzzle": [
+          0.5625,
+          0.2625
+        ]
+      }
+    },
+    "crab_whirl_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_whirl_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_whirl_a_idle": {
+      "source": "units_crab_whirl",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        47,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_whirl_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4609
+        ],
+        "muzzle": [
+          0.5125,
+          0.20625
+        ]
+      }
+    },
+    "crab_whirl_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_whirl_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_whirl_b_idle": {
+      "source": "units_crab_whirl",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        45,
+        37,
+        468,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_whirl_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ],
+        "muzzle": [
+          0.525,
+          0.33125
+        ]
+      }
+    },
+    "crab_whirl_base_impact": {
+      "source": "units_crab_whirl",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        60,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_whirl_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4736
+        ],
+        "muzzle": [
+          0.5625,
+          0.2625
+        ]
+      }
+    },
+    "crab_whirl_a_impact": {
+      "source": "units_crab_whirl",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        90,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_whirl_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5029
+        ],
+        "muzzle": [
+          0.5125,
+          0.20625
+        ]
+      }
+    },
+    "crab_whirl_b_impact": {
+      "source": "units_crab_whirl",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        48,
+        37,
+        464,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_whirl_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ],
+        "muzzle": [
+          0.525,
+          0.33125
+        ]
+      }
+    },
+    "crab_prism_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_prism_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_prism_base_idle": {
+      "source": "units_crab_prism",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        49,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_prism_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4629
+        ],
+        "muzzle": [
+          0.53125,
+          0.24375
+        ]
+      }
+    },
+    "crab_prism_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_prism_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_prism_a_idle": {
+      "source": "units_crab_prism",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        41,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_prism_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4551
+        ],
+        "muzzle": [
+          0.53125,
+          0.2
+        ]
+      }
+    },
+    "crab_prism_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_prism_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_prism_b_idle": {
+      "source": "units_crab_prism",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        78,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_prism_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4912
+        ],
+        "muzzle": [
+          0.5625,
+          0.34375
+        ]
+      }
+    },
+    "crab_prism_base_impact": {
+      "source": "units_crab_prism",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        67,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_prism_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4805
+        ],
+        "muzzle": [
+          0.53125,
+          0.24375
+        ]
+      }
+    },
+    "crab_prism_a_impact": {
+      "source": "units_crab_prism",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        60,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_prism_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4736
+        ],
+        "muzzle": [
+          0.53125,
+          0.2
+        ]
+      }
+    },
+    "crab_prism_b_impact": {
+      "source": "units_crab_prism",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        50,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_prism_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4639
+        ],
+        "muzzle": [
+          0.5625,
+          0.34375
+        ]
+      }
+    },
+    "crab_hourglass_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_hourglass_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_hourglass_base_idle": {
+      "source": "units_crab_hourglass",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        50,
+        38,
+        461,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hourglass_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.53125,
+          0.30625
+        ]
+      }
+    },
+    "crab_hourglass_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_hourglass_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_hourglass_a_idle": {
+      "source": "units_crab_hourglass",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        41,
+        39,
+        471,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hourglass_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5125,
+          0.3
+        ]
+      }
+    },
+    "crab_hourglass_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_hourglass_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_hourglass_b_idle": {
+      "source": "units_crab_hourglass",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        59,
+        39,
+        452,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hourglass_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5,
+          0.3
+        ]
+      }
+    },
+    "crab_hourglass_base_impact": {
+      "source": "units_crab_hourglass",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        53,
+        38,
+        458,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hourglass_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.53125,
+          0.30625
+        ]
+      }
+    },
+    "crab_hourglass_a_impact": {
+      "source": "units_crab_hourglass",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        53,
+        38,
+        459,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hourglass_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.5125,
+          0.3
+        ]
+      }
+    },
+    "crab_hourglass_b_impact": {
+      "source": "units_crab_hourglass",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        60,
+        38,
+        452,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_hourglass_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.5,
+          0.3
+        ]
+      }
+    },
+    "crab_ronin_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_ronin_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_ronin_base_idle": {
+      "source": "units_crab_ronin",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        40,
+        39,
+        472,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_ronin_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5125,
+          0.81875
+        ]
+      }
+    },
+    "crab_ronin_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_ronin_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_ronin_a_idle": {
+      "source": "units_crab_ronin",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        43,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_ronin_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.457
+        ],
+        "muzzle": [
+          0.5625,
+          0.81875
+        ]
+      }
+    },
+    "crab_ronin_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_ronin_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_ronin_b_idle": {
+      "source": "units_crab_ronin",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        69,
+        114,
+        444,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_ronin_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5264
+        ],
+        "muzzle": [
+          0.85,
+          0.74375
+        ]
+      }
+    },
+    "crab_ronin_base_impact": {
+      "source": "units_crab_ronin",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        46,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_ronin_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.46
+        ],
+        "muzzle": [
+          0.5125,
+          0.81875
+        ]
+      }
+    },
+    "crab_ronin_a_impact": {
+      "source": "units_crab_ronin",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        65,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_ronin_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4785
+        ],
+        "muzzle": [
+          0.5625,
+          0.81875
+        ]
+      }
+    },
+    "crab_ronin_b_impact": {
+      "source": "units_crab_ronin",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        127,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_ronin_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5391
+        ],
+        "muzzle": [
+          0.85,
+          0.74375
+        ]
+      }
+    },
+    "crab_beacon_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_beacon_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_beacon_base_idle": {
+      "source": "units_crab_beacon",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        60,
+        38,
+        452,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_beacon_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.5,
+          0.31875
+        ]
+      }
+    },
+    "crab_beacon_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_beacon_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_beacon_a_idle": {
+      "source": "units_crab_beacon",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        61,
+        38,
+        450,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_beacon_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.55625,
+          0.30625
+        ]
+      }
+    },
+    "crab_beacon_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_beacon_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_beacon_b_idle": {
+      "source": "units_crab_beacon",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        45,
+        37,
+        467,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_beacon_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ],
+        "muzzle": [
+          0.54375,
+          0.25
+        ]
+      }
+    },
+    "crab_beacon_base_impact": {
+      "source": "units_crab_beacon",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        86,
+        38,
+        427,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_beacon_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.5,
+          0.31875
+        ]
+      }
+    },
+    "crab_beacon_a_impact": {
+      "source": "units_crab_beacon",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        87,
+        38,
+        424,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_beacon_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.55625,
+          0.30625
+        ]
+      }
+    },
+    "crab_beacon_b_impact": {
+      "source": "units_crab_beacon",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        87,
+        38,
+        426,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_beacon_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.54375,
+          0.25
+        ]
+      }
+    },
+    "crab_leviathan_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_leviathan_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_leviathan_base_idle": {
+      "source": "units_crab_leviathan",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        41,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_leviathan_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4551
+        ],
+        "muzzle": [
+          0.59375,
+          0.49375
+        ]
+      }
+    },
+    "crab_leviathan_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_leviathan_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_leviathan_a_idle": {
+      "source": "units_crab_leviathan",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        47,
+        38,
+        465,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_leviathan_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.6125,
+          0.5375
+        ]
+      }
+    },
+    "crab_leviathan_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_leviathan_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_leviathan_b_idle": {
+      "source": "units_crab_leviathan",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        49,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_leviathan_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4629
+        ],
+        "muzzle": [
+          0.7,
+          0.68125
+        ]
+      }
+    },
+    "crab_leviathan_base_impact": {
+      "source": "units_crab_leviathan",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        57,
+        39,
+        455,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_leviathan_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.59375,
+          0.49375
+        ]
+      }
+    },
+    "crab_leviathan_a_impact": {
+      "source": "units_crab_leviathan",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        58,
+        38,
+        454,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_leviathan_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.6125,
+          0.5375
+        ]
+      }
+    },
+    "crab_leviathan_b_impact": {
+      "source": "units_crab_leviathan",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        64,
+        38,
+        447,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_leviathan_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.7,
+          0.68125
+        ]
+      }
+    },
+    "crab_abyss_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_abyss_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_abyss_base_idle": {
+      "source": "units_crab_abyss",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        68,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_abyss_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4814
+        ],
+        "muzzle": [
+          0.5375,
+          0.30625
+        ]
+      }
+    },
+    "crab_abyss_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_abyss_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_abyss_a_idle": {
+      "source": "units_crab_abyss",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        63,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_abyss_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4766
+        ],
+        "muzzle": [
+          0.5,
+          0.30625
+        ]
+      }
+    },
+    "crab_abyss_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_abyss_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_abyss_b_idle": {
+      "source": "units_crab_abyss",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        71,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_abyss_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4844
+        ],
+        "muzzle": [
+          0.49375,
+          0.26875
+        ]
+      }
+    },
+    "crab_abyss_base_impact": {
+      "source": "units_crab_abyss",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        37,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_abyss_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ],
+        "muzzle": [
+          0.5375,
+          0.30625
+        ]
+      }
+    },
+    "crab_abyss_a_impact": {
+      "source": "units_crab_abyss",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        39,
+        39,
+        473,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_abyss_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4531
+        ],
+        "muzzle": [
+          0.5,
+          0.30625
+        ]
+      }
+    },
+    "crab_abyss_b_impact": {
+      "source": "units_crab_abyss",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        40,
+        38,
+        472,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "unit",
+      "form": "crab_abyss_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4521
+        ],
+        "muzzle": [
+          0.49375,
+          0.26875
+        ]
+      }
+    },
+    "boss_root_mother_idle": {
+      "source": "bosses_02",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        67,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "boss",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "boss_ghost_captain_idle": {
+      "source": "bosses_02",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        41,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "boss",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "boss_magma_titan_idle": {
+      "source": "bosses_02",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        57,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "boss",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "boss_storm_king_idle": {
+      "source": "bosses_02",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        67,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "boss",
+      "pose": "idle",
+      "facing": "right"
+    },
+    "arena_mangrove": {
+      "kind": "scene",
+      "source": "arena_mangrove",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "world_card_mangrove": {
+      "kind": "worldcard",
+      "alias": "arena_mangrove",
+      "cropNormalized": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "arena_wreck": {
+      "kind": "scene",
+      "source": "arena_wreck",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "world_card_wreck": {
+      "kind": "worldcard",
+      "alias": "arena_wreck",
+      "cropNormalized": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "arena_volcano": {
+      "kind": "scene",
+      "source": "arena_volcano",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "world_card_volcano": {
+      "kind": "worldcard",
+      "alias": "arena_volcano",
+      "cropNormalized": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "arena_storm": {
+      "kind": "scene",
+      "source": "arena_storm",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "world_card_storm": {
+      "kind": "worldcard",
+      "alias": "arena_storm",
+      "cropNormalized": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "prop_rock_mangrove": {
+      "source": "props_03",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        81,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "prop_rock_wreck": {
+      "source": "props_03",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        46,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "prop_rock_volcano": {
+      "source": "props_03",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        73,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "prop_rock_storm": {
+      "source": "props_03",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        62,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "prop_mangrove_root": {
+      "source": "props_03",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        142,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "prop_lotus_cluster": {
+      "source": "props_03",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        66,
+        474,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "prop_ship_rib": {
+      "source": "props_04",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        37,
+        42,
+        475,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "prop_portal_gate": {
+      "source": "props_04",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        59,
+        39,
+        454,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "prop_lava_vent": {
+      "source": "props_04",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        36,
+        99,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "prop_obsidian_spire": {
+      "source": "props_04",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        110,
+        38,
+        402,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "prop_wind_totem": {
+      "source": "props_04",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        126,
+        39,
+        387,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "prop_high_pad": {
+      "source": "props_04",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "alphaBounds": [
+        38,
+        136,
+        476,
+        425
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "kind": "prop"
+    },
+    "tile_path_mud": {
+      "source": "path_tiles_02",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "kind": "tile"
+    },
+    "tile_path_plank": {
+      "source": "path_tiles_02",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "kind": "tile"
+    },
+    "tile_path_ash": {
+      "source": "path_tiles_02",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "kind": "tile"
+    },
+    "tile_path_slate": {
+      "source": "path_tiles_02",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "kind": "tile"
+    },
+    "fx_aura_ring": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "aura_ring"
+    },
+    "fx_beam_line": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "beam_line"
+    },
+    "fx_portal_swirl": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "portal_swirl"
+    },
+    "fx_shield_pips": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "shield_pips"
+    },
+    "fx_freeze_shell": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "freeze_shell"
+    },
+    "fx_combo_burst": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "combo_burst"
+    },
+    "fx_wind_streak": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "wind_streak"
+    },
+    "fx_tide_line": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "tide_line"
     }
-  }
+  },
+  "delivered": [
+    "assets/arena_mangrove",
+    "assets/arena_storm",
+    "assets/arena_volcano",
+    "assets/arena_wreck",
+    "assets/boss_ghost_captain_idle",
+    "assets/boss_magma_titan_idle",
+    "assets/boss_root_mother_idle",
+    "assets/boss_storm_king_idle",
+    "assets/crab_abyss_a_idle",
+    "assets/crab_abyss_a_impact",
+    "assets/crab_abyss_a_portrait",
+    "assets/crab_abyss_b_idle",
+    "assets/crab_abyss_b_impact",
+    "assets/crab_abyss_b_portrait",
+    "assets/crab_abyss_base_idle",
+    "assets/crab_abyss_base_impact",
+    "assets/crab_abyss_base_portrait",
+    "assets/crab_beacon_a_idle",
+    "assets/crab_beacon_a_impact",
+    "assets/crab_beacon_a_portrait",
+    "assets/crab_beacon_b_idle",
+    "assets/crab_beacon_b_impact",
+    "assets/crab_beacon_b_portrait",
+    "assets/crab_beacon_base_idle",
+    "assets/crab_beacon_base_impact",
+    "assets/crab_beacon_base_portrait",
+    "assets/crab_boomer_a_idle",
+    "assets/crab_boomer_a_impact",
+    "assets/crab_boomer_a_portrait",
+    "assets/crab_boomer_b_idle",
+    "assets/crab_boomer_b_impact",
+    "assets/crab_boomer_b_portrait",
+    "assets/crab_boomer_base_idle",
+    "assets/crab_boomer_base_impact",
+    "assets/crab_boomer_base_portrait",
+    "assets/crab_brood_a_idle",
+    "assets/crab_brood_a_impact",
+    "assets/crab_brood_a_portrait",
+    "assets/crab_brood_b_idle",
+    "assets/crab_brood_b_impact",
+    "assets/crab_brood_b_portrait",
+    "assets/crab_brood_base_idle",
+    "assets/crab_brood_base_impact",
+    "assets/crab_brood_base_portrait",
+    "assets/crab_bubble_a_idle",
+    "assets/crab_bubble_a_impact",
+    "assets/crab_bubble_a_portrait",
+    "assets/crab_bubble_b_idle",
+    "assets/crab_bubble_b_impact",
+    "assets/crab_bubble_b_portrait",
+    "assets/crab_bubble_base_idle",
+    "assets/crab_bubble_base_impact",
+    "assets/crab_bubble_base_portrait",
+    "assets/crab_coral_a_idle",
+    "assets/crab_coral_a_impact",
+    "assets/crab_coral_a_portrait",
+    "assets/crab_coral_b_idle",
+    "assets/crab_coral_b_impact",
+    "assets/crab_coral_b_portrait",
+    "assets/crab_coral_base_idle",
+    "assets/crab_coral_base_impact",
+    "assets/crab_coral_base_portrait",
+    "assets/crab_drummer_a_idle",
+    "assets/crab_drummer_a_impact",
+    "assets/crab_drummer_a_portrait",
+    "assets/crab_drummer_b_idle",
+    "assets/crab_drummer_b_impact",
+    "assets/crab_drummer_b_portrait",
+    "assets/crab_drummer_base_idle",
+    "assets/crab_drummer_base_impact",
+    "assets/crab_drummer_base_portrait",
+    "assets/crab_guard_a_idle",
+    "assets/crab_guard_a_impact",
+    "assets/crab_guard_a_portrait",
+    "assets/crab_guard_b_idle",
+    "assets/crab_guard_b_impact",
+    "assets/crab_guard_b_portrait",
+    "assets/crab_guard_base_idle",
+    "assets/crab_guard_base_impact",
+    "assets/crab_guard_base_portrait",
+    "assets/crab_hourglass_a_idle",
+    "assets/crab_hourglass_a_impact",
+    "assets/crab_hourglass_a_portrait",
+    "assets/crab_hourglass_b_idle",
+    "assets/crab_hourglass_b_impact",
+    "assets/crab_hourglass_b_portrait",
+    "assets/crab_hourglass_base_idle",
+    "assets/crab_hourglass_base_impact",
+    "assets/crab_hourglass_base_portrait",
+    "assets/crab_hunter_a_idle",
+    "assets/crab_hunter_a_impact",
+    "assets/crab_hunter_a_portrait",
+    "assets/crab_hunter_b_idle",
+    "assets/crab_hunter_b_impact",
+    "assets/crab_hunter_b_portrait",
+    "assets/crab_hunter_base_idle",
+    "assets/crab_hunter_base_impact",
+    "assets/crab_hunter_base_portrait",
+    "assets/crab_jeweler_a_idle",
+    "assets/crab_jeweler_a_impact",
+    "assets/crab_jeweler_a_portrait",
+    "assets/crab_jeweler_b_idle",
+    "assets/crab_jeweler_b_impact",
+    "assets/crab_jeweler_b_portrait",
+    "assets/crab_jeweler_base_idle",
+    "assets/crab_jeweler_base_impact",
+    "assets/crab_jeweler_base_portrait",
+    "assets/crab_lava_a_idle",
+    "assets/crab_lava_a_impact",
+    "assets/crab_lava_a_portrait",
+    "assets/crab_lava_b_idle",
+    "assets/crab_lava_b_impact",
+    "assets/crab_lava_b_portrait",
+    "assets/crab_lava_base_idle",
+    "assets/crab_lava_base_impact",
+    "assets/crab_lava_base_portrait",
+    "assets/crab_leviathan_a_idle",
+    "assets/crab_leviathan_a_impact",
+    "assets/crab_leviathan_a_portrait",
+    "assets/crab_leviathan_b_idle",
+    "assets/crab_leviathan_b_impact",
+    "assets/crab_leviathan_b_portrait",
+    "assets/crab_leviathan_base_idle",
+    "assets/crab_leviathan_base_impact",
+    "assets/crab_leviathan_base_portrait",
+    "assets/crab_miner_a_idle",
+    "assets/crab_miner_a_impact",
+    "assets/crab_miner_a_portrait",
+    "assets/crab_miner_b_idle",
+    "assets/crab_miner_b_impact",
+    "assets/crab_miner_b_portrait",
+    "assets/crab_miner_base_idle",
+    "assets/crab_miner_base_impact",
+    "assets/crab_miner_base_portrait",
+    "assets/crab_mirror_a_idle",
+    "assets/crab_mirror_a_impact",
+    "assets/crab_mirror_a_portrait",
+    "assets/crab_mirror_b_idle",
+    "assets/crab_mirror_b_impact",
+    "assets/crab_mirror_b_portrait",
+    "assets/crab_mirror_base_idle",
+    "assets/crab_mirror_base_impact",
+    "assets/crab_mirror_base_portrait",
+    "assets/crab_netter_a_idle",
+    "assets/crab_netter_a_impact",
+    "assets/crab_netter_a_portrait",
+    "assets/crab_netter_b_idle",
+    "assets/crab_netter_b_impact",
+    "assets/crab_netter_b_portrait",
+    "assets/crab_netter_base_idle",
+    "assets/crab_netter_base_impact",
+    "assets/crab_netter_base_portrait",
+    "assets/crab_prism_a_idle",
+    "assets/crab_prism_a_impact",
+    "assets/crab_prism_a_portrait",
+    "assets/crab_prism_b_idle",
+    "assets/crab_prism_b_impact",
+    "assets/crab_prism_b_portrait",
+    "assets/crab_prism_base_idle",
+    "assets/crab_prism_base_impact",
+    "assets/crab_prism_base_portrait",
+    "assets/crab_ronin_a_idle",
+    "assets/crab_ronin_a_impact",
+    "assets/crab_ronin_a_portrait",
+    "assets/crab_ronin_b_idle",
+    "assets/crab_ronin_b_impact",
+    "assets/crab_ronin_b_portrait",
+    "assets/crab_ronin_base_idle",
+    "assets/crab_ronin_base_impact",
+    "assets/crab_ronin_base_portrait",
+    "assets/crab_spitter_a_idle",
+    "assets/crab_spitter_a_impact",
+    "assets/crab_spitter_a_portrait",
+    "assets/crab_spitter_b_idle",
+    "assets/crab_spitter_b_impact",
+    "assets/crab_spitter_b_portrait",
+    "assets/crab_spitter_base_idle",
+    "assets/crab_spitter_base_impact",
+    "assets/crab_spitter_base_portrait",
+    "assets/crab_storm_a_idle",
+    "assets/crab_storm_a_impact",
+    "assets/crab_storm_a_portrait",
+    "assets/crab_storm_b_idle",
+    "assets/crab_storm_b_impact",
+    "assets/crab_storm_b_portrait",
+    "assets/crab_storm_base_idle",
+    "assets/crab_storm_base_impact",
+    "assets/crab_storm_base_portrait",
+    "assets/crab_urchin_a_idle",
+    "assets/crab_urchin_a_impact",
+    "assets/crab_urchin_a_portrait",
+    "assets/crab_urchin_b_idle",
+    "assets/crab_urchin_b_impact",
+    "assets/crab_urchin_b_portrait",
+    "assets/crab_urchin_base_idle",
+    "assets/crab_urchin_base_impact",
+    "assets/crab_urchin_base_portrait",
+    "assets/crab_whirl_a_idle",
+    "assets/crab_whirl_a_impact",
+    "assets/crab_whirl_a_portrait",
+    "assets/crab_whirl_b_idle",
+    "assets/crab_whirl_b_impact",
+    "assets/crab_whirl_b_portrait",
+    "assets/crab_whirl_base_idle",
+    "assets/crab_whirl_base_impact",
+    "assets/crab_whirl_base_portrait",
+    "assets/foe_anchor_idle",
+    "assets/foe_burrower_idle",
+    "assets/foe_colossus_idle",
+    "assets/foe_frostling_idle",
+    "assets/foe_ghost_idle",
+    "assets/foe_glider_idle",
+    "assets/foe_hive_idle",
+    "assets/foe_inker_idle",
+    "assets/foe_leaper_idle",
+    "assets/foe_magma_idle",
+    "assets/foe_necro_idle",
+    "assets/foe_parasite_idle",
+    "assets/foe_phalanx_idle",
+    "assets/foe_roller_idle",
+    "assets/foe_rusher_idle",
+    "assets/foe_shielder_idle",
+    "assets/foe_sponge_idle",
+    "assets/foe_thief_idle",
+    "assets/foe_totem_idle",
+    "assets/foe_twin_idle",
+    "assets/fx_acid_mist",
+    "assets/fx_acid_splat",
+    "assets/fx_beam_core",
+    "assets/fx_boomerang_claw",
+    "assets/fx_bubble",
+    "assets/fx_caustic_soft",
+    "assets/fx_eclipse_ribbon",
+    "assets/fx_eclipse_ring",
+    "assets/fx_ember_burst",
+    "assets/fx_fire_patch",
+    "assets/fx_foam_patch",
+    "assets/fx_frost_burst",
+    "assets/fx_hit_blunt",
+    "assets/fx_hit_slash",
+    "assets/fx_ice_shard",
+    "assets/fx_ink_splat",
+    "assets/fx_mark_sigil",
+    "assets/fx_molt_shell",
+    "assets/fx_muzzle_flash",
+    "assets/fx_net_web",
+    "assets/fx_sand_clock",
+    "assets/fx_shell_shard",
+    "assets/fx_slash_dash",
+    "assets/fx_smoke_puff",
+    "assets/fx_spike_burst",
+    "assets/fx_steam_puff",
+    "assets/fx_storm_cloud",
+    "assets/fx_tidal_wave",
+    "assets/fx_void_orb",
+    "assets/fx_water_jet",
+    "assets/fx_water_splash",
+    "assets/fx_whirlpool",
+    "assets/minion_crablet_idle",
+    "assets/minion_guardian_idle",
+    "assets/prop_high_pad",
+    "assets/prop_lava_vent",
+    "assets/prop_lotus_cluster",
+    "assets/prop_mangrove_root",
+    "assets/prop_obsidian_spire",
+    "assets/prop_portal_gate",
+    "assets/prop_rock_mangrove",
+    "assets/prop_rock_storm",
+    "assets/prop_rock_volcano",
+    "assets/prop_rock_wreck",
+    "assets/prop_ship_rib",
+    "assets/prop_wind_totem",
+    "assets/tile_path_ash",
+    "assets/tile_path_mud",
+    "assets/tile_path_plank",
+    "assets/tile_path_slate",
+    "assets/trap_mine_heavy_idle",
+    "assets/trap_mine_idle",
+    "assets/world_card_mangrove",
+    "assets/world_card_storm",
+    "assets/world_card_volcano",
+    "assets/world_card_wreck",
+    "sources/arena_mangrove",
+    "sources/arena_storm",
+    "sources/arena_volcano",
+    "sources/arena_wreck",
+    "sources/bosses_02",
+    "sources/enemies_03",
+    "sources/enemies_04",
+    "sources/enemies_05",
+    "sources/enemies_06",
+    "sources/fx",
+    "sources/fx_02",
+    "sources/path_tiles_02",
+    "sources/props_03",
+    "sources/props_04",
+    "sources/units_crab_abyss",
+    "sources/units_crab_beacon",
+    "sources/units_crab_boomer",
+    "sources/units_crab_brood",
+    "sources/units_crab_bubble",
+    "sources/units_crab_coral",
+    "sources/units_crab_drummer",
+    "sources/units_crab_guard",
+    "sources/units_crab_hourglass",
+    "sources/units_crab_hunter",
+    "sources/units_crab_jeweler",
+    "sources/units_crab_lava",
+    "sources/units_crab_leviathan",
+    "sources/units_crab_miner",
+    "sources/units_crab_mirror",
+    "sources/units_crab_netter",
+    "sources/units_crab_prism",
+    "sources/units_crab_ronin",
+    "sources/units_crab_spitter",
+    "sources/units_crab_storm",
+    "sources/units_crab_urchin",
+    "sources/units_crab_whirl"
+  ]
 }

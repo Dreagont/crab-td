@@ -1,18 +1,34 @@
 import { TICK } from '../data/rules';
 import { SKILL } from '../data/stars';
 import type { UnitId } from '../data/types';
-import { statsOf } from '../data/units';
+import { WET } from '../data/combos';
+import { formOf, statsOf } from '../data/units';
 import { payload, type Payload } from './attacks';
 import type { Battle, Blow, Tower } from './battle';
+import { react } from './combo';
 import type { Foe } from './foe';
-import { addDot, freeze, push } from './status';
+import { addDot, freeze, mark, push, root, wet } from './status';
+import { bounty, reached } from './support';
 
 /** Star skills that change behaviour. Skills that only change a number are applied in data/stars.ts. */
 export const unitOf = (form: string): UnitId => form.replace(/_(base|a|b)$/, '') as UnitId;
 
 /** Called once per shot. True turns this swing into a full circle. */
-export function beforeFire(t: Tower): boolean {
+export function beforeFire(b: Battle, t: Tower, range: number): boolean {
+  if (t.unit === 'crab_urchin' && t.star >= 3) {
+    const rage = SKILL.urchinRage;
+    t.frenzy = Math.min(rage.max, Math.floor(b.within(t.x, t.y, range).length / rage.per) * rage.haste);
+    if (t.star >= 5) spikes(b, t);
+  }
   return t.unit === 'crab_brawler' && t.star >= 5 && t.shots % SKILL.brawlerSpin.every === 0;
+}
+
+/** Spikes left standing on the nearest stretch of road. */
+function spikes(b: Battle, t: Tower): void {
+  const at = b.paths.map((p) => p.nearest(t.x, t.y)).sort((x, y) => x.distance - y.distance)[0]!, s = b.statsOf(t), k = SKILL.urchinSpikes;
+  if (at.distance > b.reach(t, s)) return;
+  const old = b.zones.find((z) => z.towerId === t.id && z.kind === 'thorn'), dps = (s.damage * b.powerOf(t) * k.share) / (s.shared ? s.maxTargets : 1);
+  if (old) { old.left = k.dur; old.dps = dps; } else b.addZone({ towerId: t.id, unit: t.unit, key: formOf(t.unit, t.branch), kind: 'thorn', x: at.x, y: at.y, r: k.radius, dps, left: k.dur });
 }
 
 export function afterHit(b: Battle, f: Foe, p: Payload, unit: UnitId): void {
@@ -35,6 +51,16 @@ export function onKill(b: Battle, f: Foe, blow: Blow, t: Tower | undefined): voi
     b.emit({ type: 'splash', x: f.x, y: f.y, r: burst.radius, form: blow.key });
     if (s.dot) for (const o of b.near4(f.x, f.y, burst.radius, burst.max, f)) addDot(o, 'acid', { towerId: t.id, key: blow.key }, t.unit, s.dot.dps * burst.share, burst.dur);
   }
+  const hunter = f.markLeft > 0 ? b.tower(f.markBy) : undefined;
+  if (hunter && hunter.unit === 'crab_hunter' && hunter.star >= 3) {
+    bounty(b, f.x, f.y);
+    const next = hunter.star >= 5 ? b.near4(f.x, f.y, SKILL.hunterJump, 9, f).find((o) => o.markLeft <= 0) : undefined;
+    if (next) { mark(next, f.markPct, b.statsOf(hunter).mark?.dur ?? 0, hunter.id); b.emit({ type: 'mark', foeId: next.id, x: next.x, y: next.y }); }
+  }
+  if (f.bubble) {
+    const blower = b.tower(f.bubble.towerId), next = blower && blower.star >= 5 ? b.near4(f.x, f.y, SKILL.bubbleEcho, 9, f).find((o) => !o.bubble) : undefined;
+    if (next) enclose(b, next, { ...f.bubble, dur: b.statsOf(blower!).bubble?.dur ?? 1 });
+  }
   const icy = f.freezeLeft > 0 ? b.tower(f.frozenBy) : undefined;
   if (icy && icy.unit === 'crab_frost' && icy.star >= 5) {
     const p = payload(b, icy, statsOf(icy.unit, icy.level, icy.branch, icy.star)), shard = SKILL.frostShatter;
@@ -43,9 +69,37 @@ export function onKill(b: Battle, f: Foe, blow: Blow, t: Tower | undefined): voi
   }
 }
 
+/** Shuts a foe in a bubble: it stands still until the bubble bursts and takes a share of its health. */
+export function enclose(b: Battle, f: Foe, s: { towerId: number; dur: number; pct: number; cap: number; bossPct: number; bossCap: number }): void {
+  if (f.bubble || !f.alive) return;
+  root(f, s.dur);
+  f.bubble = { towerId: s.towerId, left: s.dur, pct: s.pct, cap: s.cap, bossPct: s.bossPct, bossCap: s.bossCap };
+  b.emit({ type: 'bubble', foeId: f.id, x: f.x, y: f.y });
+}
+export function bubbleStep(b: Battle): void {
+  for (const f of b.foes) {
+    const u = f.bubble;
+    if (!u || !f.alive || (u.left -= TICK) > 1e-9) continue;
+    const t = b.tower(u.towerId), loss = f.boss ? Math.min(u.bossCap, f.maxHp * u.bossPct) : Math.min(u.cap, f.maxHp * u.pct), key = t ? formOf(t.unit, t.branch) : 'crab_bubble_base';
+    b.emit({ type: 'pop', x: f.x, y: f.y });
+    b.hurt(f, loss, { key, towerId: u.towerId, form: loss ? key : '', primary: false, via: 'pop' });
+    f.bubble = null;
+    if (t && t.star >= 3) for (const o of b.near4(f.x, f.y, SKILL.bubbleWet, 99)) { wet(o, WET); react(b, o, { towerId: t.id, key }); }
+  }
+}
+
 /** Skills on a clock. They only count time while a wave is on the field, so waiting never charges them. */
 export function skillStep(b: Battle, t: Tower): void {
-  if (t.unit !== 'crab_eclipse' || t.star < 5 || b.phase !== 'wave') return;
+  if (t.star < 5 || b.phase !== 'wave') return;
+  if (t.unit === 'crab_drummer') {
+    t.skillT += TICK;
+    if (t.skillT < SKILL.drummerRoll - 1e-9) return;
+    t.skillT = 0;
+    for (const o of reached(b, t.x, t.y, b.reach(t), t)) o.cooldown = Math.min(o.cooldown, 0);
+    b.emit({ type: 'roll', towerId: t.id, x: t.x, y: t.y });
+    return;
+  }
+  if (t.unit !== 'crab_eclipse') return;
   t.skillT += TICK;
   if (t.skillT < SKILL.eclipseSky.every - 1e-9 || !b.foes.some((f) => f.alive)) return;
   t.skillT = 0;

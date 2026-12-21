@@ -1,21 +1,22 @@
-import { attackCue, type Cue } from '../audio/audio';
+import { attackCue, comboCue, splashCue, type Cue } from '../audio/audio';
 import { BOSSES, ENEMIES, foeName, isBossId } from '../data/enemies';
 import { MODS } from '../data/mods';
 import { HORN, LEVEL_UNLOCK, PLACE, TICK } from '../data/rules';
 import { TARGET_MODES, type Branch, type FoeId, type UnitId } from '../data/types';
-import { UNITS, areaDps, costTo, formName, formOf, singleDps, statsOf } from '../data/units';
+import { UNITS, costTo, formName, formOf, isSupport, statsOf } from '../data/units';
 import type { SavedRun } from '../meta/profile';
 import { noteBranch } from '../meta/progression';
 import type { Level } from '../render/fx';
 import { Renderer, type Overlay } from '../render/renderer';
 import type { Insets } from '../render/terrain';
 import { snap, type Battle, type BattleEvent, type Tower } from '../sim/battle';
+import { reached } from '../sim/support';
 import type { App } from './app';
 import { h, setText, setVar, toggle } from './dom';
 import { icon } from './icons';
 import { resultScreen } from './result';
 import { settingsForm } from './settings';
-import { CAP_TEXT, TARGET_TEXT, copyText, dec, effectTags, issueText, lockText, num, waveFoes } from './text';
+import { CAP_TEXT, TARGET_TEXT, copyText, effectTags, headline, issueText, lockText, num, picksTargets, waveFoes } from './text';
 
 type Tool = { kind: 'none' } | { kind: 'place'; unit: UnitId; x: number; y: number; shown: boolean; pinned: boolean } | { kind: 'horn'; x: number; y: number; shown: boolean; pinned: boolean };
 type Anim = { id: number; last: number; acc: number };
@@ -161,8 +162,20 @@ export class BattleScreen {
     if (t.kind === 'horn' && t.shown) { const at = b.hornIssue(t.x, t.y); horn = { x: at.x, y: at.y, ok: !at.issue }; }
     return {
       ghost: t.kind === 'place' && t.shown ? { unit: t.unit, x: t.x, y: t.y, ok: !b.spotIssue(t.x, t.y), range: statsOf(t.unit, 0, null, this.starOf(t.unit)).range } : null,
-      selected: this.selected, nextRange, horn, hints: b.phase === 'build',
+      selected: this.selected, nextRange, horn, hints: b.phase === 'build', aura: this.auraNow(sel),
     };
+  }
+
+  /** Who the support in hand, or the selected one, would help from where it stands. */
+  private auraNow(sel: Tower | undefined): Overlay['aura'] {
+    const b = this.battle, t = this.tool;
+    const show = (s: ReturnType<typeof statsOf>, x: number, y: number, self?: Tower): Overlay['aura'] => {
+      if (!s.aura && !s.discount) return null;
+      const r = b.dim(s.range), helped = s.aura ? reached(b, x, y, r, self) : b.towers.filter((o) => o !== self && o.level < 5 && Math.hypot(o.x - x, o.y - y) <= s.range);
+      return { x, y, r, helped };
+    };
+    if (t.kind === 'place') return t.shown ? show(statsOf(t.unit, 0, null, this.starOf(t.unit)), t.x, t.y) : null;
+    return sel ? show(b.statsOf(sel), sel.x, sel.y, sel) : null;
   }
 
   private starOf(u: UnitId): number { return this.battle.config.stars[u] ?? 1; }
@@ -178,11 +191,17 @@ export class BattleScreen {
       case 'molt': cue('molt_start'); this.later(0.3 / this.speed, () => cue('molt_finish')); break;
       case 'sell': cue('sell'); break;
       case 'fire': cue(attackCue(e.form.replace(/_(base|a|b)$/, '') as UnitId), e.x); break;
-      case 'splash': cue(e.form.includes('hexer') ? 'hit_acid' : e.form.includes('frost') ? 'hit_ice' : e.form.includes('eclipse') ? 'hit_eclipse' : 'hit_shell', e.x); break;
+      case 'splash': cue(splashCue(e.form), e.x); break;
       case 'hit': if (e.primary && e.form.includes('hexer')) cue('hit_acid', e.x); else if (e.primary && e.form.includes('frost')) cue('hit_ice', e.x); break;
       case 'death': if (!isBossId(e.foe)) cue('foe_death', e.x); break;
       case 'split': cue('split', e.x); break;
       case 'plate': cue('shield_up', e.x); break;
+      case 'combo': cue(comboCue(e.id), e.x); if (!this.app.profile.combos.includes(e.id)) this.app.patch({ combos: [...this.app.profile.combos, e.id] }); break;
+      case 'pop': cue('hit_pop', e.x); break;
+      case 'trap': cue('atk_miner', e.x); break;
+      case 'roll': cue('atk_drummer', e.x); break;
+      case 'income': case 'coins': cue('coin', e.x); break;
+      case 'mend': this.say('Tổ được vá lại 1 máu', 'good', 1.6); break;
       case 'freeze': cue('hit_ice', e.x); break;
       case 'sky': cue('hit_eclipse', e.x); break;
       case 'warder': if (e.stage === 'on') cue('shield_up', e.x); break;
@@ -327,7 +346,7 @@ export class BattleScreen {
   buyUpgrade(t: Tower, branch?: Branch): void {
     if (!this.live) return;
     const b = this.battle, app = this.app, issue = b.upgradeIssue(t.id, branch);
-    if (issue) { this.tell(issue === 'cash' ? `Thiếu ${num(Math.ceil(costTo(t.unit, t.level + 1) - b.cash))} Xu Cát` : issueText(issue), true); return; }
+    if (issue) { this.tell(issue === 'cash' ? `Thiếu ${num(Math.ceil(b.priceOf(t) - b.cash))} Xu Cát` : issueText(issue), true); return; }
     const go = () => {
       const r = b.upgrade(t.id, branch);
       if (!r.ok) { this.tell(issueText(r.issue), true); return; }
@@ -581,16 +600,17 @@ export class BattleScreen {
     if (!t && this.selected) this.selected = 0;
     if (this.panel.hidden === !!t) { this.panel.hidden = !t; this.cards.hidden = !!t; this.waves.hidden = !!t; toggle(this.root, 'inspecting', !!t); }
     if (!t) { this.keys.panel = ''; return; }
-    const next = t.level + 1, price = costTo(t.unit, next), rich = b.cash >= price;
-    const key = [t.id, t.level, t.branch, t.target, rich, this.previewBranch, Math.round(t.damage / 50), t.kills].join();
+    const next = t.level + 1, price = b.priceOf(t), rich = b.cash >= price, full = costTo(t.unit, next);
+    const key = [t.id, t.level, t.branch, t.target, rich, price, this.previewBranch, Math.round(t.damage / 50), t.kills, t.earned].join();
     if (key === this.keys.panel) return;
     const sameTower = this.keys.panel.startsWith(`${t.id},${t.level},`), top = this.panel.scrollTop, focus = (document.activeElement as HTMLElement | null)?.dataset.f;
     this.keys.panel = key;
     const u = UNITS[t.unit], s = b.statsOf(t), form = formOf(t.unit, t.branch), skin = this.app.profile.worn[t.unit] ?? null;
-    const stats = (x: typeof s, was?: typeof s) => h('dl.stats', null,
-      h('div', null, h('dt', null, '1 mục tiêu'), h('dd', null, was ? `${dec(singleDps(was))} → ${dec(singleDps(x))}` : `${dec(singleDps(x))}/giây`)),
-      x.maxTargets > 1 ? h('div', null, h('dt', null, `Đủ ${x.maxTargets} con`), h('dd', null, was ? `${dec(areaDps(was))} → ${dec(areaDps(x))}` : `${dec(areaDps(x))}/giây`)) : null,
-      h('div', null, h('dt', null, 'Tầm'), h('dd', null, was && was.range !== x.range ? `${was.range} → ${x.range}` : String(x.range))));
+    const stats = (x: typeof s, was?: typeof s) => {
+      const old = was ? headline(t.unit, was) : [];
+      return h('dl.stats', null, headline(t.unit, x).map((r) => { const b4 = old.find((o) => o.label === r.label)?.value; return h('div', null, h('dt', null, r.label), h('dd', null, b4 && b4 !== r.value ? `${b4.replace('/giây', '')} → ${r.value.replace('/giây', '')}` : r.value)); }));
+    };
+    const cost = () => h('span.price', null, icon('sand_coin'), price < full ? h('s', null, num(full)) : null, num(price));
     let buy: HTMLElement;
     if (next > 5) buy = h('p.max', null, icon('star'), 'Đã cấp tối đa');
     else if (next > b.config.maxLevel) buy = h('p.max', null, icon('lock'), b.config.mode === 'challenge' ? 'Thử thách này dừng ở cấp 2' : LEVEL_UNLOCK[next] ? lockText(next) : 'Cấp này chưa mở');
@@ -601,12 +621,12 @@ export class BattleScreen {
           this.app.art.portrait(`${t.unit}_${br}`, 70, { skin }),
           h('div.who', null, h('b', null, icon(`branch_${br}`), info.name), h('small', null, info.role)),
           h('p', null, effectTags(x).slice(1).join(' · ') || 'Một mục tiêu'),
-          h('p.fine', null, `${dec(singleDps(x))}/giây lên 1 con${x.maxTargets > 1 ? `, ${dec(areaDps(x))} khi đủ ${x.maxTargets}` : ''}. Tới cấp 5: ${num(all)}`),
-          h('button.cta', { disabled: !rich, 'data-f': br, 'data-quiet': '1', onclick: () => this.buyUpgrade(t, br) }, rich ? `Lột xác ${br.toUpperCase()}` : 'Thiếu xu', h('span.price', null, icon('sand_coin'), num(price))));
+          h('p.fine', null, `${headline(t.unit, x).filter((r) => r.label !== 'Tầm').slice(0, 2).map((r) => `${r.label}: ${r.value}`).join(', ')}. Tới cấp 5: ${num(all)}`),
+          h('button.cta', { disabled: !rich, 'data-f': br, 'data-quiet': '1', onclick: () => this.buyUpgrade(t, br) }, rich ? `Lột xác ${br.toUpperCase()}` : 'Thiếu xu', cost()));
       }));
     } else {
       buy = h('div.up', null, stats(statsOf(t.unit, next, t.branch, t.star), s),
-        h('button.cta', { disabled: !rich, 'data-f': 'up', 'data-quiet': '1', onclick: () => this.buyUpgrade(t, t.branch ?? undefined) }, rich ? `Nâng cấp ${next}` : `Cấp ${next}: thiếu xu`, h('span.price', null, icon('sand_coin'), num(price))));
+        h('button.cta', { disabled: !rich, 'data-f': 'up', 'data-quiet': '1', onclick: () => this.buyUpgrade(t, t.branch ?? undefined) }, rich ? `Nâng cấp ${next}` : `Cấp ${next}: thiếu xu`, cost()));
     }
     const fork = next === 3 && b.config.maxLevel >= 3;
     this.panel.replaceChildren(
@@ -614,8 +634,8 @@ export class BattleScreen {
       next > 5 || next > b.config.maxLevel ? stats(s) : '',
       buy,
       fork ? '' : h('p.tags', null, effectTags(s).join(' · ')),
-      h('div.seg', { role: 'group', 'aria-label': 'Ưu tiên mục tiêu' }, TARGET_MODES.map((m) => h('button', { 'aria-pressed': String(t.target === m), title: TARGET_TEXT[m].hint, 'data-f': m, onclick: () => { b.setTarget(t.id, m); this.app.patch({ presets: { ...this.app.profile.presets, [t.unit]: m } }); } }, TARGET_TEXT[m].name))),
-      h('div.foot', null, h('small', null, `Đã gây ${num(t.damage)}, hạ ${t.kills}`), h('button.btn.sell', { 'data-f': 'sell', 'data-quiet': '1', title: 'Hoàn 70% tổng đã chi', onclick: () => this.sell(t) }, icon('sell'), `Bán +${num(b.refundOf(t))}`)));
+      picksTargets(s) ? h('div.seg', { role: 'group', 'aria-label': 'Ưu tiên mục tiêu' }, TARGET_MODES.map((m) => h('button', { 'aria-pressed': String(t.target === m), title: TARGET_TEXT[m].hint, 'data-f': m, onclick: () => { b.setTarget(t.id, m); this.app.patch({ presets: { ...this.app.profile.presets, [t.unit]: m } }); } }, TARGET_TEXT[m].name))) : '',
+      h('div.foot', null, h('small', null, s.income ? `Đã kiếm ${num(t.earned)} xu` : isSupport(t.unit) ? `Đang giúp ${this.auraNow(t)?.helped.length ?? 0} cua, tự gây ${num(t.damage)}` : `Đã gây ${num(t.damage)}, hạ ${t.kills}`), h('button.btn.sell', { 'data-f': 'sell', 'data-quiet': '1', title: `Hoàn ${Math.round((b.refundOf(t) / Math.max(1, t.spent)) * 100)}% tổng đã chi`, onclick: () => this.sell(t) }, icon('sell'), `Bán +${num(b.refundOf(t))}`)));
     if (sameTower) this.panel.scrollTop = top;
     if (focus) this.panel.querySelector<HTMLElement>(`[data-f="${focus}"]`)?.focus({ preventScroll: true });
   }
