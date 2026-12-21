@@ -34,6 +34,8 @@ Nhánh `bien-sau`, chưa push, chưa deploy. Mốc 1 tới 5 trong mục 14 củ
 
 - Cân bằng theo bảng ở mục 15, bảng 28 dòng thay từng cua, tỉ lệ chọn nhánh.
 - `scripts/economy.ts` mô phỏng 10.000 người chơi, `npm run assets:pack`, hiệu năng 18 cua và 150 địch, dung lượng tải lần đầu không được tăng.
+- Địch mới khó phân biệt ở cỡ nhỏ: nhiều con cùng màu đỏ nâu, dáng tròn thấp (rõ nhất ở hai hàng giữa và cuối của `delivery/td_v3/preview_foes.png`). Xem trên đường đi thật ở 360×640, con nào lẫn thì tách bằng phần code vẽ trong `src/render/foes.ts` (viền, dấu hiệu cơ chế, cỡ). Không sửa file hình.
+- Điểm bắn (muzzle) của cua mới do GPT ước bằng mắt. Kiểm lại từng con khi đòn bay ra trong trận.
 - Nhạc riêng cho 4 vùng mới và trùm cuối. Hiện đang mượn nhạc cũ qua `STAND_IN` trong `src/audio/audio.ts`.
 - Cập nhật README, BALANCE-REPORT, QA-REPORT, ASSET-STATUS. Bốn file này chưa nói gì về mốc 2 tới 5.
 
