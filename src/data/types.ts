@@ -5,7 +5,11 @@ export const UNIT_IDS = [
   'crab_eclipse', 'crab_beacon', 'crab_leviathan', 'crab_abyss',
 ] as const;
 export type UnitId = (typeof UNIT_IDS)[number];
-export const ENEMY_IDS = ['foe_scout', 'foe_swarm', 'foe_runner', 'foe_shellback', 'foe_carrier', 'foe_medic', 'foe_regenerator', 'foe_splitter', 'foe_warder', 'foe_elite'] as const;
+export const ENEMY_IDS = [
+  'foe_scout', 'foe_swarm', 'foe_runner', 'foe_shellback', 'foe_carrier', 'foe_medic', 'foe_regenerator', 'foe_splitter', 'foe_warder', 'foe_elite',
+  'foe_glider', 'foe_burrower', 'foe_shielder', 'foe_inker', 'foe_sponge', 'foe_thief', 'foe_leaper', 'foe_ghost', 'foe_totem', 'foe_frostling',
+  'foe_magma', 'foe_hive', 'foe_phalanx', 'foe_twin', 'foe_roller', 'foe_necro', 'foe_anchor', 'foe_parasite', 'foe_rusher', 'foe_colossus',
+] as const;
 export type EnemyId = (typeof ENEMY_IDS)[number];
 export const BOSS_IDS = ['boss_reef_warden', 'boss_dune_crusher', 'boss_frost_matron', 'boss_abyss_regent'] as const;
 export type BossId = (typeof BOSS_IDS)[number];
@@ -152,6 +156,8 @@ export interface UnitDef {
   levels: Record<Branch, readonly LevelStats[]>;
 }
 
+/** Kinds of effect a foe may simply not feel. */
+export type Immunity = 'slow' | 'freeze' | 'root' | 'push' | 'acid' | 'fire';
 export interface EnemyDef {
   id: EnemyId;
   code: string;
@@ -162,6 +168,11 @@ export interface EnemyDef {
   leak: number;
   /** Goes straight from its entry to the nest, above everything that works on the ground. */
   fly?: boolean;
+  /** Direct hits it shrugs off completely. */
+  plates?: number;
+  immune?: readonly Immunity[];
+  /** Share of area damage that reaches it. */
+  soft?: number;
   intro: string;
   counter: string;
 }
@@ -220,7 +231,7 @@ export type Difficulty = 'normal' | 'hard' | 'nightmare';
 export const DIFFICULTIES: readonly Difficulty[] = ['normal', 'hard', 'nightmare'];
 
 /** Twists a wave can carry on the two harder difficulties. They never touch a boss. */
-export const WAVE_MODS = ['shell', 'rage', 'horde', 'elite', 'slick', 'regen', 'stone', 'night', 'tight'] as const;
+export const WAVE_MODS = ['shell', 'rage', 'horde', 'elite', 'slick', 'regen', 'stone', 'night', 'tight', 'flock'] as const;
 export type WaveMod = (typeof WAVE_MODS)[number];
 
 export interface SpawnEvent { t: number; foe: FoeId; entry: number; hp: number; index: number; big?: boolean }

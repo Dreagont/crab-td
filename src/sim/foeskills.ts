@@ -3,15 +3,15 @@ import { MEDIC, REGEN, TICK, WARDER } from '../data/rules';
 import type { Battle } from './battle';
 import type { Foe } from './foe';
 import { fade } from './status';
+import { afterlife, bonds, companions, trickStep } from './tricks';
 
 const EPS = 1e-9;
 
-/** Living creeps near `f`, never itself and never a boss. */
-export const companions = (b: Battle, f: Foe, r: number): Foe[] => b.foes.filter((o) => o !== f && o.alive && !o.boss && b.gap(f, o) <= r);
-
 /** Everything foes do by themselves in one tick: effects running out, healing, shields, boss phases. */
 export function foeStep(b: Battle): void {
-  for (const f of b.foes) {
+  afterlife(b);
+  bonds(b);
+  for (const f of [...b.foes]) {
     f.age += TICK;
     f.sinceHit += TICK;
     fade(f);
@@ -33,7 +33,7 @@ export function foeStep(b: Battle): void {
         for (const o of companions(b, f, WARDER.radius).sort((x, y) => b.gap(f, x) - b.gap(f, y) || x.id - y.id).slice(0, WARDER.max)) { o.buffPts = WARDER.armor; o.buffLeft = WARDER.dur; }
         b.emit({ type: 'warder', x: f.x, y: f.y, stage: 'on' });
       }
-    }
+    } else trickStep(b, f);
   }
   for (const w of b.wards) w.left -= TICK;
   if (b.wards.length) b.wards = b.wards.filter((w) => w.left > EPS);

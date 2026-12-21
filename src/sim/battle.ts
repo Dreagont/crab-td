@@ -3,7 +3,7 @@ import { MAPS, pathsOf } from '../data/maps';
 import { MOD } from '../data/mods';
 import type { ComboId } from '../data/combos';
 import { SKILL } from '../data/stars';
-import { CARRIER, COMBAT, DEVOUR, ECONOMY, HORN, PLACE, SPLIT, TICK } from '../data/rules';
+import { CARRIER, COMBAT, DEVOUR, ECONOMY, FROSTLING, GHOST, HORN, JAM, PLACE, SPLIT, THIEF, TICK } from '../data/rules';
 import type { BattleConfig, BossPhase, Branch, EnemyId, FoeId, LevelStats, Point, TargetMode, UnitId, WaveMod, WavePlan } from '../data/types';
 import { UNITS, costTo, formOf, statsOf } from '../data/units';
 import { acquire, projectileStep, towerStep, type Projectile } from './attacks';
@@ -11,29 +11,32 @@ import { echoStats, syncEchoes } from './echo';
 import { makeFoe, type DotKind, type Foe } from './foe';
 import { bossThresholds, foeStep } from './foeskills';
 import { addMinion, minionStep, type Minion } from './minions';
-import type { Path, PathPos } from './path';
+import { Path, type PathPos } from './path';
 import { Rng } from './rng';
 import { bubbleStep, onKill, skillStep } from './skills';
-import { dotStep, slow, speedOf } from './status';
+import { dotStep, slow, spares, speedOf } from './status';
 import { NO_BOOST, boostsOf, payday, priceOf, type Boost } from './support';
 import { tideStep, type Beam, type Tide } from './steady';
 import { layTraps, trapStep, type Trap } from './traps';
+import { onFall, pairUp, shed, type Ember, type Grave } from './tricks';
 import { zoneStep, type Zone } from './zones';
 
 export type { Dot, Foe } from './foe';
 export type { Projectile } from './attacks';
 export type { Zone } from './zones';
 export type { Trap } from './traps';
+export type { Ember, Grave } from './tricks';
 export type { Minion } from './minions';
 export type { Beam, Tide } from './steady';
 export type { Boost } from './support';
 
 const EPS = 1e-9;
 
+export type Jam = 'wave' | 'ink' | 'cling' | 'ember';
 export interface Tower {
   id: number; unit: UnitId; x: number; y: number; level: number; branch: Branch | null; star: number; spent: number; target: TargetMode;
   cooldown: number; windup: number; targetId: number; pause: number; shots: number; rampId: number; rampHits: number;
-  jamPct: number; jamLeft: number; haste: number; hasteLeft: number; skillT: number; damage: number; kills: number;
+  jamPct: number; jamLeft: number; /** What did it, for the picture on the crab. */ jamHow: Jam; /** How long it has been disturbed in one go, and seconds of peace left after that. */ jamRun: number; jamFree: number; haste: number; hasteLeft: number; skillT: number; damage: number; kills: number;
   /** Extra attack speed a crab gives itself, and the turn of a circling blade in radians. */
   frenzy: number; angle: number; turn: number; spinning: boolean;
   /** Index of the first wave it stood through from the start, and the coins it has brought in. */
@@ -47,7 +50,7 @@ export interface Tower {
   aimX: number; aimY: number; firedAt: number; moltAt: number;
 }
 /** Where a loss of hit points came from. `form` is empty for damage that should not show a hit. */
-export interface Blow { key: string; towerId: number; form: string; primary: boolean; via: 'hit' | 'zone' | 'horn' | 'combo' | 'pop' | DotKind; /** Nothing softens or adds to it. */ sure?: boolean }
+export interface Blow { key: string; towerId: number; form: string; primary: boolean; via: 'hit' | 'zone' | 'horn' | 'combo' | 'pop' | DotKind; /** Nothing softens or adds to it. */ sure?: boolean; /** Struck a whole patch, not just this foe. */ area?: boolean }
 export interface BossCast { phase: BossPhase; stage: 'warn' | 'active'; left: number; x: number; y: number }
 export interface BossState { foeId: number; type: FoeId; spawnedAt: number; fired: boolean[]; casts: BossCast[]; addsLeft: { at: number; i: number }[] }
 interface Pending { at: number; foe: FoeId; entry: number; hp: number; wave: number; child: boolean }
@@ -65,6 +68,8 @@ export interface BattleStats {
   combos: Partial<Record<ComboId, number>>;
   /** Coins from earners, nest points repaired, coins from marked kills. */
   income: number; mended: number; bounty: number;
+  /** Coins carried off by thieves. */
+  stolen: number;
   /** The one foe a five-star hourglass may send back has been sent. */
   rewound: boolean;
 }
@@ -92,6 +97,11 @@ export type BattleEvent =
   | { type: 'hole'; x: number; y: number; r: number }
   | { type: 'flash'; x: number; y: number }
   | { type: 'rewind' | 'quell'; foeId: number; x: number; y: number }
+  | { type: 'ink' | 'cling'; stage: 'warn' | 'on'; x: number; y: number; tx: number; ty: number }
+  | { type: 'ember'; stage: 'warn' | 'on'; x: number; y: number }
+  | { type: 'leap' | 'shed'; foeId: number; x: number; y: number }
+  | { type: 'hatch' | 'raise'; x: number; y: number }
+  | { type: 'steal'; x: number; y: number; amount: number }
   | { type: 'income'; towerId: number; x: number; y: number; amount: number }
   | { type: 'coins'; x: number; y: number; amount: number }
   | { type: 'mend'; left: number }
@@ -128,7 +138,7 @@ export interface Checkpoint {
 
 export const emptyStats = (): BattleStats => ({
   damage: {}, spentOn: {}, spent: 0, refunded: 0, earned: 0, earlyBonus: 0, leaks: [], kills: 0, hornUses: 0, bossTime: 0,
-  placed: 0, upgraded: 0, sold: 0, branches: [], seen: [], maxAlive: 0, saves: {}, units: [], bosses: [], combos: {}, income: 0, mended: 0, bounty: 0, rewound: false,
+  placed: 0, upgraded: 0, sold: 0, branches: [], seen: [], maxAlive: 0, saves: {}, units: [], bosses: [], combos: {}, income: 0, mended: 0, bounty: 0, stolen: 0, rewound: false,
 });
 
 const CELL = 70, COLS = 16, ROWS = 11;
@@ -140,6 +150,8 @@ export const EVERYWHERE = 1400;
 export class Battle {
   readonly map;
   readonly paths: Path[];
+  /** The straight way through the air above each road. */
+  readonly air: Path[];
   readonly squad: UnitId[];
   tick = 0;
   time = 0;
@@ -160,6 +172,9 @@ export class Battle {
   traps: Trap[] = [];
   minions: Minion[] = [];
   tides: Tide[] = [];
+  /** Fallen foes on their way back, and coals about to burst. */
+  graves: Grave[] = [];
+  embers: Ember[] = [];
   boss: BossState | null = null;
   active: ActiveWave[] = [];
   horn = { open: false, cooldown: HORN.firstReady as number, uses: HORN.uses as number, pending: null as null | { x: number; y: number; left: number } };
@@ -182,6 +197,7 @@ export class Battle {
   constructor(readonly config: BattleConfig) {
     this.map = MAPS[config.mapId]!;
     this.paths = pathsOf(config.mapId);
+    this.air = this.paths.map((p) => new Path([p.points[0]!, p.points.at(-1)!]));
     this.squad = [...config.squad];
     this.cash = config.cash;
     this.nestHp = config.nestHp;
@@ -240,7 +256,7 @@ export class Battle {
   private makeTower(unit: UnitId, x: number, y: number, spent: number): Tower {
     return {
       id: this.nextId++, unit, x, y, level: 0, branch: null, star: this.config.stars[unit] ?? 1, spent, target: 'first', cooldown: 0.2, windup: 0, targetId: 0, pause: 0,
-      shots: 0, rampId: 0, rampHits: 0, jamPct: 0, jamLeft: 0, haste: 0, hasteLeft: 0, skillT: 0, damage: 0, kills: 0,
+      shots: 0, rampId: 0, rampHits: 0, jamPct: 0, jamLeft: 0, jamHow: 'wave', jamRun: 0, jamFree: 0, haste: 0, hasteLeft: 0, skillT: 0, damage: 0, kills: 0,
       frenzy: 0, angle: 0, turn: 0, spinning: false, since: this.nextWave, earned: 0,
       echoes: [], picks: [], host: 0, model: 0, beams: [], castT: 999, holeT: 999, fed: 0, charge: 0, breathLeft: 0, tickT: 0, again: 0, surge: 0, surgeLeft: 0,
       aimX: 1, aimY: 0.4, firedAt: -9, moltAt: -9,
@@ -448,11 +464,12 @@ export class Battle {
 
   spawn(type: FoeId, entry: number, hp: number, wave: number, at: number, child: boolean, laneIndex: number, big = false): Foe {
     const boss = isBossId(type), route = Math.min(entry, this.paths.length - 1);
-    const p = this.paths[route]!.at(at, this.pos);
+    const p = (!boss && ENEMIES[type].fly ? this.air : this.paths)[route]!.at(at, this.pos);
     const lane = boss ? 0 : ([0, 6, -6] as const)[(laneIndex + this.rng.int(2)) % 3]!;
     const f = makeFoe(this.nextId++, type, { route, dist: at, x: p.x, y: p.y, tx: p.tx, ty: p.ty }, hp, wave, lane, child, this.modsOf(wave), big);
     this.foes.push(f);
     this.byId.set(f.id, f);
+    if (type === 'foe_twin' && !child) pairUp(this, f);
     if (this.foes.length > this.stats.maxAlive) this.stats.maxAlive = this.foes.length;
     const first = !this.stats.seen.includes(type);
     if (first) this.stats.seen.push(type);
@@ -475,13 +492,14 @@ export class Battle {
 
   gap(a: Foe, b: Foe): number { return Math.hypot(a.x - b.x, a.y - b.y); }
 
-  /** Slows a crab's attacks for a while. The strongest jam counts. */
-  jam(t: Tower, pct: number, dur: number): void {
+  /** Slows a crab's attacks for a while. The strongest jam counts, and no crab is kept down for long. */
+  jam(t: Tower, pct: number, dur: number, how: Jam = 'wave', cap: number = JAM.cap): boolean {
     const help = this.boostOf(t);
-    if (help.calm) return;
-    dur *= 1 - help.steady;
-    if (t.jamLeft > 0 && pct < t.jamPct) return;
-    t.jamPct = pct; t.jamLeft = dur;
+    if (help.calm || t.jamFree > 0) return false;
+    dur = Math.min(dur * (1 - help.steady), cap - t.jamRun);
+    if (dur <= EPS || (t.jamLeft > 0 && pct < t.jamPct)) return false;
+    t.jamPct = pct; t.jamLeft = dur; t.jamHow = how;
+    return true;
   }
 
   private move(): void {
@@ -492,18 +510,30 @@ export class Battle {
       if (f.dist >= path.length && this.sendBack(f, path)) continue;
       if (f.dist >= path.length) {
         f.alive = false;
+        if (f.type === 'foe_thief' && !f.reborn) this.steal(f);
         this.nestHp = Math.max(0, this.nestHp - f.leak);
         this.touch();
         for (const w of this.active) if (w.index === f.wave) w.leaked = true;
         this.stats.leaks.push({ wave: f.wave, foe: f.type, hp: f.hp });
         const home = path.points.at(-1)!;
-        this.emit({ type: 'leak', foe: f.type, damage: f.leak, x: home[0], y: home[1] });
+        if (f.leak) this.emit({ type: 'leak', foe: f.type, damage: f.leak, x: home[0], y: home[1] });
         if (this.nestHp <= 0) return;
         continue;
       }
       this.settle(f);
     }
     this.sweep();
+  }
+  /** A thief takes coins instead of biting the nest. It can never take what is not there. */
+  private steal(f: Foe): void {
+    const amount = Math.min(Math.floor(this.cash), THIEF.steal);
+    this.cash -= amount; this.stats.stolen += amount;
+    this.emit({ type: 'steal', x: f.x, y: f.y, amount });
+  }
+  /** Coins for a kill, shown where it fell. */
+  reward(amount: number, x: number, y: number): void {
+    this.cash += amount; this.stats.earned += amount;
+    this.emit({ type: 'coins', x, y, amount });
   }
   /** Once per battle a five-star hourglass turns time back for whoever is stepping into the nest, a boss included. */
   private sendBack(f: Foe, path: Path): boolean {
@@ -523,10 +553,10 @@ export class Battle {
     if (p.tx > 0.35) f.facing = 1; else if (p.tx < -0.35) f.facing = -1;
   }
   /** The road this foe is walking. */
-  track(f: Foe): Path { return this.paths[f.route]!; }
+  track(f: Foe): Path { return (f.fly ? this.air : this.paths)[f.route]!; }
   speedOf(f: Foe): number { return speedOf(f); }
   remaining(f: Foe): number { return this.track(f).length - f.dist; }
-  armorOf(f: Foe, pen = 0): number { return Math.max(0, Math.min(COMBAT.armorCap, f.armor + f.buffPts - f.breakPts - pen)); }
+  armorOf(f: Foe, pen = 0): number { return Math.max(0, Math.min(COMBAT.armorCap, f.armor + f.wall + f.buffPts - f.breakPts - pen)); }
 
   private indexFoes(): void {
     for (const c of this.grid) c.length = 0;
@@ -585,7 +615,7 @@ export class Battle {
     this.emit({ type: 'horn_hit', x: h.x, y: h.y });
     for (const f of [...this.within(h.x, h.y, HORN.radius)]) {
       if (f.plates > 0) { f.plates--; this.emit({ type: 'plate', foeId: f.id, x: f.x, y: f.y, left: f.plates }); continue; }
-      this.hurt(f, HORN.damage * (1 - this.armorOf(f)), { key: 'horn', towerId: 0, form: 'horn', primary: false, via: 'horn' });
+      this.hurt(f, HORN.damage * (1 - this.armorOf(f)), { key: 'horn', towerId: 0, form: 'horn', primary: false, via: 'horn', area: true });
       if (f.alive) slow(f, HORN.slow, HORN.slowDur);
     }
   }
@@ -593,7 +623,14 @@ export class Battle {
   /** The only place that removes hit points. */
   hurt(f: Foe, amount: number, blow: Blow): void {
     if (!f.alive || amount <= 0) return;
-    if (!blow.sure) { if (f.markLeft > 0) amount *= 1 + f.markPct; if (f.wetLeft > 0) amount *= 1 + f.soak; }
+    if (!blow.sure) {
+      if (blow.via === 'fire' && spares(f, 'fire')) return;
+      if (f.markLeft > 0) amount *= 1 + f.markPct;
+      if (f.wetLeft > 0) amount *= 1 + f.soak;
+      if (blow.area) amount *= f.soft;
+      if (f.faint && (blow.via === 'hit' || blow.via === 'horn' || blow.via === 'pop')) amount *= GHOST.share;
+      if (f.type === 'foe_frostling' && blow.via === 'fire') amount *= 1 + FROSTLING.fire;
+    }
     for (const w of this.wards) if (!blow.sure && !f.boss && Math.hypot(f.x - w.x, f.y - w.y) <= w.r) { amount *= 1 - w.amount; break; }
     const dealt = Math.min(f.hp, amount);
     f.hp -= amount;
@@ -603,12 +640,13 @@ export class Battle {
     if (owner) owner.damage += dealt;
     if (blow.form) this.emit({ type: 'hit', x: f.x, y: f.y, foeId: f.id, amount, form: blow.form, primary: blow.primary });
     // Splitters always come apart exactly once, even when a single blow would have killed them.
-    const splits = f.type === 'foe_splitter' && f.hp <= f.maxHp * SPLIT.at + EPS;
+    if (f.type === 'foe_colossus' && f.hp > EPS) shed(this, f);
+    const splits = f.type === 'foe_splitter' && !f.reborn && f.hp <= f.maxHp * SPLIT.at + EPS;
     if (!splits && f.hp > EPS) { if (f.boss) bossThresholds(this, f); return; }
     if (owner) owner.kills++;
     if (this.remaining(f) < LAST_STRETCH && !f.boss) this.stats.saves[blow.key] = (this.stats.saves[blow.key] ?? 0) + f.leak;
     if (splits) this.burst(f, 'foe_runner', SPLIT.children, ENEMIES.foe_runner.hp * SPLIT.hpShare * this.config.stageHp);
-    else if (f.type === 'foe_carrier') this.burst(f, 'foe_swarm', CARRIER.children, ENEMIES.foe_swarm.hp * this.config.stageHp);
+    else if (f.type === 'foe_carrier' && !f.reborn) this.burst(f, 'foe_swarm', CARRIER.children, ENEMIES.foe_swarm.hp * this.config.stageHp);
     else this.kill(f);
     onKill(this, f, blow, t);
   }
@@ -620,10 +658,10 @@ export class Battle {
     t.damage += f.hp; t.kills++;
     if (this.remaining(f) < LAST_STRETCH) this.stats.saves[key] = (this.stats.saves[key] ?? 0) + f.leak;
     this.emit({ type: 'devour', towerId: t.id, foe: f.type, size: f.maxHp, x: f.x, y: f.y });
-    this.kill(f);
+    this.kill(f, true);
   }
 
-  private kill(f: Foe): void {
+  private kill(f: Foe, gone = false): void {
     f.alive = false;
     f.hp = 0;
     this.stats.kills++;
@@ -633,6 +671,7 @@ export class Battle {
       this.emit({ type: 'boss_death', x: f.x, y: f.y, foe: f.type });
     }
     this.emit({ type: 'death', foeId: f.id, foe: f.type, x: f.x, y: f.y, facing: f.facing });
+    onFall(this, f, gone);
   }
 
   /** The parent is marked dead before any child exists, so it can never burst twice. */

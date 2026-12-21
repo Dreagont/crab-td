@@ -1,6 +1,7 @@
-import { COMBAT, DASH_WIDTH, DEVOUR, TICK } from '../data/rules';
+import { BURROW, COMBAT, DASH_WIDTH, DEVOUR, JAM, TICK } from '../data/rules';
 import { SKILL } from '../data/stars';
 import { GROUND_KINDS, type AttackKind, type LevelStats, type UnitId } from '../data/types';
+import { broad } from '../data/counters';
 import { formOf } from '../data/units';
 import type { Battle, Tower } from './battle';
 import { onBlow, conducts, react } from './combo';
@@ -47,7 +48,7 @@ export function acquire(b: Battle, t: Tower, range: number, skip: readonly Foe[]
   const kind = b.statsOf(t).kind;
   let best: Foe | null = null, s0 = 0, s1 = 0;
   for (const f of b.within(t.x, t.y, range)) {
-    if (skip.includes(f) || !canHit(kind, f)) continue;
+    if (f.under || skip.includes(f) || !canHit(kind, f)) continue;
     const rem = b.remaining(f), a = rank(b, t, f);
     if (!best || a < s0 - EPS || (Math.abs(a - s0) <= EPS && (rem < s1 - EPS || (Math.abs(rem - s1) <= EPS && f.id < best.id)))) { best = f; s0 = a; s1 = rem; }
   }
@@ -59,7 +60,7 @@ export function towerStep(b: Battle, t: Tower): void {
   let jam = 1;
   tire(t);
   if (t.surgeLeft > 0 && (t.surgeLeft -= TICK) <= EPS) { t.surgeLeft = 0; t.surge = 0; }
-  if (t.jamLeft > 0) { jam = 1 - t.jamPct; if ((t.jamLeft -= TICK) <= EPS) { t.jamLeft = 0; t.jamPct = 0; } }
+  if (t.jamLeft > 0) { jam = 1 - t.jamPct; t.jamRun += TICK; if ((t.jamLeft -= TICK) <= EPS) { t.jamLeft = 0; t.jamPct = 0; t.jamRun = 0; t.jamFree = JAM.free; } } else if (t.jamFree > 0) t.jamFree -= TICK;
   if (t.pause > 0) { t.pause = Math.max(0, t.pause - TICK); return; }
   const s = b.statsOf(t);
   riteStep(b, t, s);
@@ -109,7 +110,8 @@ function act(b: Battle, t: Tower, s: LevelStats, rate: number): void {
 /** The blade turns only while somebody is close enough to be hit. It meets everyone in reach once per turn. */
 function sweepStep(b: Battle, t: Tower, s: LevelStats, range: number, rate: number): void {
   const near = b.within(t.x, t.y, range).filter((f) => canHit(s.kind, f));
-  t.spinning = near.length > 0;
+  // The turning blade still cuts whoever is dug in, but only somebody in the open sets it off.
+  t.spinning = near.some((f) => !f.under);
   if (!t.spinning) return;
   const from = t.angle, step = (TURN * TICK * rate) / s.period, arms = s.arms ?? 1, p = payload(b, t, s);
   t.angle = (from + step) % TURN;
@@ -136,7 +138,7 @@ export function aim(t: Tower, x: number, y: number): void {
 
 function fire(b: Battle, t: Tower, s: LevelStats, range: number): void {
   let target = b.foe(t.targetId) ?? null;
-  if (!target || !target.alive || Math.hypot(target.x - t.x, target.y - t.y) > range + 12) target = acquire(b, t, range);
+  if (!target || !target.alive || target.under || Math.hypot(target.x - t.x, target.y - t.y) > range + 12) target = acquire(b, t, range);
   // Nothing left to hit: the swing never happened, so the crab is ready again at once.
   if (!target) { t.cooldown = 0; return; }
   t.targetId = target.id;
@@ -332,7 +334,7 @@ function land(b: Battle, q: Projectile): void {
 function nearestTo(b: Battle, x: number, y: number, r: number, skip: readonly number[] = []): Foe | undefined {
   let best: Foe | undefined, bd = Infinity;
   for (const o of b.within(x, y, r)) {
-    if (skip.includes(o.id)) continue;
+    if (skip.includes(o.id) || o.under) continue;
     const d = Math.hypot(o.x - x, o.y - y);
     if (d < bd - EPS || (Math.abs(d - bd) <= EPS && best && o.id < best.id)) { best = o; bd = d; }
   }
@@ -450,8 +452,10 @@ export function splash(b: Battle, p: Payload, x: number, y: number, primary: Foe
 /** One direct hit: damage first, then the attack's lasting effects. A plate swallows all of it. */
 export function strike(b: Battle, f: Foe, p: Payload, share: number, primary: boolean): void {
   if (!f.alive) return;
+  // Whatever finds a digger drags it out. The one turning light on the field keeps it in sight for a whole turn.
+  if (f.type === 'foe_burrower') { f.shown = Math.max(f.shown, p.stats.reveal && p.stats.everywhere ? p.stats.period + 1 : BURROW.shown); f.under = false; }
   if (f.plates > 0) { f.plates--; f.sinceHit = 0; b.emit({ type: 'plate', foeId: f.id, x: f.x, y: f.y, left: f.plates }); return; }
-  const s = p.stats, unit = unitOf(p.form) as UnitId, blow = { key: p.key, towerId: p.towerId, form: p.form, primary, via: 'hit' as const };
+  const s = p.stats, unit = unitOf(p.form) as UnitId, blow = { key: p.key, towerId: p.towerId, form: p.form, primary, via: 'hit' as const, area: !primary || broad(s) };
   let raw = p.damage * share;
   if (s.vsSlowed && f.slowLeft > 0) raw *= 1 + s.vsSlowed;
   if (s.execute && f.boss && f.hp <= f.maxHp * BOSS_LAST) raw *= 1 + s.execute.boss;

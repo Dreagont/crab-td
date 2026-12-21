@@ -3,7 +3,7 @@ import type { UnitId } from '../data/types';
 import type { Battle } from './battle';
 import { react } from './combo';
 import type { Foe } from './foe';
-import { addDot } from './status';
+import { addDot, spares } from './status';
 
 const EPS = 1e-9;
 
@@ -15,7 +15,7 @@ const DRAG = 90;
 /** Whoever has just been pushed cannot be dragged; whoever was dragged cannot be pushed for a while after. */
 function drag(b: Battle, f: Foe, z: Zone): void {
   const middle = z.along![f.route]!;
-  if (f.boss || middle < 0 || (f.pushFree > 0 && f.holeId !== z.id)) return;
+  if (f.boss || spares(f, 'push') || middle < 0 || (f.pushFree > 0 && f.holeId !== z.id)) return;
   f.holeId = z.id; f.pushFree = CONTROL.pushFree;
   if (f.dist < middle - 4) return;
   f.held = TICK * 2.5; f.heldBy = -z.id;
@@ -36,6 +36,7 @@ export function zoneStep(b: Battle): void {
     for (const z of best.values()) {
       if (z.kind === 'hole') drag(b, f, z);
       if (z.kind === 'fire') {
+        if (spares(f, 'fire')) continue;
         f.hot = Math.max(f.hot, 0.2);
         react(b, f, z);
         if (!f.alive) break;
@@ -43,7 +44,7 @@ export function zoneStep(b: Battle): void {
       }
       const amount = z.dps * TICK * (1 - b.armorOf(f) * COMBAT.dotArmorShare);
       f.dotShown += amount;
-      b.hurt(f, amount, { key: z.key, towerId: z.towerId, form: '', primary: false, via: 'zone' });
+      b.hurt(f, amount, { key: z.key, towerId: z.towerId, form: '', primary: false, via: z.kind === 'fire' ? 'fire' : 'zone', area: true });
       if (!f.alive) break;
     }
   }

@@ -20,6 +20,8 @@ export type Quality = 'auto' | 'low' | 'medium' | 'high';
 export interface Settings {
   master: number; music: number; sfx: number; ambience: number; muted: boolean;
   shake: boolean; reducedMotion: boolean; quality: Quality; numbers: boolean; quickPlace: boolean;
+  /** Pause and explain a foe the first time it shows up. */
+  meet: boolean;
 }
 export interface SavedRun {
   runId: string; mode: Mode; difficulty: Difficulty; ref: number; seed: number; squad: UnitId[]; stars: Partial<Record<UnitId, number>>; highest: number; tutorial: boolean; cp: Checkpoint;
@@ -79,7 +81,7 @@ export interface Profile {
 
 export const defaultSettings = (reducedMotion = false): Settings => ({
   master: 0.8, music: 0.5, sfx: 0.7, ambience: 0.4, muted: false,
-  shake: !reducedMotion, reducedMotion, quality: 'auto', numbers: true, quickPlace: false,
+  shake: !reducedMotion, reducedMotion, quality: 'auto', numbers: true, quickPlace: false, meet: true,
 });
 
 export function newProfile(seed: number, reducedMotion = false): Profile {
@@ -224,7 +226,7 @@ export function parseProfile(input: unknown, seed: number, reducedMotion = false
     master: unit01(s.master, d.master), music: unit01(s.music, d.music), sfx: unit01(s.sfx, d.sfx), ambience: unit01(s.ambience, d.ambience),
     muted: bool(s.muted, d.muted), shake: bool(s.shake, d.shake), reducedMotion: bool(s.reducedMotion, d.reducedMotion),
     quality: ['auto', 'low', 'medium', 'high'].includes(s.quality as string) ? (s.quality as Quality) : d.quality,
-    numbers: bool(s.numbers, d.numbers), quickPlace: bool(s.quickPlace, d.quickPlace),
+    numbers: bool(s.numbers, d.numbers), quickPlace: bool(s.quickPlace, d.quickPlace), meet: bool(s.meet, d.meet),
   };
   return p;
 }

@@ -4,6 +4,7 @@
  * Exits with an error if anything is broken. Nothing here is simulated; see `npm run balance` for that.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { answersTo, kept } from '../src/data/counters';
 import { BOSSES, ENEMIES, isFoeId } from '../src/data/enemies';
 import { MAPS, MAP_IDS, pathsOf } from '../src/data/maps';
 import { CHALLENGES, campaignConfig, challengeConfig, endlessConfig } from '../src/data/modes';
@@ -17,7 +18,7 @@ import { ACHIEVEMENTS } from '../src/meta/progression';
 import { Battle } from '../src/sim/battle';
 
 /** What this build is supposed to contain. Raised together with the content, never to hide a gap. */
-const EXPECT = { units: 28, foes: 10, bosses: 4, stages: 20 };
+const EXPECT = { units: 28, foes: 30, bosses: 4, stages: 20 };
 const errors: string[] = [];
 const check = (ok: boolean, text: string): void => { if (!ok) errors.push(text); };
 const opt = (highest: number) => ({ runId: 'v', seed: 1, squad: [...COMMONS] as UnitId[], highest });
@@ -35,7 +36,16 @@ for (const u of UNIT_IDS) {
     if (l && l !== 3) check(job(u, s) > job(u, statsOf(u, l - 1, b)), `${u} cấp ${l}${b}: lên cấp mà yếu đi`);
   }
 }
-for (const e of ENEMY_IDS) { const d = ENEMIES[e]; check(d.hp > 0 && d.speed > 0 && d.armor >= 0 && d.armor <= COMBAT.armorCap && d.leak >= 1, `${e}: chỉ số lạ`); }
+for (const e of ENEMY_IDS) { const d = ENEMIES[e]; check(d.hp > 0 && d.speed > 0 && d.armor >= 0 && d.armor <= COMBAT.armorCap && d.leak >= (e === 'foe_thief' ? 0 : 1) && !!d.intro && !!d.counter, `${e}: chỉ số lạ`); }
+// No foe may hang on one crab: three Commons have to hurt it properly, and somebody has to be its answer at every rarity limit.
+for (const e of ENEMY_IDS) {
+  const fine = COMMONS.filter((u) => (['a', 'b'] as const).some((b) => kept(statsOf(u, 3, b), e) >= 0.5));
+  check(fine.length >= 3, `${e}: chỉ ${fine.length} cua Thường gây đủ sát thương`);
+  check(answersTo(e, COMMONS).length >= 1 && answersTo(e, UNIT_IDS).length >= 2, `${e}: không đủ cua trị được`);
+}
+for (const c of new Set(ENEMY_IDS.map((e) => ENEMIES[e].code))) check(ENEMY_IDS.filter((e) => ENEMIES[e].code === c).length === 1, `mã địch ${c} bị trùng`);
+for (const r of Object.keys(RECIPES)) for (let t = 1; t <= 6; t++) { const g = RECIPES[r]!.groups(t); check(g.some((x) => x.count > 0) && g.every((x) => x.foe && x.count >= 0 && x.spacing > 0), `công thức ${r}@${t}: hỏng`); }
+{ const used = new Set((['hard', 'nightmare'] as const).flatMap((difficulty) => STAGES.flatMap((s) => campaignConfig(s.id, { ...opt(STAGE_COUNT), difficulty }).waves.flatMap((w) => w.spawns.map((x) => x.foe as string))))); for (const e of ENEMY_IDS) check(used.has(e), `${e}: không xuất hiện ở Khó hay Ác Mộng`); }
 for (const b of BOSS_IDS) {
   const at = BOSSES[b].phases.map((p) => p.at);
   check(at.every((x, i) => x > 0 && x < 1 && (i === 0 || x < at[i - 1]!)), `${b}: mốc máu phải giảm dần`);

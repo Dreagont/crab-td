@@ -1,8 +1,9 @@
 import { attackCue, comboCue, splashCue, type Cue } from '../audio/audio';
+import { answerName, answersTo } from '../data/counters';
 import { BOSSES, ENEMIES, foeName, isBossId } from '../data/enemies';
 import { MODS } from '../data/mods';
 import { DEVOUR, HORN, LEVEL_UNLOCK, PLACE, TICK } from '../data/rules';
-import { TARGET_MODES, type Branch, type FoeId, type UnitId } from '../data/types';
+import { BOSS_IDS, ENEMY_IDS, TARGET_MODES, type Branch, type FoeId, type UnitId } from '../data/types';
 import { UNITS, canCopy, costTo, formName, formOf, isSupport, statsOf } from '../data/units';
 import type { SavedRun } from '../meta/profile';
 import { noteBranch } from '../meta/progression';
@@ -22,6 +23,8 @@ import { CAP_TEXT, TARGET_TEXT, copyText, effectTags, headline, issueText, lockT
 type Tool = { kind: 'none' } | { kind: 'place'; unit: UnitId; x: number; y: number; shown: boolean; pinned: boolean } | { kind: 'horn'; x: number; y: number; shown: boolean; pinned: boolean };
 type Anim = { id: number; last: number; acc: number };
 const NONE: Tool = { kind: 'none' };
+/** The first ten foes are taught by the stages themselves and only get a small card that does not stop the battle. */
+const PLAIN: readonly string[] = [...ENEMY_IDS.slice(0, 10), ...BOSS_IDS.slice(0, 4)];
 
 export class BattleScreen {
   readonly root: HTMLElement;
@@ -89,7 +92,9 @@ export class BattleScreen {
 
   begin(): void {
     const { app, battle: b } = this, foes = [...new Set(b.config.waves.flatMap((w) => w.spawns.map((s) => s.foe)))];
-    const need = app.assets.battleSources(b.map.biome, [...b.squad, ...b.config.grants.map((g) => g.unit)], foes, b.map.props.map((p) => p.id));
+    // Whoever only shows up later: larvae, the small ones a splitter leaves, and a boss's own company.
+    const brood = foes.flatMap((f): FoeId[] => (isBossId(f) ? [...BOSSES[f].opening, ...BOSSES[f].adds.flatMap((a) => a.groups), ...BOSSES[f].phases.flatMap((x) => (x.group ? [x.group] : []))].map((g) => g.foe) : f === 'foe_carrier' || f === 'foe_hive' ? ['foe_swarm'] : f === 'foe_splitter' ? ['foe_runner'] : []));
+    const need = app.assets.battleSources(b.map.biome, [...b.squad, ...b.config.grants.map((g) => g.unit)], [...new Set([...foes, ...brood])], b.map.props.map((p) => p.id));
     // The field stays covered until its own art is in. A slow or broken pack never blocks play: placeholders take over.
     const show = () => this.root.classList.remove('loading');
     this.root.classList.add('loading');
@@ -231,6 +236,13 @@ export class BattleScreen {
       case 'minion': cue(e.stage === 'out' ? 'atk_brood' : 'foe_death', e.x); break;
       case 'roll': cue('atk_drummer', e.x); break;
       case 'income': case 'coins': cue('coin', e.x); break;
+      case 'ink': if (e.stage === 'on') cue('foe_ink', e.tx); break;
+      case 'cling': if (e.stage === 'on') cue('foe_cling', e.tx); break;
+      case 'ember': if (e.stage === 'on') cue('foe_ember', e.x); break;
+      case 'leap': cue('foe_leap', e.x); break;
+      case 'raise': cue('foe_raise', e.x); break;
+      case 'shed': cue('foe_shed', e.x); break;
+      case 'steal': cue('foe_steal', e.x); if (e.amount) this.say(`Bị cướp ${e.amount} xu`, 'danger', 1.8); break;
       case 'mend': this.say('Tổ được vá lại 1 máu', 'good', 1.6); break;
       case 'freeze': cue('hit_ice', e.x); break;
       case 'sky': cue('hit_eclipse', e.x); break;
@@ -280,9 +292,26 @@ export class BattleScreen {
     if (app.profile.seen.includes(foe)) return;
     app.patch({ seen: [...app.profile.seen, foe] });
     const d = isBossId(foe) ? BOSSES[foe] : ENEMIES[foe];
+    if (app.settings.meet && !this.battle.config.tutorial && !this.paused && !PLAIN.includes(foe)) { this.introduce(foe); return; }
     this.intro.replaceChildren(app.art.picture(`${foe}_idle`, 62), h('div', null, h('b', null, d.name), h('p', null, d.intro), h('p.tip', null, d.counter)), h('button.sq', { 'aria-label': 'Đóng', 'data-back': '1', onclick: () => { this.intro.hidden = true; } }, icon('close')));
     this.intro.hidden = false;
     this.later(7, () => { this.intro.hidden = true; });
+  }
+
+  /** The battle waits while the card is up. Several kinds in one wave come one after another. */
+  private introduce(foe: FoeId): void {
+    const { app, battle: b } = this, d = isBossId(foe) ? BOSSES[foe] : ENEMIES[foe];
+    const have = answersTo(foe, b.squad, b.config.maxLevel, b.config.stars).slice(0, 3);
+    app.audio.cue('boss_warning');
+    this.hold(() => {
+      app.dialog({
+        title: d.name, cls: 'meet', onClose: () => this.release(),
+        body: [h('div.meetrow', null, app.art.picture(`${foe}_idle`, 112), h('div', null, h('p', null, d.intro), h('p.tip', null, d.counter))),
+          have.length ? h('div.have', null, h('small', null, 'Đội đang có cua trị được'), h('ul', null, have.map((a) => h('li', null, app.art.portrait(`${a.unit}_${a.branch ?? 'base'}`, 40), h('span', null, answerName(a)))))) : h('p.fine', null, 'Đội này chưa có cua chuyên trị nó.'),
+          h('label.check', null, h('input', { type: 'checkbox', onchange: (e: Event) => app.setSettings({ meet: !(e.target as HTMLInputElement).checked }) }), h('span', null, 'Đừng dừng trận để giới thiệu nữa'))],
+        buttons: [{ label: 'Đánh tiếp', kind: 'cta' }],
+      });
+    });
   }
 
   private sayTimer = 0;

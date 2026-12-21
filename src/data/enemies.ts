@@ -1,7 +1,7 @@
 import { BOSS_IDS, ENEMY_IDS, type BossDef, type BossId, type EnemyDef, type EnemyId, type FoeId } from './types';
 
-const E = (id: EnemyId, code: string, name: string, hp: number, speed: number, armor: number, leak: number, intro: string, counter: string): EnemyDef =>
-  ({ id, code, name, hp, speed, armor, leak, intro, counter });
+const E = (id: EnemyId, code: string, name: string, hp: number, speed: number, armor: number, leak: number, intro: string, counter: string, more: Partial<EnemyDef> = {}): EnemyDef =>
+  ({ id, code, name, hp, speed, armor, leak, intro, counter, ...more });
 
 export const ENEMIES: Record<EnemyId, EnemyDef> = {
   foe_scout: E('foe_scout', 'S', 'Bọ Dò', 45, 42, 0, 1, 'Lính chuẩn, đi đều.', 'Cua nào cũng đánh được.'),
@@ -14,6 +14,26 @@ export const ENEMIES: Record<EnemyId, EnemyDef> = {
   foe_splitter: E('foe_splitter', 'P', 'Bọ Hai Mai', 110, 45, 0, 2, 'Còn nửa máu thì tách thành 2 Bọ Phóng nhỏ.', 'Đánh nó ở đầu đường để còn chỗ xử lý lũ con.'),
   foe_warder: E('foe_warder', 'D', 'Bọ Hộ Vệ', 220, 32, 0.2, 3, 'Cứ 6 giây tăng giáp cho 4 con gần nó trong 2 giây.', 'Phá giáp, hoặc hạ nó trước.'),
   foe_elite: E('foe_elite', 'E', 'Bọ Tinh Nhuệ', 420, 39, 0.25, 4, 'Rất trâu, lọt mất 4 máu tổ.', 'Cần hỏa lực đơn mục tiêu đã nâng cao.'),
+  foe_glider: E('foe_glider', 'GL', 'Cá Chuồn', 60, 50, 0, 1, 'Bay thẳng từ cửa tới tổ. Càng, pháo, mìn, lính và vũng lửa không với tới.', 'Đạn đuổi, sét, hoặc cua quạt đặt gần tổ.', { fly: true }),
+  foe_burrower: E('foe_burrower', 'BU', 'Sùng Cát', 130, 38, 0.1, 2, 'Chui dưới cát, chỉ lộ khi tới gần cua.', 'Đòn vùng lôi nó lên. Thợ Săn thấy nó từ xa. Hoặc đặt cua sát đường.'),
+  foe_shielder: E('foe_shielder', 'SH', 'Bọ Nhiều Vỏ', 90, 36, 0, 2, 'Chặn trọn 6 lần trúng đầu, mạnh hay yếu như nhau.', 'Cua đánh nhanh hoặc nhiều nhịp. Axit và lửa bỏ qua lớp vỏ.', { plates: 6 }),
+  foe_inker: E('foe_inker', 'IK', 'Bọ Phun Mực', 160, 34, 0, 2, 'Cứ 6 giây phun mực vào cua gần nhất: đánh chậm 40% trong 2,5 giây.', 'Giết sớm, đặt rải cua, hoặc nhờ Cua San Hô.'),
+  foe_sponge: E('foe_sponge', 'SP', 'Bọ Bọt Biển', 260, 33, 0, 2, 'Đòn vùng chỉ gây 40% sát thương.', 'Dùng cua đánh đơn.', { soft: 0.4 }),
+  foe_thief: E('foe_thief', 'TH', 'Bọ Trộm Ngọc', 120, 72, 0, 0, 'Không cắn tổ, nhưng lọt thì cướp 60 xu. Hạ được nhận 25 xu.', 'Trói hoặc làm chậm nó.'),
+  foe_leaper: E('foe_leaper', 'LE', 'Bọ Nhảy', 85, 44, 0, 1, 'Cứ 4 giây nhảy một quãng dài, qua cả mìn và lính.', 'Phủ nhiều đoạn đường, đừng dồn một chỗ.'),
+  foe_ghost: E('foe_ghost', 'GH', 'Sứa Ma', 140, 40, 0, 2, 'Cứ 3 giây lại hóa ma 2 giây: đòn thường chỉ còn 20%.', 'Axit và lửa vẫn đủ sát thương.'),
+  foe_totem: E('foe_totem', 'TO', 'Ốc Cờ Lệnh', 240, 32, 0.1, 2, 'Cả đàn quanh nó đi nhanh thêm 25%.', 'Cho một cua đánh con Trâu nhất, hoặc dùng Thợ Săn.'),
+  foe_frostling: E('foe_frostling', 'FR', 'Bọ Sương', 170, 38, 0.1, 2, 'Không sợ chậm và đóng băng.', 'Lửa đốt nó đau thêm 25%. Trói vẫn giữ được.', { immune: ['slow', 'freeze'] }),
+  foe_magma: E('foe_magma', 'MA', 'Bọ Than', 190, 36, 0.2, 2, 'Không sợ axit và lửa. Chết thì nổ bụi, cua ở sát đó đánh chậm 20%.', 'Nước, băng, hoặc hạ nó từ xa.', { immune: ['acid', 'fire'] }),
+  foe_hive: E('foe_hive', 'HI', 'Ổ Bọ Di Động', 520, 22, 0.1, 4, 'Cứ 3 giây đẻ một ấu trùng, tối đa 12 con.', 'Dồn sát thương vào ổ, giữ đòn vùng cho lũ con.'),
+  foe_phalanx: E('foe_phalanx', 'PX', 'Bọ Kết Trận', 95, 35, 0.1, 1, 'Càng đứng sát nhau càng dày giáp, tới thêm 25 điểm.', 'Đẩy, kéo cho chúng tách ra, hoặc đánh vùng.'),
+  foe_twin: E('foe_twin', 'TW', 'Song Sinh', 180, 37, 0, 2, 'Đi theo cặp. Con còn sống gọi con kia dậy sau 4 giây.', 'Hạ hai con gần cùng lúc bằng đòn vùng.'),
+  foe_roller: E('foe_roller', 'RO', 'Bọ Lăn', 230, 26, 0.3, 3, 'Càng lăn càng nhanh, tới gấp ba.', 'Chỉ cần chậm, trói hoặc đẩy một lần là nó phải lăn lại từ đầu.'),
+  foe_necro: E('foe_necro', 'NE', 'Bọ Gọi Hồn', 260, 30, 0, 3, 'Dựng dậy tối đa 4 con chết gần nó.', 'Hạ nó trước, bằng cua tầm xa.'),
+  foe_anchor: E('foe_anchor', 'AN', 'Bọ Mỏ Neo', 300, 28, 0.25, 3, 'Nó và cả đàn quanh nó không bị đẩy, kéo hay trói.', 'Phá giáp và làm chậm vẫn có tác dụng.'),
+  foe_parasite: E('foe_parasite', 'PA', 'Ký Sinh', 70, 52, 0, 1, 'Tới sát cua thì nhảy lên bám: cua đánh chậm 35% trong 5 giây.', 'Bắn từ xa, hoặc đặt một cua rẻ làm mồi.'),
+  foe_rusher: E('foe_rusher', 'RU', 'Bọ Cảm Tử', 150, 34, 0, 2, 'Dưới 40% máu thì chạy nhanh gấp đôi.', 'Một đòn mạnh để dứt điểm, hoặc làm chậm.'),
+  foe_colossus: E('foe_colossus', 'CO', 'Khổng Tượng', 1700, 20, 0.35, 8, 'Cứ mất một phần tư máu thì rơi mảnh giáp và đi nhanh hơn.', 'Bọt, phá giáp, kết liễu.'),
 };
 
 /** Boss HP is absolute: stage and wave multipliers never touch it. */

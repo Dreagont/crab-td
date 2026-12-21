@@ -1,4 +1,4 @@
-import type { StageDef, UnitId } from './types';
+import type { Difficulty, StageDef, UnitId } from './types';
 
 const S = (id: number, mapId: string, eco: [number, number, number, number], waves: string, tickets: number, goal: string, unlock: string): StageDef => ({
   id, mapId, cash: eco[0], incomeBase: eco[1], nestHp: eco[2], stageHp: eco[3], waves: waves.split(','), tickets, goal, unlock,
@@ -27,6 +27,38 @@ export const STAGES: readonly StageDef[] = [
   S(19, 'abyss_04', [960, 200, 20, 1.45], 'A@4,D@4,H@4,G@4,I@4,B@5,J@3,K@3,F@5,C@5,L@4,J@4,K@4,I@5,L@5,E@5', 4, 'Ôn lại tất cả.', 'Mở màn cuối'),
   S(20, 'abyss_05', [980, 235, 20, 1.45], 'A@4,C@4,D@4,G@4,I@4,J@3,B@5,K@3,H@5,L@4,F@5,J@4,K@4,I@5,L@5,E@5,L@5,BOSS4', 16, 'Hạ Vua Thủy Triều.', 'Thêm 10 vé gọi'),
 ];
+/**
+ * The first twenty stages teach the ten old foes and keep doing so on Normal. On the harder two,
+ * a few of their waves (`wave:token`) make room for the newer foes, each about as heavy as what it replaces.
+ */
+const HARDER: Record<number, { hard: string; nightmare: string }> = {
+  1: { hard: '4:P@1 6:P@1', nightmare: '3:P@1 5:P@1 6:P@1' },
+  2: { hard: '4:P@1 8:Q@1', nightmare: '3:P@1 6:P@2 8:Q@1' },
+  3: { hard: '4:P@1 8:Q@1', nightmare: '3:P@1 6:N@3 8:P@3' },
+  4: { hard: '3:M@1 7:P@1 10:Q@2', nightmare: '3:P@2 5:Q@1 8:M@2 10:P@5' },
+  5: { hard: '3:M@2 6:N@4 9:Q@2', nightmare: '3:N@3 5:Q@1 7:M@1 9:N@4' },
+  6: { hard: '3:P@1 7:T@5 10:P@5', nightmare: '3:P@1 5:P@1 8:N@1 10:T@5' },
+  7: { hard: '3:N@1 7:N@1 10:R@3', nightmare: '3:N@1 5:R@1 8:N@3 10:M@3' },
+  8: { hard: '3:T@1 8:T@1 12:O@4', nightmare: '3:T@1 5:T@1 8:T@1 10:M@3 12:O@4' },
+  9: { hard: '3:O@2 8:Q@1 12:N@4', nightmare: '3:Q@1 5:N@3 8:P@3 10:P@1 12:Q@2' },
+  10: { hard: '3:N@1 7:O@2 11:M@4', nightmare: '3:T@1 5:M@1 7:T@3 9:Q@2 11:N@6' },
+  11: { hard: '3:V@2 8:M@2 12:P@3', nightmare: '3:M@3 5:P@1 8:R@2 10:V@2 12:M@2' },
+  12: { hard: '3:R@1 8:R@2 12:Q@1', nightmare: '3:R@1 5:R@1 8:V@1 10:R@4 12:Q@1' },
+  13: { hard: '3:S@2 7:V@3 10:T@4 14:V@1', nightmare: '3:T@2 5:T@2 7:S@5 10:V@1 12:T@6 14:V@1' },
+  14: { hard: '3:O@2 7:O@1 10:R@5 14:W@3', nightmare: '3:O@2 5:R@3 7:W@1 10:S@5 12:O@4 14:R@5' },
+  15: { hard: '3:V@1 6:R@2 10:R@4 13:W@4', nightmare: '3:R@2 5:R@3 7:S@1 9:M@2 11:V@3 13:S@5' },
+  16: { hard: '3:X@2 7:R@5 10:O@3 14:Y@3', nightmare: '3:R@3 5:O@2 7:Y@3 10:X@3 12:R@6 14:O@4' },
+  17: { hard: '3:X@2 7:X@2 12:W@2 16:M@4', nightmare: '3:X@2 5:W@3 7:M@2 10:Y@1 12:X@2 14:X@4 16:W@4' },
+  18: { hard: '3:U@2 7:X@2 12:Y@3 16:U@4', nightmare: '3:X@2 5:Y@2 7:T@4 10:U@4 12:X@4 14:Y@2 16:U@4' },
+  19: { hard: '3:U@2 7:Y@2 12:Y@3 16:W@4', nightmare: '3:Y@2 5:Y@1 7:W@3 10:V@1 12:U@4 14:Y@2 16:Y@4' },
+  20: { hard: '3:X@3 7:R@1 10:Z@1 14:Y@2 17:V@5', nightmare: '3:U@3 5:Y@1 7:R@1 9:V@2 11:R@3 13:X@3 15:U@5 17:Z@2' },
+};
+/** The waves of a stage on one difficulty. */
+export function wavesOf(s: StageDef, d: Difficulty): string[] {
+  const swaps = d === 'normal' ? undefined : HARDER[s.id]?.[d], out = [...s.waves];
+  for (const x of swaps?.split(' ') ?? []) { const [at, token] = x.split(':'); out[Number(at) - 1] = token!; }
+  return out;
+}
 export const STAGE_COUNT = STAGES.length;
 export const stageById = (id: number): StageDef => STAGES[id - 1]!;
 

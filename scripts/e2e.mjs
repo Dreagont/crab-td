@@ -78,6 +78,8 @@ function helpers(page, ctx, name, ok) {
     enter: async (id) => { await g.tab('Chiến dịch'); await page.locator(`.node[aria-label^="Màn ${id},"]`).click(); await page.locator('.stagecard .cta.big').click(); const yes = page.getByRole('button', { name: 'Vào trận mới' }); if (await yes.isVisible().catch(() => false)) await yes.click(); await g.until((id) => window.__crab.app.battle?.battle.config.ref === id, id); },
     /** Lets the bot finish the battle on screen, retrying through the result screen if it loses. */
     win: async (o = {}, speed = 40, tries = 6) => {
+      // The card for a new foe waits for a person to read it; the group about foes covers it.
+      await page.evaluate(() => window.__crab.app.setSettings({ meet: false }));
       for (let i = 1; i <= tries; i++) {
         await g.bot({ seed: i, ...o }, speed); await g.over();
         if ((await g.state()).battle.outcome === 'win') return i;
@@ -613,6 +615,48 @@ async function gacha(g) {
   await g.shot('ket-qua-kho');
 }
 
+// ---- The newer foes, on the harder boards -------------------------------------------------------
+async function foes(g) {
+  const { page, ok } = g, squad = ['crab_artillery', 'crab_miner'];
+  await withSave(g, { ...V1, version: 2, stars: stars(8), hard: stars(4, 1), veteran: [], owned: ['crab_brawler', ...squad, 'crab_hexer', 'crab_guard', 'crab_frost'], squad, levels: { crab_brawler: 3, crab_artillery: 3, crab_miner: 3, crab_hexer: 3, crab_guard: 3, crab_frost: 3 }, shards: {}, tickets: 0, pearls: 0, pity: { rare: 0, mythic: 0 }, pulls: 0 });
+  await g.tab('Chiến dịch');
+  await page.locator('.mode .hard').click();
+  await page.locator('.node[aria-label^="Màn 4,"]').click();
+  ok('đội không có ai đánh được địch bay thì được nhắc trước trận', (await page.locator('.stagecard .gap').innerText().catch(() => '')).includes('địch bay'));
+  await g.shot('nhac-truoc-tran');
+  await page.evaluate(() => { const { app } = window.__crab; app.patch({ squad: ['crab_brawler', 'crab_artillery', 'crab_hexer', 'crab_guard', 'crab_frost'] }); });
+  await g.tab('Đội cua'); await g.tab('Chiến dịch');
+  ok('đổi đội có cua đánh được thì hết nhắc', (await page.locator('.stagecard .gap').count()) === 0);
+  await page.locator('.stagecard .cta.big').click();
+  await g.until(() => window.__crab.app.battle?.battle.config.difficulty === 'hard');
+  await g.bot({ seed: 2 }, 12);
+  await page.locator('.sheet.meet').waitFor({ timeout: 90_000 });
+  const t0 = (await g.state()).battle.time; await page.waitForTimeout(600);
+  const text = await page.locator('.sheet.meet').innerText();
+  ok('gặp Cá Chuồn lần đầu: trận dừng, có thẻ và tên cua trị được', /cá chuồn/i.test(text) && /Pháp Sư/.test(text) && (await g.state()).battle.time === t0, text.replaceAll('\n', ' | '));
+  await g.shot('the-dich-moi');
+  await page.locator('.sheet.meet').getByRole('button', { name: 'Đánh tiếp' }).click();
+  await g.until((t) => window.__crab.app.battle.battle.time > t, t0);
+  ok('đóng thẻ thì trận chạy tiếp', true);
+  await page.locator('.sheet.meet').waitFor({ timeout: 90_000 });
+  await page.locator('.sheet.meet input[type="checkbox"]').check();
+  await page.locator('.sheet.meet').getByRole('button', { name: 'Đánh tiếp' }).click();
+  ok('tắt được thẻ dừng trận ngay trên thẻ', await page.evaluate(() => window.__crab.app.settings.meet === false));
+  ok('thắng màn 4 ở Khó', await g.win({}, 60, 12));
+  // Every new foe drawn at once, in the middle of its own trick, without a word in the console.
+  await page.locator('.sheet.result').getByRole('button', { name: 'Về sảnh' }).click();
+  await g.enter(8);
+  const drawn = await page.evaluate(async () => {
+    const { app } = window.__crab, b = app.battle.battle, all = ['glider', 'burrower', 'shielder', 'inker', 'sponge', 'thief', 'leaper', 'ghost', 'totem', 'frostling', 'magma', 'hive', 'phalanx', 'twin', 'twin', 'roller', 'necro', 'anchor', 'parasite', 'rusher', 'colossus'].map((x) => `foe_${x}`);
+    await app.assets.load(app.assets.sourcesOf(all.map((x) => `${x}_idle`)));
+    b.nestHp = 999; b.callWave();
+    all.forEach((id, i) => b.spawn(id, i % 2 && b.paths.length > 1 ? 1 : 0, 400, 0, 60 + i * 30, false, b.newId()));
+    return all.length;
+  });
+  await page.waitForTimeout(2500); await g.shot('hai-muoi-dich');
+  ok('hai mươi địch cùng trên sân, trận vẫn chạy', drawn === 21 && (await g.state()).battle.time > 2);
+}
+
 async function oldsaves(g) {
   const { page, ok } = g;
   await withSave(g, { ...V1, achievements: [], stars: stars(2), veteran: [], owned: ['crab_brawler', 'crab_artillery', 'crab_guard'], squad: ['crab_guard', 'crab_brawler'], shards: {}, tickets: 4, pearls: 210, pity: { rare: 3, mythic: 3 }, pulls: 3 });
@@ -650,6 +694,7 @@ await Promise.all([
     await group('landscape', { about: 'điện thoại ngang 640×360, cảm ứng', context: { viewport: { width: 640, height: 360 }, ...PHONE } }, phone);
     await group('sizes', { about: 'sáu cỡ cửa sổ' }, sizes);
     await group('gacha', { about: 'bản lưu cũ, lên sao, cua mong muốn, gọi 10, vào Khó' }, gacha);
+    await group('foes', { about: 'địch mới ở Khó: nhắc trước trận, thẻ gặp lần đầu, đủ 20 con trên sân' }, foes);
     await group('oldsaves', { about: 'hai bản lưu cũ khác: mới chơi và đã xong 20 màn' }, oldsaves);
     await group('edges', { about: 'chơi lại liên tục, đổi cỡ, bản lưu cũ, phòng trưng bày' }, edges);
   })(),

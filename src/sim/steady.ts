@@ -14,7 +14,7 @@ export interface Beam { id: number; t: number; wait: number }
 function nextFor(b: Battle, t: Tower, s: LevelStats, range: number, skip: readonly Foe[]): Foe | null {
   if (!s.everywhere) return acquire(b, t, range, skip);
   let best: Foe | null = null;
-  for (const f of b.foes) if (f.alive && !skip.includes(f) && (!best || f.hp > best.hp + EPS)) best = f;
+  for (const f of b.foes) if (f.alive && (!f.under || s.reveal) && !skip.includes(f) && (!best || f.hp > best.hp + EPS)) best = f;
   return best;
 }
 
@@ -26,7 +26,7 @@ export function beamStep(b: Battle, t: Tower, s: LevelStats, range: number): voi
   const k = s.beam!, held: Foe[] = [];
   for (const r of t.beams) {
     const f = b.foe(r.id);
-    if (f && f.alive && !held.includes(f) && (s.everywhere || Math.hypot(f.x - t.x, f.y - t.y) <= range + 12)) held.push(f); else r.id = 0;
+    if (f && f.alive && (!f.under || s.reveal) && !held.includes(f) && (s.everywhere || Math.hypot(f.x - t.x, f.y - t.y) <= range + 12)) held.push(f); else r.id = 0;
   }
   for (const r of t.beams) if (!r.id) {
     const f = nextFor(b, t, s, range, held);
@@ -59,7 +59,7 @@ export function beamStep(b: Battle, t: Tower, s: LevelStats, range: number): voi
 /** Breath: a cone held on its target. Its damage is one amount, split between everyone in it. */
 export function breathStep(b: Battle, t: Tower, s: LevelStats, range: number): void {
   t.breathLeft -= TICK;
-  const now = b.foe(t.targetId), target = now?.alive && Math.hypot(now.x - t.x, now.y - t.y) <= range + 12 ? now : acquire(b, t, range);
+  const now = b.foe(t.targetId), target = now?.alive && !now.under && Math.hypot(now.x - t.x, now.y - t.y) <= range + 12 ? now : acquire(b, t, range);
   if (target) { t.targetId = target.id; aim(t, target.x, target.y); }
   t.firedAt = b.time;
   t.tickT -= TICK;

@@ -61,7 +61,7 @@ export function minionStep(b: Battle): void {
     if (b.phase !== 'wave') m.hp = Math.min(m.maxHp, m.hp + m.maxHp * TICK);
     const near = b.near4(m.x, m.y, MINION.reach + 10, 99);
     if (near.some((f) => f.boss && !f.fly && Math.hypot(f.x - m.x, f.y - m.y) <= MINION.reach)) { fall(b, m, t); continue; }
-    const holds = (f: Foe) => !f.boss && !f.fly && (f.held <= 0 || f.heldBy === m.id);
+    const holds = (f: Foe) => !f.boss && !f.fly && f.leap <= 0 && (f.held <= 0 || f.heldBy === m.id);
     m.foes = near.filter((f) => m.foes.includes(f.id) && holds(f)).map((f) => f.id);
     for (const f of near) {
       if (m.foes.length >= k.block) break;

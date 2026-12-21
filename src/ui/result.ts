@@ -50,6 +50,7 @@ export function resultScreen(app: App, b: Battle, r: Rewards | null): void {
   const notes = [
     saver ? h('p.fine', null, `Cứu trận: ${formLabel(saver[0])} chặn ${num(saver[1])} máu tổ sát cửa.`) : null,
     combos ? h('p.fine', null, `Combo: ${combos}`) : null,
+    b.stats.stolen ? h('p.fine', null, `Bọ Trộm Ngọc cướp mất ${num(b.stats.stolen)} xu.`) : null,
     b.stats.income || b.stats.bounty ? h('p.fine', null, `Cua kiếm thêm ${num(b.stats.income + b.stats.bounty)} xu${b.stats.mended ? `, vá tổ ${b.stats.mended} máu` : ''}.`) : null,
   ];
   const leaked = leaks.size ? h('p.fine', null, `Lọt lưới: ${[...leaks].map(([f, n]) => `${foeName(f)} ×${n}`).join(', ')}`) : win ? h('p.fine', null, 'Không con nào lọt lưới.') : null;

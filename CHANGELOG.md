@@ -31,6 +31,16 @@ Bản mở rộng "Biển Sâu", làm theo `05-PROMPT-CLAUDE-TD-EXPANSION.md`, t
 - Lính đang đứng trên đường, số lần nuốt và con được Gương chép đều được lưu khi rời trận.
 - Đủ 28 cua, 84 dạng.
 
+### Mốc 4: 20 địch mới
+
+- 20 địch mới, mỗi con một trò riêng: bay thẳng tới tổ, chui cát, nhiều vỏ, phun mực, cướp xu, nhảy, hóa ma, cờ lệnh, đẻ con, song sinh, lăn nhanh dần, gọi hồn, mỏ neo, ký sinh, Khổng Tượng rơi giáp. Trạng thái nào cũng nhìn ra trên sân.
+- Chỉ xuất hiện ở Khó và Ác Mộng của 20 màn cũ. Độ khó Thường giữ nguyên đợt. Tiền mỗi đợt giống nhau ở cả ba độ khó.
+- Gặp lần đầu thì trận dừng, hiện thẻ: nó làm gì, trị ra sao, con nào trong đội trị được. Tắt được trên thẻ hoặc trong Cài đặt.
+- Trước trận có dòng nhắc nếu đội thiếu cách trị, ví dụ "Có địch bay, đội này chưa có cua đánh được". Thua trận thì lời khuyên cũng nói tới.
+- Biến thể đợt mới: Bầy Bay, thêm 6 Cá Chuồn.
+- Cua bị quấy phá tối đa 3 giây liền, rồi được yên 5 giây. Riêng Ký Sinh bám được 5 giây.
+- Bot đo cân bằng biết đánh địch bay và ưu tiên thứ đội chưa cản được.
+
 ## 1.0.0
 
 Game mới, thay game công thành Crab Siege. Bản cũ nằm nguyên trong `archive/crab-siege-v1/`.

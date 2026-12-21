@@ -2,7 +2,7 @@ import { BOSSES } from './enemies';
 import { MAPS, pathsOf } from './maps';
 import { applyMods, pickMods } from './mods';
 import { DIFFICULTY, ECONOMY, HORN_STAGE, PLACE, levelCapAt } from './rules';
-import { stageById } from './stages';
+import { stageById, wavesOf } from './stages';
 import { COMMONS } from './units';
 import { BOSS_IDS, type BattleConfig, type BossId, type Difficulty, type UnitId, type WavePlan } from './types';
 import { compileWave, type CompileOptions } from './waves';
@@ -41,7 +41,9 @@ export interface BuildOptions { runId: string; seed: number; squad: UnitId[]; hi
 export function campaignConfig(stageId: number, o: BuildOptions): BattleConfig {
   const s = stageById(stageId), reach = Math.max(stageId, o.highest), difficulty = o.difficulty ?? 'normal', d = DIFFICULTY[difficulty];
   const hp = Number((s.stageHp * d.hp).toFixed(4));
-  let waves = plan(s.waves, hp, s.incomeBase, s.mapId, { bossMul: d.hp });
+  // Money is the same on every difficulty, also for a wave that was swapped.
+  const pay = plan(s.waves, hp, s.incomeBase, s.mapId);
+  let waves = plan(wavesOf(s, difficulty), hp, s.incomeBase, s.mapId, { bossMul: d.hp }).map((w, i) => ({ ...w, income: pay[i]!.income }));
   if (d.every) { const mods = pickMods(stageId, difficulty, waves); waves = waves.map((w, i) => applyMods(w, mods[i]!)); }
   const c: BattleConfig = {
     ...shared(o), mode: 'campaign', difficulty, ref: stageId, title: `${stageId}. ${MAPS[s.mapId]!.name}${d.every ? ` (${d.name})` : ''}`, mapId: s.mapId,

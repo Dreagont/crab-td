@@ -40,6 +40,29 @@ export const HORN = { radius: 90, damage: 80, slow: 0.3, slowDur: 2, cooldown: 4
 export const MEDIC = { every: 2, pct: 0.05, radius: 65, max: 4 } as const;
 export const REGEN = { delay: 2, pct: 0.04 } as const;
 export const WARDER = { every: 6, warn: 0.6, dur: 2, armor: 0.15, radius: 70, max: 4 } as const;
+/** Nothing may disturb a crab for more than `cap` seconds in a row; after that it is safe for `free` seconds. Every attempt shows for `warn` seconds first. */
+export const JAM = { cap: 3, free: 5, warn: 0.8 } as const;
+/** Hidden while no crab stands within `near`; an area hit digs it up for `shown` seconds. */
+export const BURROW = { near: 70, shown: 3 } as const;
+export const INK = { every: 6, radius: 110, pct: 0.4, dur: 2.5 } as const;
+export const THIEF = { steal: 60, reward: 25 } as const;
+export const LEAP = { every: 4, dist: 70, time: 0.5 } as const;
+/** Seconds solid, seconds as a ghost, share of a direct hit that lands on the ghost. */
+export const GHOST = { solid: 3, faint: 2, share: 0.2 } as const;
+export const TOTEM = { radius: 80, speed: 0.25 } as const;
+export const FROSTLING = { fire: 0.25 } as const;
+export const EMBER = { radius: 60, pct: 0.2, dur: 3 } as const;
+export const HIVE = { every: 3, max: 12 } as const;
+export const PHALANX = { radius: 50, each: 0.05, max: 0.25 } as const;
+export const TWIN = { after: 4, hp: 0.5 } as const;
+/** Speed gained per second of undisturbed rolling, as a multiple of its own, up to `max`. */
+export const ROLLER = { grow: 0.25, max: 3 } as const;
+export const NECRO = { radius: 90, max: 4, hp: 0.4, after: 1.2 } as const;
+export const ANCHOR = { radius: 60 } as const;
+/** Forty units from the crab's own edge. It hangs on longer than any other disturbance may last. */
+export const CLING = { reach: 62, pct: 0.35, dur: 5 } as const;
+export const RUSH = { below: 0.4, speed: 1 } as const;
+export const COLOSSUS = { every: 0.25, armor: 0.1, speed: 0.15 } as const;
 export const SPLIT = { at: 0.5, children: 2, hpShare: 0.5 } as const;
 export const CARRIER = { children: 2 } as const;
 

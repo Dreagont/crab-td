@@ -8,6 +8,7 @@ import { DIFFICULTY, META } from '../data/rules';
 import { STAGES, STAGE_COUNT, WORLDS, stageById } from '../data/stages';
 import { BOSS_IDS, DIFFICULTIES, ENEMY_IDS, UNIT_IDS, type BattleConfig, type Difficulty, type FoeId, type UnitId } from '../data/types';
 import { COMMONS, UNITS } from '../data/units';
+import { squadGaps } from '../meta/advice';
 import { boardOf, clearedCount, highestStage, squadSlots } from '../meta/profile';
 import { ACHIEVEMENTS, canStar, isOpen } from '../meta/progression';
 import type { App } from './app';
@@ -119,14 +120,14 @@ export class Lobby {
     const c = campaignConfig(id, { runId: '', seed: 0, squad: p.squad, highest: highestStage(p), stars: p.levels, difficulty: d });
     const first = d === 'normal' ? { pearls: META.firstClearPearls(id), tickets: s.tickets } : rule;
     const doors = ['', 'một cửa vào', 'hai cửa vào', 'ba cửa vào'][new Set(m.routes.map((r) => r[0]!.join())).size] ?? 'nhiều cửa vào';
-    const mods = modList(c.waves);
+    const mods = modList(c.waves), gaps = squadGaps(c.waves, p.squad, c.maxLevel, p.levels);
     return h('section.stagecard', { class: d },
       h('div.about', null, h('h2', null, `${id}. ${m.name}`, h('span.stars', { 'aria-label': `${stars} trên 3 sao` }, [1, 2, 3].map((i) => icon(i <= stars ? 'star' : 'star_empty')))),
         h('p', null, d === 'normal' ? s.goal : `Quái thêm ${Math.round((rule.hp - 1) * 100)}% máu, tổ ${rule.nest} máu, một số đợt có biến thể.`),
         h('p.fine', null, `${c.waves.length} đợt · ${doors} · ${num(c.cash)} Xu Cát đầu trận`),
         h('p.rewardline', null, stars ? ['Thắng lại: ', h('b', null, `+${rule.replay}`), icon('coral_pearl')] : ['Thắng lần đầu: ', h('b', null, `+${first.pearls}`), icon('coral_pearl'), h('b', null, `+${first.tickets}`), icon('summon_ticket'), d === 'normal' ? ` · ${s.unlock}` : ''],
           rule.starTickets && stars < 3 ? [' · đủ 3 sao: ', h('b', null, `+${rule.starTickets}`), icon('summon_ticket')] : null)),
-      h('div.meets', null, this.foeStrip(this.foesOf(c)), mods.length ? h('ul.modlist', { 'aria-label': 'Biến thể đợt' }, mods.map((x) => h('li', { title: MODS[x.mod].text }, h('b', null, MODS[x.mod].name), h('small', null, `đợt ${x.waves.join(', ')}`)))) : null),
+      h('div.meets', null, this.foeStrip(this.foesOf(c)), gaps.length ? h('p.gap', null, icon('skull'), h('span', null, gaps.join(' '))) : null, mods.length ? h('ul.modlist', { 'aria-label': 'Biến thể đợt' }, mods.map((x) => h('li', { title: MODS[x.mod].text }, h('b', null, MODS[x.mod].name), h('small', null, `đợt ${x.waves.join(', ')}`)))) : null),
       h('div.go', null, this.squadStrip(), mods.length ? h('button.btn', { onclick: () => this.explain(mods) }, 'Biến thể') : null, h('button.cta.big', { onclick: () => this.launch('campaign', id, d) }, stars ? 'Chơi lại' : 'Vào trận')));
   }
   private explain(mods: ReturnType<typeof modList>): void {

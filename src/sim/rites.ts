@@ -39,7 +39,7 @@ function stasis(b: Battle, t: Tower, s: LevelStats): boolean {
 }
 function devour(b: Battle, t: Tower, s: LevelStats): boolean {
   let best: Foe | null = null;
-  for (const f of b.within(t.x, t.y, b.reach(t, s))) if (!f.boss && !f.child && !HUGE.includes(f.type) && f.hp < s.devour!.below && (!best || f.hp > best.hp + EPS || (f.hp > best.hp - EPS && f.id < best.id))) best = f;
+  for (const f of b.within(t.x, t.y, b.reach(t, s))) if (!f.boss && !f.child && !f.under && !HUGE.includes(f.type) && f.hp < s.devour!.below && (!best || f.hp > best.hp + EPS || (f.hp > best.hp - EPS && f.id < best.id))) best = f;
   if (!best) return false;
   b.swallow(best, t);
   t.fed = Math.min(DEVOUR.max, t.fed + 1);

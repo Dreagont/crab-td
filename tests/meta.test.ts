@@ -223,7 +223,7 @@ describe('summoning', () => {
 describe('save file', () => {
   it('drops unknown IDs with a note, clamps numbers and keeps the rest', () => {
     const notes: string[] = [];
-    const p = parseProfile({ version: 1, stars: [3, 9, -1, 3], owned: ['crab_hexer', 'crab_unicorn'], squad: ['crab_unicorn', 'crab_hexer', 'crab_storm'], pearls: -50, tickets: 3.7, shards: { crab_hexer: 12, nope: 5 }, settings: { master: 7, music: 0.2, quality: 'ultra' }, seen: ['foe_scout', 'foe_ghost'] }, 1, false, (m) => notes.push(m));
+    const p = parseProfile({ version: 1, stars: [3, 9, -1, 3], owned: ['crab_hexer', 'crab_unicorn'], squad: ['crab_unicorn', 'crab_hexer', 'crab_storm'], pearls: -50, tickets: 3.7, shards: { crab_hexer: 12, nope: 5 }, settings: { master: 7, music: 0.2, quality: 'ultra' }, seen: ['foe_scout', 'foe_unicorn'] }, 1, false, (m) => notes.push(m));
     expect(p.stars.slice(0, 4)).toEqual([3, 3, 0, 0]);
     expect([p.owned, p.squad, p.pearls, p.tickets, p.shards, p.seen]).toEqual([['crab_brawler', 'crab_guard', 'crab_hexer', 'crab_spitter'], ['crab_hexer'], 0, 3, { crab_hexer: 12 }, ['foe_scout']]);
     expect([p.settings.master, p.settings.music, p.settings.quality]).toEqual([0.8, 0.2, 'auto']);

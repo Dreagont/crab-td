@@ -1,4 +1,4 @@
-import { COMBAT, HORN, MEDIC, PLACE, WARDER, type SkinId } from '../data/rules';
+import { COMBAT, EMBER, HORN, MEDIC, PLACE, WARDER, type SkinId } from '../data/rules';
 import { COMBOS } from '../data/combos';
 import type { FoeId, UnitId } from '../data/types';
 import { formOf } from '../data/units';
@@ -7,6 +7,7 @@ import { ANIM, FOE_SIZE, foeSize } from './anim';
 import type { Assets, Sprite } from './assets';
 import { drawAlone, drawBeams, drawBreath, drawCopies, drawLight, drawTide, minionAt } from './deep';
 import { drawAura, drawFoeState, drawMark, drawPlates, drawStars, drawTraps, drawZones, nightVeil } from './field';
+import { drawBonds, drawJam, drawMound, drawStock, drawThreats, drawTraits, liftOf, poseOf } from './foes';
 import { CAPS, Fx, easeOut, type Level } from './fx';
 import { drawBlade, drawBolt, drawLob } from './shots';
 import { Terrain, fitView, lookOf, tracePath, type Insets, type View } from './terrain';
@@ -32,7 +33,7 @@ export interface Overlay {
 }
 export const NO_OVERLAY: Overlay = { ghost: null, selected: 0, nextRange: 0, horn: null, hints: false, aura: null, copies: null };
 interface Look { level: Level; shake: boolean; reduced: boolean; numbers: boolean; worn: Partial<Record<UnitId, SkinId>> }
-interface Corpse { type: FoeId; x: number; y: number; facing: 1 | -1; t: number; max: number; size: number }
+interface Corpse { type: FoeId; x: number; y: number; facing: 1 | -1; t: number; max: number; size: number; from: number }
 
 export class Renderer {
   view: View = { scale: 1, x: 0, y: 0, w: 1, h: 1, seenW: 1, seenH: 1 };
@@ -44,6 +45,8 @@ export class Renderer {
   private corpses: Corpse[] = [];
   private spin = new Map<number, number>();
   private flashes = new Map<number, number>();
+  /** Height of whoever is off the ground, so hits on it land where it is drawn, even its last one. */
+  private aloft = new Map<number, number>();
   private nestHurt = 0;
   private shakeLeft = 0;
   private now = 0;
@@ -60,7 +63,7 @@ export class Renderer {
   }
   dispose(): void { this.unwatch(); this.battle = null; this.terrain = null; this.fx.clear(); this.assets.trim(); this.canvas.width = this.canvas.height = 1; }
 
-  setBattle(b: Battle): void { this.battle = b; this.corpses = []; this.spin.clear(); this.flashes.clear(); this.fx.clear(); this.nestHurt = 0; this.terrain = null; }
+  setBattle(b: Battle): void { this.battle = b; this.corpses = []; this.spin.clear(); this.flashes.clear(); this.aloft.clear(); this.fx.clear(); this.nestHurt = 0; this.terrain = null; }
 
   resize(cssW: number, cssH: number, insets: Insets): void {
     // Phones with very dense screens gain nothing visible beyond this, and lose a lot of fill rate.
@@ -96,12 +99,14 @@ export class Renderer {
     g.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale + sx, -v.y * v.scale + sy);
     if (o.hints && !this.look.reduced) this.chevrons(b);
     this.areas(b, o);
+    drawBonds(g, this.fx, b, (f) => { const p = this.footOf(b, f, alpha); return { x: p.x, y: p.ground }; }, this.now, this.look.reduced);
     this.fx.drawUnder(g);
     this.bodies(b, alpha, dt);
     this.shots(b, alpha);
     this.fx.drawOver(g);
     if (nightVeil(b)) { g.globalAlpha = 0.2; g.fillStyle = '#0a1238'; g.fillRect(-400, -400, 1800, 1400); g.globalAlpha = 1; }
     this.bossMarks(b);
+    drawThreats(g, b, (f) => this.footOf(b, f, alpha), this.now, this.look.reduced);
     this.overheads(b, alpha);
     if (this.look.numbers) this.fx.drawTexts(g);
     if (o.aura) drawAura(g, o.aura, o.aura.r, o.aura.helped, this.now, this.look.reduced);
@@ -187,7 +192,7 @@ export class Renderer {
     for (const t of b.towers) list.push({ y: t.y + TOWER_FOOT, draw: () => this.tower(b, t, alpha) });
     for (const f of b.foes) {
       const p = this.footOf(b, f, alpha);
-      list.push({ y: p.y + f.lane * 0.1, draw: () => this.foeBody(f, p, dt) });
+      list.push({ y: p.ground + f.lane * 0.1 + (f.fly ? 60 : 0), draw: () => this.foeBody(f, p, dt) });
     }
     for (const m of b.minions) {
       const p = minionAt(m, alpha), size = m.big ? 66 : 38, strike = Math.max(0, 1 - (b.time - m.hitAt) * 6), hop = m.walkLeft > 0 && !this.look.reduced ? Math.abs(Math.sin(this.now * 14 + m.id)) * 4 : 0;
@@ -201,9 +206,11 @@ export class Renderer {
     if (this.flashes.size) for (const [id, left] of this.flashes) if (left - dt <= 0) this.flashes.delete(id); else this.flashes.set(id, left - dt);
   }
 
-  private footOf(b: Battle, f: Foe, alpha: number): { x: number; y: number } {
-    const path = b.track(f), p = path.at(f.prevDist + (f.dist - f.prevDist) * alpha);
-    return { x: p.x - p.ty * f.lane, y: p.y + p.tx * f.lane + 9 };
+  /** Where a foe's body stands on screen, and the ground right under it. */
+  private footOf(b: Battle, f: Foe, alpha: number): { x: number; y: number; ground: number } {
+    const path = b.track(f), p = path.at(f.prevDist + (f.dist - f.prevDist) * alpha), ground = p.y + p.tx * f.lane + 9, lift = liftOf(f, this.now, this.look.reduced);
+    if (lift > 0) { if (this.aloft.size > 300) this.aloft.clear(); this.aloft.set(f.id, lift); } else if (this.aloft.size) this.aloft.delete(f.id);
+    return { x: p.x - p.ty * f.lane, y: ground - lift, ground };
   }
 
   private tower(b: Battle, t: Tower, alpha: number): void {
@@ -247,25 +254,31 @@ export class Renderer {
     }
   }
 
-  private foeBody(f: Foe, p: { x: number; y: number }, dt: number): void {
-    const size = foeSize(f), stride = f.dist / (f.boss ? 11 : size * 0.16);
+  private foeBody(f: Foe, p: { x: number; y: number; ground: number }, dt: number): void {
+    const size = foeSize(f), up = p.ground - p.y;
+    if (f.under) { drawMound(this.g, p.x, p.ground, size, f.tx, this.now, this.look.reduced); return; }
+    const pose = poseOf(f, this.now, this.look.reduced), stride = f.dist / (f.boss ? 11 : size * 0.16);
     // Turning around is a quick squeeze, never a rotation of the painted body.
     const was = this.spin.get(f.id) ?? f.facing, turn = was + Math.sign(f.facing - was) * Math.min(Math.abs(f.facing - was), dt * 12);
     this.spin.set(f.id, turn);
     if (this.spin.size > 400) this.spin.clear();
-    const hop = this.look.reduced ? 0 : Math.abs(Math.sin(stride)), roll = this.look.reduced ? 0 : Math.sin(stride) * (f.type === 'foe_runner' ? 0.07 : 0.045);
+    const still = this.look.reduced || !pose.walks, hop = still ? 0 : Math.abs(Math.sin(stride)), roll = still ? pose.lean : pose.lean + Math.sin(stride) * (f.type === 'foe_runner' ? 0.07 : 0.045);
     const grow = Math.min(1, f.age * 4 + (f.child ? 0.4 : 0.25));
     const hurt = this.flashes.get(f.id) ?? 0;
-    this.shadow(p.x, p.y - 2, size * 0.36);
-    const s = this.sprite(`${f.type}_idle`, size, { flip: turn < 0, white: hurt > 0.05 });
-    this.put(s, p.x, p.y - hop * (f.boss ? 2.4 : 2), Math.max(0.15, Math.abs(turn)) * grow * (1 + (1 - hop) * 0.02), grow * (0.98 + hop * 0.035), roll);
-    drawFoeState(this.g, this.fx, f, p.x, p.y, size, this.now, this.look.reduced);
+    this.shadow(p.x, p.ground - 2, size * (up > 12 ? 0.27 : 0.36), up > 12 ? 0.2 : 0.26);
+    const g = this.g, s = this.sprite(`${f.type}_idle`, size, { flip: turn < 0, white: hurt > 0.05 });
+    const kx = Math.max(0.15, Math.abs(turn)) * grow * pose.kx * (1 + (1 - hop) * 0.02), ky = grow * pose.ky * (0.98 + hop * 0.035);
+    g.globalAlpha = pose.alpha;
+    if (pose.spin) { g.save(); g.translate(p.x, p.y - size * 0.34); g.rotate(pose.spin); this.put(s, 0, size * 0.34, kx, ky); g.restore(); } else this.put(s, p.x, p.y - hop * (f.boss ? 2.4 : 2), kx, ky, roll);
+    g.globalAlpha = 1;
+    drawTraits(g, f, p.x, p.y, size, this.now, this.look.reduced);
+    drawFoeState(g, this.fx, f, p.x, p.y, size, this.now, this.look.reduced);
   }
 
   private corpse(c: Corpse): void {
     const k = c.t / c.max, g = this.g;
     g.globalAlpha = 1 - k ** 1.5;
-    this.put(this.sprite(`${c.type}_idle`, c.size, { flip: c.facing < 0, white: k < 0.12 }), c.x, c.y + 9 + k * 4, 1 + k * 0.16, Math.max(0.06, 1 - easeOut(k) * 0.8));
+    this.put(this.sprite(`${c.type}_idle`, c.size, { flip: c.facing < 0, white: k < 0.12 }), c.x, c.y + 9 + k * 4 - c.from * (1 - k * k), 1 + k * 0.16, Math.max(0.06, 1 - easeOut(k) * 0.8));
     g.globalAlpha = 1;
   }
 
@@ -296,8 +309,11 @@ export class Renderer {
         continue;
       }
       // Simulated shots leave from the crab's centre; the drawing slides over from the muzzle in the first steps.
-      const gone = Math.hypot(x - q.x0, y - q.y0), k = Math.max(0, 1 - gone / 55), px = x + (m.x - q.x0) * k, py = y - 11 * (1 - k) + (m.y - q.y0) * k;
-      const dir = q.kind === 'pierce' || q.kind === 'boomerang' ? Math.atan2(q.dy, q.dx) : Math.atan2(q.ty - 10 - py, q.tx - px);
+      const gone = Math.hypot(x - q.x0, y - q.y0), k = Math.max(0, 1 - gone / 55), px = x + (m.x - q.x0) * k; let py = y - 11 * (1 - k) + (m.y - q.y0) * k;
+      // Fliers are hit where they are, not where their shadow is.
+      const up = q.kind === 'bolt' ? this.aloft.get(q.targetId) ?? 0 : 0;
+      if (up) { const rest = Math.hypot(q.tx - x, q.ty - y); py -= up * (gone / (gone + rest || 1)); }
+      const dir = q.kind === 'pierce' || q.kind === 'boomerang' ? Math.atan2(q.dy, q.dx) : Math.atan2(q.ty - 10 - up - py, q.tx - px);
       drawBolt(g, this.fx, q, px, py, dir, this.now);
     }
     g.globalAlpha = 1;
@@ -308,6 +324,7 @@ export class Renderer {
   private overheads(b: Battle, alpha: number): void {
     const g = this.g;
     for (const f of b.foes) {
+      if (f.under) continue;
       const p = this.footOf(b, f, alpha), size = foeSize(f), w = f.boss ? 92 : Math.max(26, size * 0.62), top = p.y - size * (f.type === 'boss_frost_matron' ? 0.86 : 0.74);
       if (f.hp < f.maxHp - 0.01 || f.boss) {
         g.fillStyle = 'rgba(16,24,44,.86)'; g.fillRect(p.x - w / 2 - 1.5, top - 1.5, w + 3, f.boss ? 10 : 7);
@@ -323,7 +340,8 @@ export class Renderer {
       if (f.markLeft > 0) drawMark(g, this.fx, p.x, top - (marks.length ? 26 : 15) - (f.plates > 0 ? 10 : 0), this.now, this.look.reduced);
       marks.forEach(([kind, left], i) => this.mark(kind, p.x + (i - (marks.length - 1) / 2) * 13, top - 8, Math.min(1, left)));
       if (f.plates > 0) drawPlates(g, p.x, top - (marks.length ? 20 : 8), f.plates);
-      if (f.warn === 1) { g.strokeStyle = '#8fb8ff'; g.lineWidth = 2.5; g.globalAlpha = 0.5 + Math.sin(this.now * 18) * 0.4; g.beginPath(); g.arc(p.x, p.y - 9, WARDER.radius, 0, TAU); g.stroke(); g.globalAlpha = 1; }
+      if (f.type === 'foe_colossus' || f.type === 'foe_hive') drawStock(g, f, p.x, top - (marks.length ? 22 : 9));
+      if (f.warn === 1 && f.type === 'foe_warder') { g.strokeStyle = '#8fb8ff'; g.lineWidth = 2.5; g.globalAlpha = 0.5 + Math.sin(this.now * 18) * 0.4; g.beginPath(); g.arc(p.x, p.y - 9, WARDER.radius, 0, TAU); g.stroke(); g.globalAlpha = 1; }
     }
     for (const m of b.minions) {
       if (m.hp >= m.maxHp - 0.5) continue;
@@ -334,6 +352,7 @@ export class Renderer {
     for (const t of b.towers) {
       const n = t.level, y = t.y + TOWER_FOOT + 9;
       if (t.jamLeft > 0) {
+        drawJam(g, this.fx, t, (x, by) => this.put(this.sprite('foe_parasite_idle', 34, { flip: true }), x, by), this.now, this.look.reduced);
         g.globalAlpha = 0.75; g.strokeStyle = '#ffb868'; g.lineWidth = 3;
         g.beginPath(); g.arc(t.x, t.y - 6, 30, this.now * 3, this.now * 3 + 3.6); g.stroke(); g.globalAlpha = 1;
         this.mark('jam', t.x, t.y - 48, Math.min(1, t.jamLeft / 3));
@@ -420,7 +439,7 @@ export class Renderer {
       }
       case 'sell': f.burst(8, e.x, e.y, 90, { color: '#e8cf98', size: 5, life: 0.4, drag: 3 }); f.coinGlint(e.x, e.y); f.text(e.x, e.y - 20, `+${e.refund}`, '#ffd34d', 16, 0, 0, 1); break;
       case 'fire': this.onFire(e); break;
-      case 'hit': this.onHit(e.foeId, e.x, e.y - 10, e.amount, e.form, e.primary); break;
+      case 'hit': this.onHit(e.foeId, e.x, e.y - 10 - (this.aloft.get(e.foeId) ?? 0), e.amount, e.form, e.primary); break;
       case 'dot': if (this.look.numbers) f.number(e.foeId, e.x, e.y - 30, e.amount, '#c8f45a'); f.particle({ x: e.x + (Math.random() - 0.5) * 16, y: e.y - 8, vy: -26, life: 0.5, size: 5, color: '#a6e22e', alpha: 0.7 }); break;
       case 'splash': this.onSplash(e.x, e.y, e.r, e.form); break;
       case 'chain': {
@@ -434,10 +453,11 @@ export class Renderer {
       case 'spawn': { const p = b.foe(e.foeId); if (p && !p.child) f.ring(p.x + 8, p.y, 26, '#58c8ff', 0.3, { width: 3 }); break; }
       case 'death': {
         const boss = e.foe.startsWith('boss'), size = FOE_SIZE[e.foe];
-        this.corpses.push({ type: e.foe, x: e.x, y: e.y, facing: e.facing, t: 0, max: boss ? 1 : 0.28, size });
+        const from = this.aloft.get(e.foeId) ?? 0;
+        this.corpses.push({ type: e.foe, x: e.x, y: e.y, facing: e.facing, t: 0, max: boss ? 1 : from > 12 ? 0.4 : 0.28, size, from });
         if (this.corpses.length > 40) this.corpses.shift();
         f.burst(boss ? 24 : 5, e.x, e.y - 8, boss ? 220 : 110, { color: '#b24a48', shape: 'shard', size: boss ? 8 : 4, gravity: 320, life: boss ? 0.8 : 0.4 });
-        this.spin.delete(e.foeId); this.flashes.delete(e.foeId);
+        this.aloft.delete(e.foeId); this.spin.delete(e.foeId); this.flashes.delete(e.foeId);
         break;
       }
       case 'split': f.ring(e.x, e.y, 26, e.foe === 'foe_carrier' ? '#ffc2a8' : '#ff9ad0', 0.3); f.burst(6, e.x, e.y - 6, 130, { color: e.foe === 'foe_carrier' ? '#f5c9b4' : '#8c3560', shape: 'shard', size: 6, gravity: 280, life: 0.45 }); break;
@@ -475,6 +495,14 @@ export class Renderer {
       case 'flash': f.ring(e.x, e.y - 30, 700, '#fff3c0', 0.6, { width: 20, priority: true, fill: 0.16, from: 0.05 }); break;
       case 'rewind': f.texture('fx_sand_clock', e.x, e.y - 10, 130, 0.8, { spin: -8, priority: true }); f.text(e.x, e.y - 60, 'Quay lại!', '#ffd98a', 18, 0, 0, 1.2); break;
       case 'quell': f.ring(e.x, e.y, 40, '#7fd8ff', 0.4, { width: 6, priority: true }); f.text(e.x, e.y - 60, 'Dập tắt', '#9fe6ff', 16, 0, 0, 1); break;
+      case 'ink': if (e.stage === 'on') { f.streak(e.x, e.y - 26, e.tx, e.ty - 14, '#2a1540', 12, 0.25); f.burst(10, e.tx, e.ty - 16, 130, { color: '#2a1540', size: 6, life: 0.45, gravity: 240 }); if (f.has('fx_ink_splat')) f.texture('fx_ink_splat', e.tx, e.ty - 14, 74, 0.35, { rot: Math.random() * 6, priority: true }); } break;
+      case 'cling': if (e.stage === 'on') { f.streak(e.x, e.y - 12, e.tx, e.ty - 18, '#ff9ac0', 9, 0.2); f.ring(e.tx, e.ty, 30, '#ff9ac0', 0.3, { width: 5 }); } break;
+      case 'ember': if (e.stage === 'on') { f.ring(e.x, e.y + 6, EMBER.radius, '#ff8a34', 0.4, { width: 8, priority: true, fill: 0.25 }); f.burst(12, e.x, e.y, 170, { color: '#ffb347', size: 5, life: 0.45, gravity: 200 }); for (let i = 0; i < 4; i++) f.particle({ x: e.x + (Math.random() - 0.5) * 60, y: e.y, vy: -24, life: 0.8, size: 30, grow: 20, tex: 'fx_smoke_puff', alpha: 0.5, rot: Math.random() * 6 }); } break;
+      case 'leap': f.burst(5, e.x, e.y + 8, 100, { color: '#e8cf98', size: 5, life: 0.35, drag: 3 }); f.ring(e.x, e.y + 8, 20, '#fff1c9', 0.25, { width: 3 }); break;
+      case 'hatch': f.burst(4, e.x, e.y - 14, 70, { color: '#ffe0a0', size: 4, life: 0.35, gravity: 160 }); break;
+      case 'raise': f.ring(e.x, e.y + 8, 34, '#8bea5a', 0.5, { width: 6, fill: 0.25, priority: true }); f.burst(8, e.x, e.y, 90, { color: '#c8ff9c', size: 4, life: 0.6, gravity: -120 }); break;
+      case 'shed': f.burst(9, e.x, e.y - 34, 190, { color: '#a49c8c', shape: 'shard', size: 11, gravity: 460, life: 0.7 }); f.texture('fx_smoke_puff', e.x, e.y, 84, 0.5, { priority: true }); f.armorBreak(e.x, e.y - 40); this.shakeLeft = 0.1; break;
+      case 'steal': f.text(e.x, e.y - 60, e.amount ? `−${e.amount} xu` : 'Hết xu để cướp', '#ffd34d', 19, 0, 0, 1.4); f.coinGlint(e.x, e.y - 20); break;
       case 'income': { const t = b.tower(e.towerId); if (t) t.firedAt = b.time; f.coinGlint(e.x, e.y - 20); f.text(e.x, e.y - 52, `+${e.amount}`, '#ffd34d', 17, 0, 0, 1.3); break; }
       case 'coins': f.text(e.x, e.y - 40, `+${e.amount}`, '#ffd34d', 13, 0, 0, 0.8); break;
       case 'mend': { const n = b.nests[0]!; f.text(n[0] + 20, n[1] - 56, '+1', '#8ef0a0', 20, 0, 0, 1.3); f.ring(n[0], n[1], 54, '#8ef0a0', 0.5, { width: 5 }); break; }

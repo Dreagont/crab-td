@@ -114,6 +114,7 @@ export type Cue =
   | 'atk_brawler' | 'atk_guard' | 'atk_artillery' | 'atk_hexer' | 'atk_frost' | 'atk_sand' | 'atk_storm' | 'atk_eclipse'
   | 'atk_spitter' | 'atk_miner' | 'atk_drummer' | 'atk_netter' | 'atk_jeweler' | 'atk_boomer' | 'atk_lava' | 'atk_hunter' | 'atk_coral' | 'atk_bubble' | 'atk_urchin'
   | 'atk_mirror' | 'atk_brood' | 'atk_whirl' | 'atk_prism' | 'atk_hourglass' | 'atk_ronin' | 'atk_beacon' | 'atk_leviathan' | 'atk_abyss'
+  | 'foe_ink' | 'foe_cling' | 'foe_ember' | 'foe_leap' | 'foe_raise' | 'foe_shed' | 'foe_steal'
   | 'cast_time' | 'cast_devour' | 'cast_hole' | 'cast_flash'
   | `combo_${ComboId}` | 'hit_pop' | 'hit_mine' | 'hit_net' | 'hit_lava'
   | 'hit_shell' | 'hit_acid' | 'hit_ice' | 'hit_eclipse' | 'foe_death' | 'split' | 'shield_up' | 'star';
@@ -188,6 +189,13 @@ export const CUES: Record<Cue, CueDef> = {
   atk_beacon: { bus: 'combat', gap: 0.5, gain: 0.26, play: (s, o, t) => { s.note(o, 'bell', 83, t, 0.4, 0.14); s.osc(s.env(o, t, 0.1, 0.06, 0.1, 0.3), 'sine', 494, 494, t, 0.46); } },
   atk_leviathan: { bus: 'combat', gap: 0.3, gain: 0.62, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.5, 0.25, 0.25, 0.7), 'lowpass', 500 * p, 1500, 0.9, t, 1.2); s.osc(s.env(o, t, 0.5, 0.05, 0.15, 0.5), 'sine', 82 * p, 48, t, 0.7); } },
   atk_abyss: { bus: 'combat', gap: 0.08, gain: 0.5, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.46, 0.03, 0.02, 0.2), 'sine', 70 * p, 150, t, 0.24); s.osc(s.low(s.env(o, t, 0.16, 0.02, 0, 0.16), 900, 300, t, 0.2), 'sawtooth', 98 * p, 74, t, 0.2); } },
+  foe_ink: { bus: 'combat', gap: 0.12, gain: 0.46, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.5, 0.004, 0.01, 0.14), 'lowpass', 1500 * p, 300, 1.2, t, 0.18); s.osc(s.env(o, t, 0.34, 0.004, 0, 0.12), 'sine', 300 * p, 90, t, 0.14); } },
+  foe_cling: { bus: 'combat', gap: 0.12, gain: 0.42, play: (s, o, t, p) => { for (const [d, f] of [[0, 520], [0.05, 390], [0.1, 300]] as const) s.osc(s.env(o, t + d, 0.24, 0.003, 0, 0.05), 'square', f * p, f * 0.8, t + d, 0.05); s.hiss(s.env(o, t + 0.12, 0.3, 0.002, 0, 0.08), 'bandpass', 1800 * p, 700, 2, t + 0.12, 0.1); } },
+  foe_ember: { bus: 'combat', gap: 0.12, gain: 0.5, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.5, 0.003, 0.01, 0.2), 'sine', 130 * p, 48, t, 0.24); s.hiss(s.env(o, t, 0.36, 0.004, 0.02, 0.24), 'lowpass', 1100 * p, 260, 0.9, t, 0.3); } },
+  foe_leap: { bus: 'combat', gap: 0.1, gain: 0.3, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.26, 0.004, 0, 0.13), 'sine', 240 * p, 620, t, 0.14); } },
+  foe_raise: { bus: 'combat', gap: 0.2, gain: 0.44, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.26, 0.08, 0.06, 0.24), 'triangle', 130 * p, 262, t, 0.4); s.osc(s.env(o, t + 0.05, 0.14, 0.08, 0.05, 0.24), 'triangle', 154 * p, 311, t + 0.05, 0.4); } },
+  foe_shed: { bus: 'combat', gap: 0.2, gain: 0.6, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.5, 0.001, 0.01, 0.16), 'bandpass', 900 * p, 260, 0.8, t, 0.2); s.osc(s.env(o, t, 0.5, 0.002, 0.01, 0.2), 'sine', 96 * p, 44, t, 0.24); s.hiss(s.env(o, t + 0.13, 0.26, 0.001, 0, 0.08), 'bandpass', 1500 * p, 600, 1.2, t + 0.13, 0.1); } },
+  foe_steal: { bus: 'ui', gap: 0.2, gain: 0.5, play: (s, o, t) => { for (const [d, n] of [[0, 88], [0.07, 83], [0.14, 76]] as const) s.note(o, 'bell', n, t + d, 0.32, 0.12); s.hiss(s.env(o, t + 0.05, 0.2, 0.02, 0, 0.14), 'bandpass', 2600, 900, 1.4, t + 0.05, 0.18); } },
   cast_time: { bus: 'combat', gap: 0.3, gain: 0.44, play: (s, o, t) => { for (let i = 0; i < 6; i++) s.osc(s.env(o, t + i * 0.055, 0.2, 0.001, 0, 0.04), 'square', 1500 - (i % 2) * 340, 1400 - (i % 2) * 340, t + i * 0.055, 0.03); s.note(o, 'bell', 76, t + 0.3, 0.5, 0.18); } },
   cast_devour: { bus: 'combat', gap: 0.2, gain: 0.62, play: (s, o, t) => { s.osc(s.env(o, t, 0.5, 0.12, 0.02, 0.1), 'sine', 220, 52, t, 0.24); s.hiss(s.env(o, t + 0.2, 0.4, 0.002, 0, 0.1), 'lowpass', 1400, 300, 1.2, t + 0.2, 0.12); } },
   cast_hole: { bus: 'combat', gap: 0.4, gain: 0.6, play: (s, o, t) => { s.osc(s.env(o, t, 0.5, 0.3, 0.3, 0.9), 'sine', 46, 72, t, 1.5); s.hiss(s.env(o, t, 0.24, 0.4, 0.2, 0.7), 'bandpass', 240, 900, 2, t, 1.3); } },

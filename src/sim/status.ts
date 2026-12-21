@@ -1,19 +1,25 @@
-import { COMBAT, CONTROL, TICK } from '../data/rules';
+import { COMBAT, CONTROL, LEAP, RUSH, TICK } from '../data/rules';
 import type { Battle } from './battle';
 import { DOT_KINDS, type DotKind, type Foe } from './foe';
+import type { Immunity } from '../data/types';
 
 const EPS = 1e-9;
 
+/** Whether an effect simply slides off. An anchor keeps itself and everyone near it on their feet. */
+export const spares = (f: Foe, what: Immunity): boolean => f.immune.includes(what) || (f.anchored && (what === 'root' || what === 'push'));
+
 /** The strongest slow wins; a weaker one never shortens or replaces it. */
 export function slow(f: Foe, pct: number, dur: number): void {
+  if (spares(f, 'slow')) return;
   dur *= f.grip;
   if (f.slowLeft > 0 && pct < f.slowPct) return;
   f.slowPct = pct; f.slowLeft = dur;
 }
 
 /** Holds a foe in place. Bosses never stop: they walk slower for the same time instead. */
-export function root(f: Foe, dur: number): number {
+export function root(f: Foe, dur: number, how: 'root' | 'freeze' = 'root'): number {
   if (f.boss) { slow(f, CONTROL.bossSlow, dur); return 0; }
+  if (spares(f, how)) return 0;
   const held = dur * f.grip * (f.rootEcho > 0 ? CONTROL.again : 1);
   f.rootLeft = Math.max(f.rootLeft, held);
   f.rootEcho = CONTROL.echo;
@@ -22,7 +28,7 @@ export function root(f: Foe, dur: number): number {
 
 /** A root that also counts as frozen, for the skills and combos that look for it. */
 export function freeze(b: Battle, f: Foe, dur: number, towerId: number): void {
-  const held = root(f, dur);
+  const held = root(f, dur, 'freeze');
   if (!held) return;
   f.freezeLeft = Math.max(f.freezeLeft, held);
   f.frozenBy = towerId;
@@ -31,11 +37,12 @@ export function freeze(b: Battle, f: Foe, dur: number, towerId: number): void {
 
 /** Moves a foe back along its road, never past the entry. Returns how far it went. */
 export function push(b: Battle, f: Foe, dist: number): number {
-  if (f.boss || f.pushFree > 0 || !f.alive) return 0;
+  if (f.boss || f.pushFree > 0 || !f.alive || spares(f, 'push')) return 0;
   const back = Math.min(f.dist, dist * f.grip);
   if (back <= 0) return 0;
   f.dist -= back;
   f.pushFree = CONTROL.pushFree;
+  f.roll = 1;
   b.settle(f);
   b.emit({ type: 'push', foeId: f.id, x: f.x, y: f.y });
   return back;
@@ -43,6 +50,7 @@ export function push(b: Battle, f: Foe, dist: number): number {
 
 /** Each tower keeps one burning or corroding effect per foe, refreshed by every hit and stacked only where a skill allows it. */
 export function addDot(f: Foe, kind: DotKind, source: { towerId: number; key: string }, unit: string, dps: number, dur: number, maxStacks = 1): void {
+  if ((kind === 'acid' || kind === 'fire') && spares(f, kind)) return;
   const mine = f.dots.find((d) => d.towerId === source.towerId && d.kind === kind);
   if (mine) { mine.dps = dps; mine.left = dur; mine.key = source.key; mine.stacks = Math.min(maxStacks, mine.stacks + 1); return; }
   f.dots.push({ towerId: source.towerId, unit: unit as never, kind, dps, left: dur, key: source.key, stacks: 1 });
@@ -76,8 +84,9 @@ export function fade(f: Foe): void {
 
 export function speedOf(f: Foe): number {
   if (f.rootLeft > 0 || f.held > 0) return 0;
+  if (f.leap > 0) return LEAP.dist / LEAP.time;
   const floor = f.boss ? COMBAT.bossSlowFloor : COMBAT.creepSlowFloor;
-  return f.speed * Math.max(floor, 1 - f.slowPct) * (f.rage && f.hp < f.maxHp * 0.5 ? 1 + f.rage : 1);
+  return f.speed * Math.max(floor, 1 - f.slowPct) * (f.rage && f.hp < f.maxHp * 0.5 ? 1 + f.rage : 1) * (f.type === 'foe_rusher' && f.hp < f.maxHp * RUSH.below ? 1 + RUSH.speed : 1) * (1 + f.urge) * f.roll;
 }
 
 /** Damage over time: of each kind only the strongest effect on a foe counts, whoever put it there. */
