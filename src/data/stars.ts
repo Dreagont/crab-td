@@ -20,6 +20,14 @@ export const SKILL = {
   coralRange: 15, coralWhole: 0.08,
   bubbleWet: 45, bubbleEcho: 90,
   urchinRage: { per: 3, haste: 0.1, max: 0.5 }, urchinSpikes: { share: 0.3, radius: 40, dur: 4 },
+  broodBoom: { radius: 40, seconds: 3, max: 8 },
+  whirlMark: { pct: 0.12, dur: 3 }, whirlWide: { every: 3, size: 1.5 },
+  prismKeep: 0.5,
+  hourglassHorn: 0.15, hourglassBack: 0.5,
+  roninLone: { bonus: 0.35, radius: 60 }, roninAgain: 3,
+  beaconMark: { pct: 0.08, dur: 3 }, beaconFlash: { every: 30, freeze: 0.8 },
+  leviathanHush: 4, leviathanBoss: 2,
+  abyssCoins: 5, abyssSplash: { radius: 40, max: 6 },
   eclipseRefund: 0.3, eclipseSky: { every: 40, damage: 150 },
 } as const;
 
@@ -101,6 +109,42 @@ export const SKILLS: Record<UnitId, { three: StarSkill; five: StarSkill }> = {
   crab_storm: {
     three: { text: 'Nhảy thêm 1 con', stats: (s) => ({ maxTargets: s.maxTargets + 1, bounce: s.bounce ?? 70, secondary: Math.min(s.secondary, 0.65) }) },
     five: { text: 'Sét đã nhảy thì con cuối dây ăn 150%' },
+  },
+  crab_mirror: {
+    three: { text: 'Bạn chọn được con nào để chép' },
+    five: { text: 'Chép luôn kỹ năng 3★ của con đó' },
+  },
+  crab_brood: {
+    three: { text: 'Cua con gục thì nổ, trúng mọi con quanh đó' },
+    five: { text: 'Mỗi cua con chặn thêm 1 địch', stats: (s) => (s.minion ? { minion: { ...s.minion, block: s.minion.block + 1 } } : {}) },
+  },
+  crab_whirl: {
+    three: { text: 'Địch bị kéo chịu thêm 12% sát thương trong 3 giây', stats: () => ({ mark: { ...SKILL.whirlMark } }) },
+    five: { text: 'Lượt xoáy thứ 3 rộng gấp rưỡi' },
+  },
+  crab_prism: {
+    three: { text: 'Đổi mục tiêu vẫn giữ nửa độ mạnh' },
+    five: { text: 'Tia đạt tối đa thì xuyên hết giáp' },
+  },
+  crab_hourglass: {
+    three: { text: 'Còi Sóng hồi nhanh hơn 15%' },
+    five: { text: 'Mỗi trận 1 lần: con sắp vào tổ bị đưa về giữa đường' },
+  },
+  crab_ronin: {
+    three: { text: 'Chém địch đi lẻ mạnh thêm 35%' },
+    five: { text: 'Hạ được địch thì chém tiếp ngay, tối đa 3 lần' },
+  },
+  crab_beacon: {
+    three: { text: 'Địch bị chiếu chịu thêm 8% sát thương trong 3 giây', stats: () => ({ mark: { ...SKILL.beaconMark } }) },
+    five: { text: 'Cứ 30 giây chớp sáng, đóng băng mọi địch thường 0,8 giây' },
+  },
+  crab_leviathan: {
+    three: { text: 'Sóng dập tắt chiêu gây nhiễu cua', stats: () => ({ quell: true }) },
+    five: { text: 'Có trùm trên sân thì hồi chiêu nhanh gấp đôi' },
+  },
+  crab_abyss: {
+    three: { text: 'Nuốt được một con thì +5 xu' },
+    five: { text: 'Đủ 45% thì đòn đánh nổ lan quanh mục tiêu' },
   },
   crab_eclipse: {
     three: { text: 'Hạ địch thì hồi 30% chiêu' },

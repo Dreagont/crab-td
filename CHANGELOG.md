@@ -23,6 +23,14 @@ Bản mở rộng "Biển Sâu", làm theo `05-PROMPT-CLAUDE-TD-EXPANSION.md`, t
 - Tặng Cua Phun Nước sau màn 2, Cua Đặt Mìn sau màn 6, Cua Trống sau màn 12. Ai đã qua các màn này được nhận bù khi mở game.
 - `npm run assets:merge` gộp hình mới vào manifest, chỉ nhận mục có ảnh thật đúng cỡ.
 
+### Mốc 3: 6 cua Sử thi, 3 cua Thần thoại
+
+- Sử thi mới: Gương chép đòn cua kế bên, Chúa Đàn thả cua con chặn đường, Xoáy Nước kéo địch lùi, Lăng Kính chiếu tia càng lâu càng mạnh, Đồng Hồ Cát tua nhanh cả nhóm, Lãng Khách lướt chém cả hàng.
+- Thần thoại mới: Hải Đăng quét sáng cả bản đồ, Long Vương gọi sóng từ tổ ngược ra cửa, Vực Thẳm nuốt địch để mạnh lên. Mỗi loại tối đa 1 con trên sân.
+- Đặt Gương thì thấy ngay nó sẽ chép con nào. Không có ai để chép thì hiện dấu cảnh báo. Gương 3★ cho chọn con để chép.
+- Lính đang đứng trên đường, số lần nuốt và con được Gương chép đều được lưu khi rời trận.
+- Đủ 28 cua, 84 dạng.
+
 ## 1.0.0
 
 Game mới, thay game công thành Crab Siege. Bản cũ nằm nguyên trong `archive/crab-siege-v1/`.

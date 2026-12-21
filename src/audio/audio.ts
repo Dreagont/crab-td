@@ -113,6 +113,8 @@ export type Cue =
   | 'leak' | 'horn' | 'boss_warning' | 'boss_phase' | 'boss_death' | 'victory' | 'defeat' | 'summon_charge' | 'summon_reveal_common' | 'summon_reveal_rare' | 'summon_reveal_mythic'
   | 'atk_brawler' | 'atk_guard' | 'atk_artillery' | 'atk_hexer' | 'atk_frost' | 'atk_sand' | 'atk_storm' | 'atk_eclipse'
   | 'atk_spitter' | 'atk_miner' | 'atk_drummer' | 'atk_netter' | 'atk_jeweler' | 'atk_boomer' | 'atk_lava' | 'atk_hunter' | 'atk_coral' | 'atk_bubble' | 'atk_urchin'
+  | 'atk_mirror' | 'atk_brood' | 'atk_whirl' | 'atk_prism' | 'atk_hourglass' | 'atk_ronin' | 'atk_beacon' | 'atk_leviathan' | 'atk_abyss'
+  | 'cast_time' | 'cast_devour' | 'cast_hole' | 'cast_flash'
   | `combo_${ComboId}` | 'hit_pop' | 'hit_mine' | 'hit_net' | 'hit_lava'
   | 'hit_shell' | 'hit_acid' | 'hit_ice' | 'hit_eclipse' | 'foe_death' | 'split' | 'shield_up' | 'star';
 
@@ -177,6 +179,19 @@ export const CUES: Record<Cue, CueDef> = {
   atk_coral: { bus: 'combat', gap: 0.06, gain: 0.36, play: (s, o, t, p) => { s.note(o, 'marimba', 76 + Math.round((p - 1) * 40), t, 0.2, 0.26); s.hiss(s.env(o, t, 0.1, 0.002, 0, 0.05), 'highpass', 3400, 3000, 0.7, t, 0.06); } },
   atk_bubble: { bus: 'combat', gap: 0.08, gain: 0.44, play: (s, o, t, p) => { for (const [d, f] of [[0, 260], [0.08, 340], [0.15, 450]] as const) s.osc(s.env(o, t + d, 0.28, 0.01, 0, 0.07), 'sine', f * p, f * 1.7 * p, t + d, 0.08); } },
   atk_urchin: { bus: 'combat', gap: 0.05, gain: 0.42, play: (s, o, t, p) => { for (const d of [0, 0.02, 0.045]) s.hiss(s.env(o, t + d, 0.3, 0.001, 0, 0.04), 'bandpass', 3400 * p, 1500, 3, t + d, 0.05); } },
+  atk_mirror: { bus: 'combat', gap: 0.06, gain: 0.36, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.22, 0.001, 0, 0.12), 'sine', 1180 * p, 1180 * p, t, 0.13); s.hiss(s.env(o, t, 0.2, 0.001, 0, 0.04), 'bandpass', 2600, 1600, 2, t, 0.05); } },
+  atk_brood: { bus: 'combat', gap: 0.15, gain: 0.42, play: (s, o, t, p) => { for (const [d, f] of [[0, 380], [0.07, 470], [0.14, 570]] as const) s.osc(s.env(o, t + d, 0.24, 0.004, 0, 0.05), 'triangle', f * p, f * 0.8 * p, t + d, 0.06); } },
+  atk_whirl: { bus: 'combat', gap: 0.1, gain: 0.5, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.42, 0.12, 0.1, 0.4), 'bandpass', 420 * p, 1500, 1.6, t, 0.62); s.osc(s.env(o, t, 0.3, 0.06, 0.1, 0.35), 'sine', 130 * p, 70, t, 0.5); } },
+  atk_prism: { bus: 'combat', gap: 0.35, gain: 0.2, play: (s, o, t, p) => { s.osc(s.low(s.env(o, t, 0.26, 0.05, 0.12, 0.22), 2600, 1500, t, 0.3), 'sawtooth', 440 * p, 452 * p, t, 0.4); s.osc(s.env(o, t, 0.12, 0.05, 0.12, 0.2), 'sine', 1320 * p, 1330 * p, t, 0.38); } },
+  atk_hourglass: { bus: 'combat', gap: 0.08, gain: 0.34, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.34, 0.003, 0.01, 0.09), 'highpass', 4200 * p, 2600, 0.8, t, 0.11); s.osc(s.env(o, t, 0.16, 0.001, 0, 0.05), 'triangle', 900 * p, 700, t, 0.05); } },
+  atk_ronin: { bus: 'combat', gap: 0.05, gain: 0.5, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.5, 0.008, 0.01, 0.12), 'bandpass', 1400 * p, 5200, 1.8, t, 0.15); s.osc(s.env(o, t + 0.03, 0.14, 0.001, 0, 0.2), 'sine', 2100 * p, 2060 * p, t + 0.03, 0.2); } },
+  atk_beacon: { bus: 'combat', gap: 0.5, gain: 0.26, play: (s, o, t) => { s.note(o, 'bell', 83, t, 0.4, 0.14); s.osc(s.env(o, t, 0.1, 0.06, 0.1, 0.3), 'sine', 494, 494, t, 0.46); } },
+  atk_leviathan: { bus: 'combat', gap: 0.3, gain: 0.62, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.5, 0.25, 0.25, 0.7), 'lowpass', 500 * p, 1500, 0.9, t, 1.2); s.osc(s.env(o, t, 0.5, 0.05, 0.15, 0.5), 'sine', 82 * p, 48, t, 0.7); } },
+  atk_abyss: { bus: 'combat', gap: 0.08, gain: 0.5, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.46, 0.03, 0.02, 0.2), 'sine', 70 * p, 150, t, 0.24); s.osc(s.low(s.env(o, t, 0.16, 0.02, 0, 0.16), 900, 300, t, 0.2), 'sawtooth', 98 * p, 74, t, 0.2); } },
+  cast_time: { bus: 'combat', gap: 0.3, gain: 0.44, play: (s, o, t) => { for (let i = 0; i < 6; i++) s.osc(s.env(o, t + i * 0.055, 0.2, 0.001, 0, 0.04), 'square', 1500 - (i % 2) * 340, 1400 - (i % 2) * 340, t + i * 0.055, 0.03); s.note(o, 'bell', 76, t + 0.3, 0.5, 0.18); } },
+  cast_devour: { bus: 'combat', gap: 0.2, gain: 0.62, play: (s, o, t) => { s.osc(s.env(o, t, 0.5, 0.12, 0.02, 0.1), 'sine', 220, 52, t, 0.24); s.hiss(s.env(o, t + 0.2, 0.4, 0.002, 0, 0.1), 'lowpass', 1400, 300, 1.2, t + 0.2, 0.12); } },
+  cast_hole: { bus: 'combat', gap: 0.4, gain: 0.6, play: (s, o, t) => { s.osc(s.env(o, t, 0.5, 0.3, 0.3, 0.9), 'sine', 46, 72, t, 1.5); s.hiss(s.env(o, t, 0.24, 0.4, 0.2, 0.7), 'bandpass', 240, 900, 2, t, 1.3); } },
+  cast_flash: { bus: 'combat', gap: 0.4, gain: 0.5, play: (s, o, t) => { s.note(o, 'bell', 84, t, 0.6, 0.24); s.note(o, 'bell', 91, t + 0.03, 0.6, 0.18); s.hiss(s.env(o, t, 0.16, 0.002, 0.02, 0.3), 'highpass', 5200, 3000, 0.7, t, 0.34); } },
   hit_pop: { bus: 'combat', gap: 0.05, gain: 0.5, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.5, 0.001, 0, 0.06), 'sine', 420 * p, 1250, t, 0.06); s.hiss(s.env(o, t + 0.03, 0.2, 0.001, 0, 0.05), 'highpass', 3000, 2500, 0.8, t + 0.03, 0.06); } },
   hit_mine: { bus: 'combat', gap: 0.05, gain: 0.62, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.6, 0.001, 0.01, 0.26), 'sine', 145 * p, 34, t, 0.28); s.hiss(s.env(o, t, 0.44, 0.001, 0.01, 0.2), 'lowpass', 2100, 220, 0.8, t, 0.24); s.hiss(s.env(o, t + 0.1, 0.12, 0.004, 0, 0.16), 'bandpass', 2600, 900, 1.5, t + 0.1, 0.18); } },
   hit_net: { bus: 'combat', gap: 0.08, gain: 0.4, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.34, 0.004, 0, 0.1), 'bandpass', 700 * p, 380, 1.2, t, 0.12); s.osc(s.env(o, t, 0.2, 0.002, 0, 0.08), 'triangle', 210, 120, t, 0.08); } },

@@ -18,6 +18,18 @@ export const COMBAT = {
 /** Roots repeated within `echo` seconds last `again` as long; a pushed foe is safe for `pushFree` seconds; bosses only slow down. */
 export const CONTROL = { echo: 6, again: 0.5, pushFree: 3, bossSlow: 0.25 } as const;
 
+/**
+ * Crabs sent out by the Chúa Đàn. A foe held by one bites back harder the tougher it is, up to `cap` a second;
+ * `reach` is how near a foe has to come, `gap` the room between two of them, `walk` their speed on the way to their post.
+ */
+export const MINION = { reach: 20, gap: 30, walk: 150, hit: 0.5, bite: 10, biteShare: 0.06, biteCap: 120 } as const;
+/** Everything that works steadily hits this many times a second. */
+export const BEAM_HZ = 6;
+export const TIDE = { speed: 340 } as const;
+export const DASH_WIDTH = 20;
+/** Damage per foe swallowed, and the limit. */
+export const DEVOUR = { bonus: 0.03, max: 15 } as const;
+
 export const ECONOMY = {
   perWave: 12, perTier: 8, refund: 0.7, waveDelay: 8, earlyCap: 20, earlyRate: 2, maxActiveWaves: 2,
   groupPause: 1.5, tierHp: 0.12,

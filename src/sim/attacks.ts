@@ -1,12 +1,15 @@
-import { COMBAT, TICK } from '../data/rules';
+import { COMBAT, DASH_WIDTH, DEVOUR, TICK } from '../data/rules';
 import { SKILL } from '../data/stars';
 import { GROUND_KINDS, type AttackKind, type LevelStats, type UnitId } from '../data/types';
 import { formOf } from '../data/units';
 import type { Battle, Tower } from './battle';
 import { onBlow, conducts, react } from './combo';
 import type { Foe } from './foe';
-import { afterHit, beforeFire, enclose, unitOf } from './skills';
+import { broodStep } from './minions';
+import { riteStep } from './rites';
+import { afterHit, beforeFire, enclose, quell, unitOf } from './skills';
 import { addDot, mark, push, root, slow, speedOf, wet } from './status';
+import { beamStep, breathStep, callTide } from './steady';
 import { layTraps } from './traps';
 import { COMBO } from '../data/combos';
 
@@ -29,7 +32,7 @@ export interface Projectile extends Payload {
 
 export const payload = (b: Battle, t: Tower, s: LevelStats, damage = s.damage): Payload => {
   const form = formOf(t.unit, t.branch);
-  return { damage: damage * b.powerOf(t), stats: s, towerId: t.id, star: t.star, key: form, form };
+  return { damage: damage * b.powerOf(t), stats: s, towerId: t.id, star: t.star, key: t.host ? b.keyOf(t) : form, form };
 };
 
 /** Whether this kind of attack can touch this foe at all. */
@@ -52,15 +55,42 @@ export function acquire(b: Battle, t: Tower, range: number, skip: readonly Foe[]
 }
 
 export function towerStep(b: Battle, t: Tower): void {
-  if (t.hasteLeft > 0 && (t.hasteLeft -= TICK) <= EPS) { t.hasteLeft = 0; t.haste = 0; }
-  let rate = b.rateOf(t);
-  if (t.jamLeft > 0) { rate *= 1 - t.jamPct; if ((t.jamLeft -= TICK) <= EPS) { t.jamLeft = 0; t.jamPct = 0; } }
+  const rate = b.rateOf(t);
+  let jam = 1;
+  tire(t);
+  if (t.surgeLeft > 0 && (t.surgeLeft -= TICK) <= EPS) { t.surgeLeft = 0; t.surge = 0; }
+  if (t.jamLeft > 0) { jam = 1 - t.jamPct; if ((t.jamLeft -= TICK) <= EPS) { t.jamLeft = 0; t.jamPct = 0; } }
   if (t.pause > 0) { t.pause = Math.max(0, t.pause - TICK); return; }
-  t.cooldown -= TICK * rate;
-  const s = b.statsOf(t), range = b.reach(t, s);
-  if (s.kind === 'none') return;
-  if (s.kind === 'sweep') { sweepStep(b, t, s, range, rate); return; }
-  if (s.kind === 'trap') { trapperStep(b, t, s); return; }
+  const s = b.statsOf(t);
+  riteStep(b, t, s);
+  if (!t.echoes.length) { act(b, t, s, rate * jam); return; }
+  // A mirror with somebody to copy leaves the fighting to its copies, and only strikes the poses.
+  for (const e of t.echoes) {
+    e.target = t.target; e.surge = t.surge; e.surgeLeft = t.surgeLeft;
+    const fast = b.rateOf(e);
+    tire(e);
+    act(b, e, b.statsOf(e), fast * jam);
+    if (e.firedAt > t.firedAt) { t.firedAt = e.firedAt; t.aimX = e.aimX; t.aimY = e.aimY; }
+  }
+}
+function tire(t: Tower): void { if (t.hasteLeft > 0 && (t.hasteLeft -= TICK) <= EPS) { t.hasteLeft = 0; t.haste = 0; } }
+
+/** One tick of a crab's own attack. */
+function act(b: Battle, t: Tower, s: LevelStats, rate: number): void {
+  // A boss on the field makes the sea answer sooner.
+  t.cooldown -= TICK * rate * (t.unit === 'crab_leviathan' && t.star >= 5 && b.boss ? SKILL.leviathanBoss : 1);
+  const range = b.reach(t, s);
+  switch (s.kind) {
+    case 'none': return;
+    case 'sweep': sweepStep(b, t, s, range, rate); return;
+    case 'trap': trapperStep(b, t, s); return;
+    case 'brood': broodStep(b, t, s); return;
+    case 'beam': beamStep(b, t, s, range); return;
+    case 'tide': callTide(b, t, s); return;
+    case 'breath': if (t.breathLeft > EPS) { breathStep(b, t, s, range); return; } break;
+    case 'charge': if (t.windup <= 0) { gather(b, t, s, range, rate); return; } break;
+    default:
+  }
   if (t.windup > 0) {
     t.windup -= TICK * rate;
     if (t.windup <= EPS) { t.windup = 0; fire(b, t, s, range); }
@@ -99,7 +129,7 @@ function trapperStep(b: Battle, t: Tower, s: LevelStats): void {
   t.shots++;
 }
 
-function aim(t: Tower, x: number, y: number): void {
+export function aim(t: Tower, x: number, y: number): void {
   const d = Math.hypot(x - t.x, y - t.y) || 1;
   t.aimX = (x - t.x) / d; t.aimY = (y - t.y) / d;
 }
@@ -113,18 +143,22 @@ function fire(b: Battle, t: Tower, s: LevelStats, range: number): void {
   aim(t, target.x, target.y);
   t.firedAt = b.time;
   t.shots++;
-  let damage = s.damage, big = false;
+  let damage = s.kind === 'charge' ? s.damage * t.charge : s.damage, big = false;
   if (s.nth && t.shots % s.nth.every === 0) { damage *= 1 + s.nth.bonus; big = true; }
   if (s.ramp) {
     t.rampHits = t.rampId === target.id ? t.rampHits + 1 : 0;
     t.rampId = target.id;
     damage *= 1 + Math.min(s.ramp.cap, s.ramp.step * t.rampHits);
   }
-  const p = payload(b, t, s, damage), spin = beforeFire(b, t, range);
+  // A fed Vực Thẳm hits everyone around its target.
+  const p = payload(b, t, t.unit === 'crab_abyss' && t.star >= 5 && t.fed >= DEVOUR.max ? wide(s) : s, damage), spin = beforeFire(b, t, range);
   b.emit({ type: 'fire', towerId: t.id, form: p.form, kind: s.kind, x: t.x, y: t.y, tx: target.x, ty: target.y, range, cone: spin ? 360 : s.cone ?? 0, big: big || spin });
   if (spin) { swing(b, t, target, p, range, 360, Math.max(s.maxTargets, SKILL.brawlerSpin.max)); return; }
   switch (s.kind) {
-    case 'claw': strike(b, target, p, 1, true); return;
+    case 'claw': case 'echo': strike(b, target, p, 1, true); return;
+    case 'whirl': whirl(b, t, target, p); return;
+    case 'dash': case 'charge': cut(b, t, target, p, range); return;
+    case 'breath': t.breathLeft = s.breath!; t.tickT = TICK; return;
     case 'cone': swing(b, t, target, p, range, s.cone ?? 60, s.maxTargets); return;
     case 'nova': swing(b, t, target, p, range, 360, s.maxTargets); return;
     case 'chain': zap(b, t, target, p); return;
@@ -141,6 +175,57 @@ function fire(b: Battle, t: Tower, s: LevelStats, range: number): void {
       }
     }
   }
+}
+
+const WIDE = new WeakMap<LevelStats, LevelStats>();
+function wide(s: LevelStats): LevelStats {
+  let x = WIDE.get(s);
+  if (!x) { x = { ...s, radius: SKILL.abyssSplash.radius, maxTargets: SKILL.abyssSplash.max }; WIDE.set(s, x); }
+  return x;
+}
+
+/** The pool opens where the target stands. Everyone caught is hit first and then dragged. */
+function whirl(b: Battle, t: Tower, target: Foe, p: Payload): void {
+  const s = p.stats, r = s.radius! * (t.star >= 5 && t.shots % SKILL.whirlWide.every === 0 ? SKILL.whirlWide.size : 1);
+  const { x, y } = target;
+  b.emit({ type: 'splash', x, y, r, form: p.form });
+  b.near4(x, y, r, s.maxTargets).forEach((f, i) => strike(b, f, p, i ? s.secondary : 1, i === 0));
+}
+
+const alone = (b: Battle, f: Foe): boolean => !b.within(f.x, f.y, SKILL.roninLone.radius).some((o) => o !== f);
+
+/** Through everyone in a line, or one foe with everything that was gathered. The crab itself never leaves its spot. */
+function cut(b: Battle, t: Tower, target: Foe, p: Payload, range: number): void {
+  const s = p.stats, line = s.kind === 'dash';
+  const list = !line ? [target] : b.near4(t.x, t.y, range, 999).map((f) => ({ f, along: (f.x - t.x) * t.aimX + (f.y - t.y) * t.aimY, off: Math.abs((f.x - t.x) * -t.aimY + (f.y - t.y) * t.aimX) }))
+    .filter((o) => o.along > 0 && o.off <= DASH_WIDTH).sort((x, y) => x.along - y.along || x.f.id - y.f.id).slice(0, s.maxTargets).map((o) => o.f);
+  const far = line ? range : Math.hypot(target.x - t.x, target.y - t.y);
+  b.emit({ type: 'dash', x: t.x, y: t.y, tx: t.x + t.aimX * far, ty: t.y + t.aimY * far, form: p.form });
+  // Judged before the first blow, so a foe does not become a lone one because its neighbour just fell.
+  const lone = t.star >= 3 && unitOf(p.form) === 'crab_ronin' ? list.map((f) => alone(b, f)) : [];
+  let kills = 0;
+  list.forEach((f, i) => { strike(b, f, p, (i ? s.secondary : 1) * (lone[i] ? 1 + SKILL.roninLone.bonus : 1), i === 0); if (!f.alive) kills++; });
+  if (s.refund && kills >= s.refund.kills) t.cooldown -= s.period * s.refund.share;
+  if (t.star >= 5 && kills && t.again < SKILL.roninAgain) {
+    const next = acquire(b, t, range);
+    if (next) { t.again++; t.windup = 0.12; t.targetId = next.id; aim(t, next.x, next.y); return; }
+  }
+  t.again = 0; t.charge = 0;
+}
+
+/** Gathers until the blow would finish its target, or until it can hold no more, or the target is about to walk out of reach. */
+function gather(b: Battle, t: Tower, s: LevelStats, range: number, rate: number): void {
+  t.cooldown = 0;
+  t.charge = Math.min(s.charge!, t.charge + (TICK * rate) / s.period);
+  if (t.charge < 0.5) return;
+  const f = b.foes.length ? acquire(b, t, range) : null;
+  if (!f) return;
+  const blow = s.damage * t.charge * b.powerOf(t) * (1 - b.armorOf(f, s.pen)) * (t.star >= 3 && alone(b, f) ? 1 + SKILL.roninLone.bonus : 1);
+  const ahead = b.track(f).at(f.dist + speedOf(f) * (s.windup + 0.3), b.pos), leaving = t.charge >= 2 && Math.hypot(ahead.x - t.x, ahead.y - t.y) > range;
+  if (blow < f.hp && t.charge < s.charge! - EPS && !leaving) return;
+  t.windup = s.windup; t.targetId = f.id;
+  aim(t, f.x, f.y);
+  b.emit({ type: 'windup', towerId: t.id });
 }
 
 /** Everything in an arc toward the target, closest to the nest first. */
@@ -381,6 +466,8 @@ export function strike(b: Battle, f: Foe, p: Payload, share: number, primary: bo
   if (s.dot) addDot(f, 'acid', p, unit, s.dot.dps * scale, s.dot.dur, unit === 'crab_hexer' && p.star >= 5 ? SKILL.hexerStacks : 1);
   if (s.burn) addDot(f, 'fire', p, unit, s.burn.dps * scale, s.burn.dur);
   if (s.thorn) addDot(f, 'thorn', p, unit, s.thorn.dps * scale, s.thorn.dur);
+  if (s.crush) addDot(f, 'crush', p, unit, s.crush.dps * scale, s.crush.dur);
+  if (s.quell) quell(b, f);
   if (s.wet) wet(f, s.wet, unit === 'crab_spitter' && p.star >= 5 ? SKILL.spitterSoak : 0);
   if (s.mark) mark(f, s.mark.pct, s.mark.dur, p.towerId);
   if (s.push) push(b, f, s.push);

@@ -157,12 +157,75 @@ const SEEDS: Record<UnitId, Row> = {
     a: { name: 'Giông Tố', role: 'Sét lan cả đàn', blurb: 'Nhảy 6 con, mỗi bước xa hơn.', kind: 'chain', damage: 50, period: 1.35, range: 155, windup: 0.22, maxTargets: 6, secondary: 0.65, bounce: 85 },
     b: { name: 'Lôi Kích', role: 'Sét đơn cực mạnh', blurb: 'Cứ phát thứ 3 mạnh thêm 50%.', kind: 'chain', damage: 125, period: 1.6, range: 180, windup: 0.24, maxTargets: 1, nth: { every: 3, bonus: 0.5 }, heavy: true },
   },
+  crab_mirror: {
+    name: 'Cua Gương', rarity: 'epic', roles: ['single', 'area'], role: 'Chép đòn cua mạnh kế bên', blurb: 'Chép đòn của cua đắt nhất đứng gần, mạnh từ 40%.', maxCopies: 2,
+    costs: [220, 150, 250, 420, 680, 1080],
+    base: { kind: 'echo', damage: 12, period: 1, range: 100, windup: 0.14, echo: { share: 0.4, count: 1, effects: false }, by: [{}, { echo: { share: 0.44, count: 1, effects: false } }, { echo: { share: 0.48, count: 1, effects: false } }] },
+    a: { name: 'Gương Đôi', role: 'Chép 2 loại cua', blurb: 'Chép 2 con khác loại cùng lúc. Chỉ chép sát thương.', kind: 'echo', damage: 12, period: 1, range: 100, windup: 0.14, echo: { share: 0.38, count: 2, effects: false }, by: [{}, { echo: { share: 0.44, count: 2, effects: false } }, { echo: { share: 0.5, count: 2, effects: false } }] },
+    b: { name: 'Gương Thật', role: 'Chép gần như y hệt', blurb: 'Chép 1 con, cả hiệu ứng kèm theo đòn đánh.', kind: 'echo', damage: 12, period: 1, range: 100, windup: 0.14, echo: { share: 0.75, count: 1, effects: true }, by: [{}, { echo: { share: 0.85, count: 1, effects: true } }, { echo: { share: 0.95, count: 1, effects: true } }] },
+  },
+  crab_brood: {
+    name: 'Cua Chúa Đàn', rarity: 'epic', roles: ['control', 'single'], role: 'Thả cua con chặn đường', blurb: 'Thả cua con ra đường. Mỗi con chặn 1 địch và đánh nhau với nó.',
+    costs: [220, 150, 250, 420, 680, 1080],
+    base: { kind: 'brood', damage: 12, period: 7, range: 125, windup: 0, minion: { hp: 120, max: 2, block: 1 }, by: [{}, { minion: { hp: 150, max: 2, block: 1 } }, { minion: { hp: 190, max: 2, block: 1 } }] },
+    a: { name: 'Binh Đoàn', role: 'Bốn cua con', blurb: 'Tối đa 4 cua con trâu hơn.', kind: 'brood', damage: 28, period: 7, range: 135, windup: 0, minion: { hp: 220, max: 4, block: 1 }, by: [{}, { minion: { hp: 300, max: 4, block: 1 } }, { minion: { hp: 420, max: 4, block: 1 } }] },
+    b: { name: 'Cận Vệ', role: 'Một hộ vệ lớn chặn 3', blurb: 'Một hộ vệ rất trâu, chặn 3 địch. Gục thì 14 giây sau trở lại.', kind: 'brood', damage: 85, period: 14, range: 135, windup: 0, heavy: true, minion: { hp: 1400, max: 1, block: 3, big: true }, by: [{}, { minion: { hp: 2000, max: 1, block: 3, big: true } }, { minion: { hp: 2800, max: 1, block: 3, big: true } }] },
+  },
+  crab_whirl: {
+    name: 'Cua Xoáy Nước', rarity: 'epic', roles: ['control', 'area'], role: 'Kéo địch lùi lại', blurb: 'Xoáy nước kéo tối đa 5 con lùi 55 và làm Ướt.',
+    costs: [210, 140, 240, 400, 650, 1040],
+    base: { kind: 'whirl', damage: 20, period: 7, range: 130, windup: 0.3, radius: 45, maxTargets: 5, wet: WET, push: 55 },
+    a: { name: 'Vực Xoáy', role: 'Kéo cả đàn', blurb: 'Vùng xoáy rộng, kéo tối đa 10 con lùi 85.', kind: 'whirl', damage: 70, period: 7, range: 145, windup: 0.3, radius: 70, maxTargets: 10, wet: WET, push: 85 },
+    b: { name: 'Hút Nát', role: 'Giữ lại rồi nghiền', blurb: 'Giữ chân 1,2 giây và nghiền tối đa 5 con trong 2 giây.', kind: 'whirl', damage: 90, period: 6.5, range: 145, windup: 0.3, radius: 45, maxTargets: 5, wet: WET, root: 1.2, crush: { dps: 90, dur: 2 } },
+  },
+  crab_prism: {
+    name: 'Cua Lăng Kính', rarity: 'epic', roles: ['single'], role: 'Tia càng lâu càng mạnh', blurb: 'Tia sáng bám một con, 4 giây sau mạnh gấp đôi. Đổi con thì tính lại.',
+    costs: [230, 150, 260, 430, 700, 1120],
+    base: { kind: 'beam', damage: 26, period: 1, range: 145, windup: 0, beam: { arms: 1, to: 2, over: 4 } },
+    a: { name: 'Tán Xạ', role: 'Ba tia, ba mục tiêu', blurb: 'Ba tia bám ba con khác nhau, mỗi tia mạnh dần tới gấp 1,8.', kind: 'beam', damage: 48, period: 1, range: 155, windup: 0, volley: 3, beam: { arms: 3, to: 1.8, over: 4 } },
+    b: { name: 'Hội Tụ', role: 'Đốt xuyên trùm', blurb: 'Một tia, 5 giây sau mạnh gấp ba.', kind: 'beam', damage: 62, period: 1, range: 175, windup: 0, beam: { arms: 1, to: 3, over: 5 } },
+  },
+  crab_hourglass: {
+    name: 'Cua Đồng Hồ Cát', rarity: 'epic', roles: ['support', 'control'], role: 'Tua nhanh cả nhóm', blurb: 'Cứ 12 giây, cua trong tầm đánh nhanh thêm 35% trong 3 giây.', maxCopies: 2,
+    costs: [230, 150, 260, 430, 700, 1120],
+    base: { kind: 'bolt', damage: 12, period: 1.2, range: 115, windup: 0.18, speed: 360, surge: { haste: 0.35, dur: 3, every: 12 } },
+    a: { name: 'Tua Nhanh', role: 'Tua nhanh hơn, lâu hơn', blurb: 'Cứ 11 giây, cua trong tầm đánh nhanh hẳn lên trong 4 giây.', kind: 'bolt', damage: 30, period: 1.2, range: 130, windup: 0.18, speed: 360, surge: { haste: 0.45, dur: 4, every: 11 }, by: [{}, { surge: { haste: 0.52, dur: 4, every: 11 } }, { surge: { haste: 0.6, dur: 4, every: 11 } }] },
+    b: { name: 'Ngưng Đọng', role: 'Đóng băng mọi địch quanh nó', blurb: 'Cứ 12 giây, đóng băng mọi địch thường trong tầm.', kind: 'bolt', damage: 30, period: 1.2, range: 130, windup: 0.18, speed: 360, stasis: { dur: 1.2, every: 12 }, by: [{}, { stasis: { dur: 1.4, every: 12 } }, { stasis: { dur: 1.6, every: 12 } }] },
+  },
+  crab_ronin: {
+    name: 'Cua Lãng Khách', rarity: 'epic', roles: ['area', 'single'], role: 'Lướt chém cả hàng', blurb: 'Lướt một đường thẳng, chém tối đa 6 con rồi về chỗ.',
+    costs: [210, 140, 240, 400, 650, 1040],
+    base: { kind: 'dash', damage: 50, period: 3, range: 140, windup: 0.22, maxTargets: 6 },
+    a: { name: 'Trảm Đàn', role: 'Chém đàn, hồi chiêu', blurb: 'Chém tối đa 12 con. Hạ 3 con một lượt thì hồi nửa chiêu.', kind: 'dash', damage: 125, period: 2.8, range: 155, windup: 0.22, maxTargets: 12, refund: { kills: 3, share: 0.5 } },
+    b: { name: 'Nhất Kích', role: 'Tích lực, một nhát', blurb: 'Tích lực tới khi đủ hạ con nó nhắm, lâu nhất 8 giây, rồi chém một nhát.', kind: 'charge', damage: 120, period: 1, range: 165, windup: 0.2, heavy: true, charge: 8 },
+  },
   crab_eclipse: {
     name: 'Cua Nhật Thực', rarity: 'mythic', roles: ['area', 'single'], role: 'Cầu phép nổ', blurb: 'Cầu nhật thực trúng 4 con.', maxCopies: 1,
     costs: [280, 180, 300, 500, 810, 1300],
     base: { kind: 'bolt', damage: 42, period: 2, range: 145, windup: 0.28, speed: 260, radius: 24, maxTargets: 4 },
     a: { name: 'Nhật Diệm', role: 'Nổ vùng phép', blurb: 'Quầng lửa trúng tối đa 8 con.', kind: 'bolt', damage: 92, period: 1.85, range: 170, windup: 0.28, speed: 280, radius: 42, maxTargets: 8, secondary: 0.8 },
     b: { name: 'Nguyệt Thực', role: 'Dồn một mục tiêu', blurb: 'Đánh liên tiếp một con: +8% mỗi đòn, tối đa 32%.', kind: 'bolt', damage: 130, period: 2, range: 190, windup: 0.28, speed: 320, ramp: { step: 0.08, cap: 0.32 } },
+  },
+  crab_beacon: {
+    name: 'Cua Hải Đăng', rarity: 'mythic', roles: ['area', 'support'], role: 'Quét sáng cả bản đồ', blurb: 'Chùm sáng quay hết bản đồ, 7 giây một vòng, trúng mọi con một lần. Thấy địch chui cát.', maxCopies: 1,
+    costs: [300, 190, 320, 530, 860, 1380],
+    base: { kind: 'sweep', damage: 38, period: 7, range: 250, windup: 0, maxTargets: 99, arms: 1, everywhere: true, reveal: true },
+    a: { name: 'Đèn Bão', role: 'Hai chùm sáng', blurb: 'Hai chùm đối nhau, mỗi vòng trúng mọi con hai lần.', kind: 'sweep', damage: 85, period: 7, range: 250, windup: 0, maxTargets: 99, arms: 2, everywhere: true, reveal: true },
+    b: { name: 'Tia Phán Xét', role: 'Đốt con trâu nhất', blurb: 'Khóa con trâu nhất ở bất kỳ đâu. Đổi mục tiêu mất 1 giây.', kind: 'beam', damage: 115, period: 1, range: 250, windup: 0, everywhere: true, reveal: true, beam: { arms: 1, to: 1, over: 1, aim: 1 } },
+  },
+  crab_leviathan: {
+    name: 'Cua Long Vương', rarity: 'mythic', roles: ['area', 'control'], role: 'Gọi sóng quét ngược đường', blurb: 'Sóng chạy từ tổ ngược ra cửa, trúng mọi con và làm Ướt.', maxCopies: 1,
+    costs: [300, 190, 320, 530, 860, 1380],
+    base: { kind: 'tide', damage: 95, period: 14, range: 250, windup: 0, maxTargets: 99, everywhere: true, wet: WET },
+    a: { name: 'Đại Hồng Thủy', role: 'Sóng lớn đẩy lùi', blurb: 'Sóng lớn hơn, đẩy địch thường lùi 40.', kind: 'tide', damage: 240, period: 14, range: 250, windup: 0, maxTargets: 99, everywhere: true, wet: WET, push: 40 },
+    b: { name: 'Long Tức', role: 'Thở nước quanh mình', blurb: 'Thở một luồng rộng trong 2 giây, sát thương chia cho tối đa 5 con.', kind: 'breath', cone: 70, damage: 210, period: 7, range: 165, windup: 0.3, maxTargets: 5, shared: true, wet: WET, breath: 2 },
+  },
+  crab_abyss: {
+    name: 'Cua Vực Thẳm', rarity: 'mythic', roles: ['single', 'area'], role: 'Nuốt địch để mạnh lên', blurb: 'Cứ 12 giây nuốt 1 địch thường còn dưới 400 máu. Mỗi lần nuốt đánh đau thêm 3%, tối đa 45%.', maxCopies: 1,
+    costs: [320, 200, 340, 560, 900, 1440],
+    base: { kind: 'bolt', damage: 40, period: 1.6, range: 140, windup: 0.24, speed: 300, devour: { every: 12, below: 400 } },
+    a: { name: 'Háu Ăn', role: 'Nuốt con to hơn, mau hơn', blurb: 'Cứ 9 giây nuốt một con, nuốt được cả con rất trâu.', kind: 'bolt', damage: 95, period: 1.6, range: 155, windup: 0.24, speed: 300, devour: { every: 9, below: 900 }, by: [{}, { devour: { every: 9, below: 1300 } }, { devour: { every: 9, below: 1900 } }] },
+    b: { name: 'Hố Đen', role: 'Hút cả đàn vào một chỗ', blurb: 'Cứ 16 giây mở hố 3 giây, hút địch thường lại và nghiền chúng. Vẫn nuốt như cũ.', kind: 'bolt', damage: 95, period: 1.8, range: 170, windup: 0.24, speed: 300, devour: { every: 12, below: 400 }, hole: { every: 16, dur: 3, radius: 80, dps: 130 } },
   },
 };
 
@@ -176,6 +239,7 @@ function grow({ by, ...seed }: Seed, step: number, branch: boolean): LevelStats 
     ...s,
     damage: round(s.damage * g.damage), period: round(s.period * g.period), range: s.range + g.range,
     ...(s.dot ? { dot: up(s.dot) } : {}), ...(s.burn ? { burn: up(s.burn) } : {}), ...(s.thorn ? { thorn: up(s.thorn) } : {}),
+    ...(s.crush ? { crush: up(s.crush) } : {}), ...(s.hole ? { hole: { ...s.hole, dps: round(s.hole.dps * (branch ? g.damage : 1)) } } : {}),
   };
 }
 
@@ -213,9 +277,30 @@ function starred(id: UnitId, plain: LevelStats, star: number): LevelStats {
   const steps = star >= 4 ? 2 : 1, up = 1 + STAR_GAIN.damage * steps, lift = (x: { dps: number; dur: number }) => ({ dps: round(x.dps * up), dur: x.dur });
   let s: LevelStats = plain.income ? { ...plain, income: Math.round(plain.income * (1 + STAR_GAIN.income * steps)) }
     : isSupport(id) ? { ...plain, range: plain.range + STAR_GAIN.range * steps }
-    : { ...plain, damage: round(plain.damage * up), ...(plain.dot ? { dot: lift(plain.dot) } : {}), ...(plain.burn ? { burn: lift(plain.burn) } : {}), ...(plain.thorn ? { thorn: lift(plain.thorn) } : {}) };
+    : { ...plain, damage: round(plain.damage * up), ...(plain.dot ? { dot: lift(plain.dot) } : {}), ...(plain.burn ? { burn: lift(plain.burn) } : {}), ...(plain.thorn ? { thorn: lift(plain.thorn) } : {}), ...(plain.crush ? { crush: lift(plain.crush) } : {}),
+        ...(plain.hole ? { hole: { ...plain.hole, dps: round(plain.hole.dps * up) } } : {}), ...(plain.minion ? { minion: { ...plain.minion, hp: Math.round(plain.minion.hp * up) } } : {}), ...(plain.echo ? { echo: { ...plain.echo, share: round(plain.echo.share * up) } } : {}) };
   if (star >= 3) s = { ...s, ...SKILLS[id].three.stats?.(s) };
   if (star >= 5) s = { ...s, ...SKILLS[id].five.stats?.(s) };
+  return s;
+}
+
+/** Crabs a mirror cannot copy: other mirrors, everyone whose worth is not an attack, and the mythic ones. */
+export const canCopy = (id: UnitId): boolean => UNITS[id].rarity !== 'mythic' && !['crab_mirror', 'crab_drummer', 'crab_jeweler', 'crab_hourglass'].includes(id);
+const ECHOES = new Map<string, LevelStats>();
+/** Stats of a copied crab as a mirror fights with them. Lasting effects only come along when the mirror is a true one. */
+export function echoOf(id: UnitId, level: number, branch: Branch | null, star: number, share: number, effects: boolean): LevelStats {
+  const key = `${id}|${level}|${branch ?? '-'}|${star}|${share}|${effects}`, old = ECHOES.get(key);
+  if (old) return old;
+  const { aura: _a, mend: _m, dot, burn, thorn, crush, bubble, minion, slow, armorBreak, wet, cold, root, push, mark, execute, reveal, ...hit } = statsOf(id, level, branch, star), cut = (x: { dps: number; dur: number }) => ({ dps: round(x.dps * share), dur: x.dur });
+  const s: LevelStats = {
+    ...hit, damage: round(hit.damage * share), ...(minion ? { minion: { ...minion, hp: Math.round(minion.hp * share) } } : {}),
+    ...(effects ? {
+      ...(slow && { slow }), ...(armorBreak && { armorBreak }), ...(wet && { wet }), ...(cold && { cold }), ...(root && { root }), ...(push && { push }), ...(mark && { mark }), ...(execute && { execute }), ...(reveal && { reveal }),
+      ...(dot && { dot: cut(dot) }), ...(burn && { burn: cut(burn) }), ...(thorn && { thorn: cut(thorn) }), ...(crush && { crush: cut(crush) }),
+      ...(bubble && { bubble: { ...bubble, pct: round(bubble.pct * share), cap: round(bubble.cap * share), bossPct: round(bubble.bossPct * share), bossCap: round(bubble.bossCap * share) } }),
+    } : {}),
+  };
+  ECHOES.set(key, s);
   return s;
 }
 export const isSupport = (id: UnitId): boolean => UNITS[id].roles[0] === 'support';
@@ -230,15 +315,20 @@ const uptime = (dur: number, period: number) => Math.min(1, dur / period);
 export function singleDps(s: LevelStats): number {
   if (s.kind === 'none') return 0;
   if (s.kind === 'pool') return s.damage * uptime(s.pool!.dur, s.period);
+  // A guard fights as long as it stands, whatever the wait for the next one; a ray is judged at full strength.
+  if (s.kind === 'brood') return s.damage;
+  if (s.kind === 'beam') return (s.damage * s.beam!.to) / s.period;
+  if (s.kind === 'breath') return s.damage * uptime(s.breath!, s.period);
   const nth = s.nth ? 1 + s.nth.bonus / s.nth.every : 1, legs = s.kind === 'boomerang' ? 2 + (s.back ?? 0) : 1, many = (s.kind === 'sweep' ? s.arms ?? 1 : 1) * (s.trap?.count ?? 1);
-  return (s.damage * nth * legs * many) / s.period + (s.dot?.dps ?? 0) + (s.burn ? s.burn.dps * uptime(s.burn.dur, s.period) : 0) + (s.thorn ? s.thorn.dps * uptime(s.thorn.dur, s.period) : 0);
+  return (s.damage * nth * legs * many) / s.period + (s.dot?.dps ?? 0) + (s.burn ? s.burn.dps * uptime(s.burn.dur, s.period) : 0) + (s.thorn ? s.thorn.dps * uptime(s.thorn.dur, s.period) : 0) + (s.crush ? s.crush.dps * uptime(s.crush.dur, s.period) : 0);
 }
 /** Damage per second when every allowed target is hit at once; attacks without a limit count eight. */
 export function areaDps(s: LevelStats): number {
   const n = Math.min(8, Math.max(s.maxTargets, s.volley ?? 1));
   if (s.shared) return singleDps(s);
   if (s.kind === 'pool') return singleDps(s) * n;
+  if (s.kind === 'brood') return s.damage * s.minion!.max;
   const lasting = s.radius || s.volley ? n : 1;
-  const over = (s.dot?.dps ?? 0) + (s.burn ? s.burn.dps * uptime(s.burn.dur, s.period) : 0) + (s.thorn ? s.thorn.dps * uptime(s.thorn.dur, s.period) : 0);
+  const over = (s.dot?.dps ?? 0) + (s.burn ? s.burn.dps * uptime(s.burn.dur, s.period) : 0) + (s.thorn ? s.thorn.dps * uptime(s.thorn.dur, s.period) : 0) + (s.crush ? s.crush.dps * uptime(s.crush.dur, s.period) : 0);
   return (singleDps(s) - over) * (1 + (n - 1) * s.secondary) + over * lasting;
 }

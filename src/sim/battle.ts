@@ -3,17 +3,20 @@ import { MAPS, pathsOf } from '../data/maps';
 import { MOD } from '../data/mods';
 import type { ComboId } from '../data/combos';
 import { SKILL } from '../data/stars';
-import { CARRIER, COMBAT, ECONOMY, HORN, PLACE, SPLIT, TICK } from '../data/rules';
+import { CARRIER, COMBAT, DEVOUR, ECONOMY, HORN, PLACE, SPLIT, TICK } from '../data/rules';
 import type { BattleConfig, BossPhase, Branch, EnemyId, FoeId, LevelStats, Point, TargetMode, UnitId, WaveMod, WavePlan } from '../data/types';
 import { UNITS, costTo, formOf, statsOf } from '../data/units';
 import { acquire, projectileStep, towerStep, type Projectile } from './attacks';
+import { echoStats, syncEchoes } from './echo';
 import { makeFoe, type DotKind, type Foe } from './foe';
 import { bossThresholds, foeStep } from './foeskills';
+import { addMinion, minionStep, type Minion } from './minions';
 import type { Path, PathPos } from './path';
 import { Rng } from './rng';
 import { bubbleStep, onKill, skillStep } from './skills';
 import { dotStep, slow, speedOf } from './status';
 import { NO_BOOST, boostsOf, payday, priceOf, type Boost } from './support';
+import { tideStep, type Beam, type Tide } from './steady';
 import { layTraps, trapStep, type Trap } from './traps';
 import { zoneStep, type Zone } from './zones';
 
@@ -21,6 +24,8 @@ export type { Dot, Foe } from './foe';
 export type { Projectile } from './attacks';
 export type { Zone } from './zones';
 export type { Trap } from './traps';
+export type { Minion } from './minions';
+export type { Beam, Tide } from './steady';
 export type { Boost } from './support';
 
 const EPS = 1e-9;
@@ -32,7 +37,14 @@ export interface Tower {
   /** Extra attack speed a crab gives itself, and the turn of a circling blade in radians. */
   frenzy: number; angle: number; turn: number; spinning: boolean;
   /** Index of the first wave it stood through from the start, and the coins it has brought in. */
-  since: number; earned: number; aimX: number; aimY: number; firedAt: number; moltAt: number;
+  since: number; earned: number;
+  /** For a mirror: its copies, and whom the player told it to copy. For a copy: its mirror and the crab it copies. Zero on everyone else. */
+  echoes: Tower[]; picks: number[]; host: number; model: number;
+  /** Rays in the air; clocks of the powers next to the attack; foes swallowed; strength gathered; breath left; extra cuts used. */
+  beams: Beam[]; castT: number; holeT: number; fed: number; charge: number; breathLeft: number; tickT: number; again: number;
+  /** Speed lent by an hourglass for a moment. */
+  surge: number; surgeLeft: number;
+  aimX: number; aimY: number; firedAt: number; moltAt: number;
 }
 /** Where a loss of hit points came from. `form` is empty for damage that should not show a hit. */
 export interface Blow { key: string; towerId: number; form: string; primary: boolean; via: 'hit' | 'zone' | 'horn' | 'combo' | 'pop' | DotKind; /** Nothing softens or adds to it. */ sure?: boolean }
@@ -53,6 +65,8 @@ export interface BattleStats {
   combos: Partial<Record<ComboId, number>>;
   /** Coins from earners, nest points repaired, coins from marked kills. */
   income: number; mended: number; bounty: number;
+  /** The one foe a five-star hourglass may send back has been sent. */
+  rewound: boolean;
 }
 
 export type BattleEvent =
@@ -71,6 +85,13 @@ export type BattleEvent =
   | { type: 'bubble' | 'mark'; foeId: number; x: number; y: number }
   | { type: 'combo'; id: ComboId; foeId: number; x: number; y: number }
   | { type: 'trap' | 'roll'; towerId: number; x: number; y: number }
+  | { type: 'dash'; x: number; y: number; tx: number; ty: number; form: string }
+  | { type: 'surge' | 'stasis'; towerId: number; x: number; y: number; r: number }
+  | { type: 'minion'; stage: 'out' | 'fall'; x: number; y: number; big: boolean; form: string }
+  | { type: 'devour'; towerId: number; foe: FoeId; size: number; x: number; y: number }
+  | { type: 'hole'; x: number; y: number; r: number }
+  | { type: 'flash'; x: number; y: number }
+  | { type: 'rewind' | 'quell'; foeId: number; x: number; y: number }
   | { type: 'income'; towerId: number; x: number; y: number; amount: number }
   | { type: 'coins'; x: number; y: number; amount: number }
   | { type: 'mend'; left: number }
@@ -98,20 +119,23 @@ const no = (issue: Issue): { ok: false; issue: Issue } => ({ ok: false, issue })
 
 export interface Checkpoint {
   nextWave: number; cash: number; nestHp: number; hornCooldown: number; hornUses: number; hornOpen: boolean; squad: UnitId[]; time: number;
-  towers: { unit: UnitId; x: number; y: number; level: number; branch: Branch | null; spent: number; target: TargetMode; damage: number; skillT?: number; earned?: number }[];
-  /** Mines still lying on the road, by the index of their crab in `towers`. */
-  traps?: { tower: number; x: number; y: number }[];
+  towers: { unit: UnitId; x: number; y: number; level: number; branch: Branch | null; spent: number; target: TargetMode; damage: number; skillT?: number; earned?: number; castT?: number; holeT?: number; fed?: number; charge?: number; /** Places in this list. */ picks?: number[] }[];
+  /** Mines still lying on the road and small crabs standing on it, by the index of their crab in `towers`, and of the copy that owns them. */
+  traps?: { tower: number; x: number; y: number; echo?: number }[];
+  minions?: { tower: number; x: number; y: number; facing: 1 | -1; echo?: number }[];
   stats: BattleStats;
 }
 
 export const emptyStats = (): BattleStats => ({
   damage: {}, spentOn: {}, spent: 0, refunded: 0, earned: 0, earlyBonus: 0, leaks: [], kills: 0, hornUses: 0, bossTime: 0,
-  placed: 0, upgraded: 0, sold: 0, branches: [], seen: [], maxAlive: 0, saves: {}, units: [], bosses: [], combos: {}, income: 0, mended: 0, bounty: 0,
+  placed: 0, upgraded: 0, sold: 0, branches: [], seen: [], maxAlive: 0, saves: {}, units: [], bosses: [], combos: {}, income: 0, mended: 0, bounty: 0, rewound: false,
 });
 
 const CELL = 70, COLS = 16, ROWS = 11;
 /** A foe killed with less road than this left counts as a save. */
 const LAST_STRETCH = 140;
+/** Farther than any two points of the field. */
+export const EVERYWHERE = 1400;
 
 export class Battle {
   readonly map;
@@ -134,6 +158,8 @@ export class Battle {
   /** Lasting patches on the ground: fire, and later nets and whirlpools. */
   zones: Zone[] = [];
   traps: Trap[] = [];
+  minions: Minion[] = [];
+  tides: Tide[] = [];
   boss: BossState | null = null;
   active: ActiveWave[] = [];
   horn = { open: false, cooldown: HORN.firstReady as number, uses: HORN.uses as number, pending: null as null | { x: number; y: number; left: number } };
@@ -143,6 +169,8 @@ export class Battle {
   record = true;
 
   private boosts: Map<number, Boost> | null = null;
+  /** The crabs changed since the mirrors last looked around. */
+  private moved = false;
   private readonly rng: Rng;
   private nextId = 1;
   private pending: Pending[] = [];
@@ -213,7 +241,9 @@ export class Battle {
     return {
       id: this.nextId++, unit, x, y, level: 0, branch: null, star: this.config.stars[unit] ?? 1, spent, target: 'first', cooldown: 0.2, windup: 0, targetId: 0, pause: 0,
       shots: 0, rampId: 0, rampHits: 0, jamPct: 0, jamLeft: 0, haste: 0, hasteLeft: 0, skillT: 0, damage: 0, kills: 0,
-      frenzy: 0, angle: 0, turn: 0, spinning: false, since: this.nextWave, earned: 0, aimX: 1, aimY: 0.4, firedAt: -9, moltAt: -9,
+      frenzy: 0, angle: 0, turn: 0, spinning: false, since: this.nextWave, earned: 0,
+      echoes: [], picks: [], host: 0, model: 0, beams: [], castT: 999, holeT: 999, fed: 0, charge: 0, breathLeft: 0, tickT: 0, again: 0, surge: 0, surgeLeft: 0,
+      aimX: 1, aimY: 0.4, firedAt: -9, moltAt: -9,
     };
   }
 
@@ -249,7 +279,7 @@ export class Battle {
     if (t.level === 3) {
       t.pause = COMBAT.moltPause;
       t.moltAt = this.time;
-      t.shots = 0; t.rampId = 0; t.rampHits = 0;
+      t.shots = 0; t.rampId = 0; t.rampHits = 0; t.beams = []; t.breathLeft = 0; t.windup = 0;
       this.stats.branches.push(formOf(t.unit, t.branch));
       this.emit({ type: 'molt', tower: t });
     } else this.emit({ type: 'upgrade', tower: t });
@@ -266,7 +296,7 @@ export class Battle {
     if (!t) return no('missing');
     const refund = this.refundOf(t);
     this.towers = this.towers.filter((o) => o !== t);
-    this.traps = this.traps.filter((o) => o.towerId !== id);
+    for (const o of [t, ...t.echoes]) this.forget(o.id);
     this.touch();
     this.cash += refund;
     this.stats.refunded += refund;
@@ -275,8 +305,25 @@ export class Battle {
     return { ok: true, refund };
   }
 
-  setTarget(id: number, mode: TargetMode): void { const t = this.tower(id); if (t) t.target = mode; }
-  tower(id: number): Tower | undefined { return this.towers.find((t) => t.id === id); }
+  setTarget(id: number, mode: TargetMode): void { const t = this.tower(id); if (t && t.target !== mode) { t.target = mode; for (const o of [t, ...t.echoes]) o.beams = []; } }
+  /** Three-star mirrors copy whom they are told to, as long as that crab stands close enough. */
+  setCopies(id: number, models: readonly number[]): void {
+    const t = this.tower(id);
+    if (!t || t.star < 3 || !this.statsOf(t).echo) return;
+    t.picks = [...models].slice(-this.statsOf(t).echo!.count);
+    this.touch(); this.reflect();
+  }
+  /** A crab on the field, or a copy behind a mirror. */
+  tower(id: number): Tower | undefined { return this.towers.find((t) => t.id === id) ?? this.towers.flatMap((t) => t.echoes).find((t) => t.id === id); }
+  hostOf(t: Tower): Tower { return t.host ? this.towers.find((o) => o.id === t.host) ?? t : t; }
+  /** Whose work this is in the statistics. */
+  keyOf(t: Tower): string { const h = this.hostOf(t); return formOf(h.unit, h.branch); }
+  /** A hidden crab on a mirror's own spot. See sim/echo.ts. */
+  shade(unit: UnitId, host: Tower): Tower { return { ...this.makeTower(unit, host.x, host.y, 0), host: host.id }; }
+  /** Clears away what a crab, or a copy, left on the road. */
+  forget(id: number): void { this.traps = this.traps.filter((o) => o.towerId !== id); this.minions = this.minions.filter((o) => o.towerId !== id); }
+  /** Lets every mirror look around, if anything changed. */
+  reflect(): void { if (!this.moved) return; this.moved = false; for (const t of this.towers) if (t.unit === 'crab_mirror') syncEchoes(this, t); }
   foe(id: number): Foe | undefined { return this.byId.get(id); }
 
   /** Where the horn would land for a tap, or why it cannot be used there. */
@@ -350,14 +397,17 @@ export class Battle {
       this.countdown -= TICK;
       if (this.countdown <= EPS) this.startWave(0);
     }
-    if (this.nextWave > 0 && this.horn.open && this.horn.cooldown > 0) this.horn.cooldown = Math.max(0, this.horn.cooldown - TICK);
+    if (this.nextWave > 0 && this.horn.open && this.horn.cooldown > 0) this.horn.cooldown = Math.max(0, this.horn.cooldown - TICK * this.hornRate());
+    this.reflect();
     this.spawnDue();
     foeStep(this);
     this.move();
     if (this.nestHp <= 0) { this.finish('lose'); return; }
     this.indexFoes();
+    minionStep(this);
     for (const t of this.towers) { towerStep(this, t); skillStep(this, t); }
     projectileStep(this);
+    tideStep(this);
     trapStep(this);
     bubbleStep(this);
     zoneStep(this);
@@ -439,6 +489,7 @@ export class Battle {
       const path = this.track(f);
       f.prevDist = f.dist;
       f.dist += speedOf(f) * TICK;
+      if (f.dist >= path.length && this.sendBack(f, path)) continue;
       if (f.dist >= path.length) {
         f.alive = false;
         this.nestHp = Math.max(0, this.nestHp - f.leak);
@@ -454,6 +505,17 @@ export class Battle {
     }
     this.sweep();
   }
+  /** Once per battle a five-star hourglass turns time back for whoever is stepping into the nest, a boss included. */
+  private sendBack(f: Foe, path: Path): boolean {
+    if (this.stats.rewound || !this.towers.some((t) => t.unit === 'crab_hourglass' && t.star >= 5)) return false;
+    this.stats.rewound = true;
+    this.emit({ type: 'rewind', foeId: f.id, x: f.x, y: f.y });
+    f.dist = f.prevDist = path.length * SKILL.hourglassBack;
+    this.settle(f);
+    return true;
+  }
+  /** How fast the horn comes back. Two hourglasses do no more than one. */
+  hornRate(): number { return this.towers.some((t) => t.unit === 'crab_hourglass' && t.star >= 3) ? 1 + SKILL.hourglassHorn : 1; }
   /** Puts a foe's position back in line with how far it has come. */
   settle(f: Foe): void {
     const p = this.track(f).at(f.dist, this.pos);
@@ -493,18 +555,18 @@ export class Battle {
 
   // ---- What a crab is worth right now ---------------------------------------------------------
 
-  statsOf(t: Tower): LevelStats { return statsOf(t.unit, t.level, t.branch, t.star); }
+  statsOf(t: Tower): LevelStats { return t.host ? echoStats(this, t) : statsOf(t.unit, t.level, t.branch, t.star); }
   /** Night waves shorten every crab's reach while any of them is on the field. */
-  reach(t: Tower, s: LevelStats = this.statsOf(t)): number { return this.dim(s.range * (1 + this.boostOf(t).range)); }
+  reach(t: Tower, s: LevelStats = this.statsOf(t)): number { return s.everywhere ? EVERYWHERE : this.dim(s.range * (1 + this.boostOf(t).range)); }
   dim(range: number): number { return this.dark ? range * (1 - MOD.night) : range; }
   /** What the supports around a crab lend it. Worked out again only after something changed. */
-  boostOf(t: Tower): Boost { return (this.boosts ??= boostsOf(this)).get(t.id) ?? NO_BOOST; }
+  boostOf(t: Tower): Boost { return (this.boosts ??= boostsOf(this)).get(t.host || t.id) ?? NO_BOOST; }
   /** Call when crabs, the nest or the light changed. */
-  touch(): void { this.boosts = null; }
+  touch(): void { this.boosts = null; this.moved = true; }
   /** Attack speed multiplier, before jams. */
-  rateOf(t: Tower): number { return 1 + t.haste + t.frenzy + this.boostOf(t).haste; }
-  /** Damage multiplier from everything outside the crab itself. */
-  powerOf(t: Tower): number { return 1 + this.boostOf(t).damage; }
+  rateOf(t: Tower): number { return 1 + t.haste + t.frenzy + Math.max(this.boostOf(t).haste, t.surgeLeft > 0 ? t.surge : 0); }
+  /** Damage multiplier from the supports around it and from the foes it has swallowed. */
+  powerOf(t: Tower): number { return 1 + this.boostOf(t).damage + t.fed * DEVOUR.bonus; }
   private get dark(): boolean { return this.active.some((w) => w.plan.mods.includes('night')); }
   acquire(t: Tower, range: number): Foe | null { return acquire(this, t, range); }
 
@@ -537,18 +599,28 @@ export class Battle {
     f.hp -= amount;
     f.sinceHit = 0;
     this.stats.damage[blow.key] = (this.stats.damage[blow.key] ?? 0) + dealt;
-    const t = blow.towerId ? this.tower(blow.towerId) : undefined;
-    if (t) t.damage += dealt;
+    const t = blow.towerId ? this.tower(blow.towerId) : undefined, owner = t && this.hostOf(t);
+    if (owner) owner.damage += dealt;
     if (blow.form) this.emit({ type: 'hit', x: f.x, y: f.y, foeId: f.id, amount, form: blow.form, primary: blow.primary });
     // Splitters always come apart exactly once, even when a single blow would have killed them.
     const splits = f.type === 'foe_splitter' && f.hp <= f.maxHp * SPLIT.at + EPS;
     if (!splits && f.hp > EPS) { if (f.boss) bossThresholds(this, f); return; }
-    if (t) t.kills++;
+    if (owner) owner.kills++;
     if (this.remaining(f) < LAST_STRETCH && !f.boss) this.stats.saves[blow.key] = (this.stats.saves[blow.key] ?? 0) + f.leak;
     if (splits) this.burst(f, 'foe_runner', SPLIT.children, ENEMIES.foe_runner.hp * SPLIT.hpShare * this.config.stageHp);
     else if (f.type === 'foe_carrier') this.burst(f, 'foe_swarm', CARRIER.children, ENEMIES.foe_swarm.hp * this.config.stageHp);
     else this.kill(f);
     onKill(this, f, blow, t);
+  }
+
+  /** Gone in one piece: nothing is left of it to come apart. */
+  swallow(f: Foe, t: Tower): void {
+    const key = this.keyOf(t);
+    this.stats.damage[key] = (this.stats.damage[key] ?? 0) + f.hp;
+    t.damage += f.hp; t.kills++;
+    if (this.remaining(f) < LAST_STRETCH) this.stats.saves[key] = (this.stats.saves[key] ?? 0) + f.leak;
+    this.emit({ type: 'devour', towerId: t.id, foe: f.type, size: f.maxHp, x: f.x, y: f.y });
+    this.kill(f);
   }
 
   private kill(f: Foe): void {
@@ -596,6 +668,7 @@ export class Battle {
     this.phase = 'build';
     this.touch();
     this.zones = [];
+    this.tides = [];
     this.countdown = this.config.waveDelay;
   }
 
@@ -617,9 +690,18 @@ export class Battle {
     return structuredClone({
       nextWave: this.nextWave, cash: this.cash, nestHp: this.nestHp, hornCooldown: this.horn.cooldown, hornUses: this.horn.uses, hornOpen: this.horn.open,
       squad: this.squad, time: this.time, stats: this.stats,
-      towers: this.towers.map(({ unit, x, y, level, branch, spent, target, damage, skillT, earned }) => ({ unit, x, y, level, branch, spent, target, damage, skillT, earned })),
-      traps: this.traps.map((o) => ({ tower: this.towers.findIndex((t) => t.id === o.towerId), x: o.x, y: o.y })),
+      towers: this.towers.map(({ unit, x, y, level, branch, spent, target, damage, skillT, earned, castT, holeT, fed, charge, picks }) => ({
+        unit, x, y, level, branch, spent, target, damage, skillT, earned, castT, holeT, fed, charge, ...(picks.length ? { picks: picks.map((id) => this.towers.findIndex((t) => t.id === id)).filter((i) => i >= 0) } : {}),
+      })),
+      traps: this.traps.map((o) => ({ ...this.placeOf(o.towerId), x: o.x, y: o.y })),
+      minions: this.minions.map((o) => ({ ...this.placeOf(o.towerId), x: o.x, y: o.y, facing: o.facing })),
     });
+  }
+
+  /** Where a crab, or a mirror's copy, stands in the list of towers. */
+  private placeOf(id: number): { tower: number; echo?: number } {
+    const tower = this.towers.findIndex((t) => t.id === id || t.echoes.some((e) => e.id === id)), echo = this.towers[tower]?.echoes.findIndex((e) => e.id === id) ?? -1;
+    return echo >= 0 ? { tower, echo } : { tower };
   }
 
   static restore(config: BattleConfig, cp: Checkpoint): Battle {
@@ -631,10 +713,14 @@ export class Battle {
     b.stats = { ...emptyStats(), ...structuredClone(cp.stats) };
     for (const t of cp.towers) {
       const n = b.makeTower(t.unit, t.x, t.y, t.spent);
-      Object.assign(n, { level: t.level, branch: t.branch, target: t.target, damage: t.damage, skillT: t.skillT ?? 0, earned: t.earned ?? 0, since: 0 });
+      Object.assign(n, { level: t.level, branch: t.branch, target: t.target, damage: t.damage, skillT: t.skillT ?? 0, earned: t.earned ?? 0, since: 0, castT: t.castT ?? 999, holeT: t.holeT ?? 999, fed: t.fed ?? 0, charge: t.charge ?? 0 });
       b.towers.push(n);
     }
-    for (const o of cp.traps ?? []) { const t = b.towers[o.tower]; if (t) b.traps.push({ id: b.newId(), towerId: t.id, x: o.x, y: o.y, big: !!b.statsOf(t).heavy, born: b.time }); }
+    cp.towers.forEach((t, i) => { b.towers[i]!.picks = (t.picks ?? []).flatMap((k) => b.towers[k]?.id ?? []); });
+    b.moved = true; b.reflect();
+    const owner = (o: { tower: number; echo?: number }) => (o.echo === undefined ? b.towers[o.tower] : b.towers[o.tower]?.echoes[o.echo]);
+    for (const o of cp.minions ?? []) { const t = owner(o), s = t && b.statsOf(t); if (t && s?.minion) { addMinion(b, t, s, { x: o.x, y: o.y, facing: o.facing }, 0); t.cooldown = s.period; } }
+    for (const o of cp.traps ?? []) { const t = owner(o); if (t) b.traps.push({ id: b.newId(), towerId: t.id, x: o.x, y: o.y, big: !!b.statsOf(t).heavy, born: b.time }); }
     b.countdown = config.waveDelay;
     return b;
   }

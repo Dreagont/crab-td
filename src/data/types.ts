@@ -1,7 +1,8 @@
 export const UNIT_IDS = [
   'crab_brawler', 'crab_guard', 'crab_artillery', 'crab_hexer', 'crab_spitter', 'crab_miner', 'crab_drummer', 'crab_netter',
   'crab_frost', 'crab_sand', 'crab_jeweler', 'crab_boomer', 'crab_lava', 'crab_hunter', 'crab_coral', 'crab_bubble', 'crab_urchin',
-  'crab_storm', 'crab_eclipse',
+  'crab_storm', 'crab_mirror', 'crab_brood', 'crab_whirl', 'crab_prism', 'crab_hourglass', 'crab_ronin',
+  'crab_eclipse', 'crab_beacon', 'crab_leviathan', 'crab_abyss',
 ] as const;
 export type UnitId = (typeof UNIT_IDS)[number];
 export const ENEMY_IDS = ['foe_scout', 'foe_swarm', 'foe_runner', 'foe_shellback', 'foe_carrier', 'foe_medic', 'foe_regenerator', 'foe_splitter', 'foe_warder', 'foe_elite'] as const;
@@ -37,11 +38,19 @@ export type Stars = 1 | 2 | 3 | 4 | 5;
  * sweep      a blade or beam that keeps turning around the crab and hits what it passes
  * pool       lobbed onto the road, burns there for a while; `damage` is per second
  * trap       laid on the road, goes off when something steps on it
+ * echo       fights with the stats of the crabs next to it; its own row is only used when there is nobody to copy
+ * brood      sends out crabs of its own that stand on the road; `damage` is per second of each of them
+ * whirl      a pool of water that opens under the target at once and drags everyone in it
+ * beam       a steady ray that grows stronger the longer it stays on one foe; `damage` is per second at the start
+ * dash       cuts through everyone in a line and is back at once
+ * charge     gathers strength while it waits, then spends all of it on one foe; `damage` is per second gathered
+ * tide       a wave that runs the whole road from the nest to the entry
+ * breath     a cone held for a few seconds; `damage` is per second, split between everyone in it
  * none       never attacks
  */
-export type AttackKind = 'claw' | 'cone' | 'shell' | 'bolt' | 'pierce' | 'chain' | 'nova' | 'boomerang' | 'sweep' | 'pool' | 'trap' | 'none';
+export type AttackKind = 'claw' | 'cone' | 'shell' | 'bolt' | 'pierce' | 'chain' | 'nova' | 'boomerang' | 'sweep' | 'pool' | 'trap' | 'echo' | 'brood' | 'whirl' | 'beam' | 'dash' | 'charge' | 'tide' | 'breath' | 'none';
 /** Attacks that work on the ground and pass under anything that flies. */
-export const GROUND_KINDS: readonly AttackKind[] = ['claw', 'shell', 'pool', 'trap'];
+export const GROUND_KINDS: readonly AttackKind[] = ['claw', 'shell', 'pool', 'trap', 'brood'];
 
 /** What a support lends to the crabs around it. `whole` is extra damage while the nest is untouched. */
 export interface Aura { haste?: number; damage?: number; range?: number; steady?: number; calm?: boolean; whole?: number }
@@ -99,6 +108,30 @@ export interface LevelStats {
   /** Shows foes that hide underground. */
   reveal?: boolean;
   aura?: Aura;
+  /** Works wherever the target is. `range` then only counts for the supports around the crab. */
+  everywhere?: boolean;
+  /** Rays at once, how much stronger each gets, after how many seconds, and seconds lost on every new target. */
+  beam?: { arms: number; to: number; over: number; aim?: number };
+  /** Share of the copied crab's strength, how many it copies, and whether slows, burns and the like come along. */
+  echo?: { share: number; count: number; effects: boolean };
+  /** The crabs it sends out: health, how many at once, and how many foes each one stops. A big one only comes back `period` seconds after it fell. */
+  minion?: { hp: number; max: number; block: number; big?: boolean };
+  /** Most seconds of strength it can gather. */
+  charge?: number;
+  /** Seconds a breath lasts. */
+  breath?: number;
+  /** Held under water: damage per second to those caught. */
+  crush?: { dps: number; dur: number };
+  /** Every so often: extra attack speed for the crabs around it, or a freeze for the ordinary foes around it. */
+  surge?: { haste: number; dur: number; every: number };
+  stasis?: { dur: number; every: number };
+  /** Every so often swallows one ordinary foe that has less health left than this. */
+  devour?: { every: number; below: number };
+  hole?: { every: number; dur: number; radius: number; dps: number };
+  /** Kills in one dash that give back a share of the wait. */
+  refund?: { kills: number; share: number };
+  /** Puts out skills that disturb crabs. */
+  quell?: boolean;
   /** Coins for every wave cleared, share off the upgrades around it, nest repairs per battle. */
   income?: number;
   discount?: number;

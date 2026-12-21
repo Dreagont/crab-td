@@ -1,15 +1,16 @@
 import { attackCue, comboCue, splashCue, type Cue } from '../audio/audio';
 import { BOSSES, ENEMIES, foeName, isBossId } from '../data/enemies';
 import { MODS } from '../data/mods';
-import { HORN, LEVEL_UNLOCK, PLACE, TICK } from '../data/rules';
+import { DEVOUR, HORN, LEVEL_UNLOCK, PLACE, TICK } from '../data/rules';
 import { TARGET_MODES, type Branch, type FoeId, type UnitId } from '../data/types';
-import { UNITS, costTo, formName, formOf, isSupport, statsOf } from '../data/units';
+import { UNITS, canCopy, costTo, formName, formOf, isSupport, statsOf } from '../data/units';
 import type { SavedRun } from '../meta/profile';
 import { noteBranch } from '../meta/progression';
 import type { Level } from '../render/fx';
 import { Renderer, type Overlay } from '../render/renderer';
 import type { Insets } from '../render/terrain';
 import { snap, type Battle, type BattleEvent, type Tower } from '../sim/battle';
+import { modelsNear } from '../sim/echo';
 import { reached } from '../sim/support';
 import type { App } from './app';
 import { h, setText, setVar, toggle } from './dom';
@@ -162,16 +163,38 @@ export class BattleScreen {
     if (t.kind === 'horn' && t.shown) { const at = b.hornIssue(t.x, t.y); horn = { x: at.x, y: at.y, ok: !at.issue }; }
     return {
       ghost: t.kind === 'place' && t.shown ? { unit: t.unit, x: t.x, y: t.y, ok: !b.spotIssue(t.x, t.y), range: statsOf(t.unit, 0, null, this.starOf(t.unit)).range } : null,
-      selected: this.selected, nextRange, horn, hints: b.phase === 'build', aura: this.auraNow(sel),
+      selected: this.selected, nextRange, horn, hints: b.phase === 'build', aura: this.auraNow(sel), copies: this.copiesNow(sel),
     };
+  }
+
+  /** Whom the mirror in hand would copy from here, or whom the selected one copies. */
+  private copiesNow(sel: Tower | undefined): Overlay['copies'] {
+    const b = this.battle, t = this.tool;
+    if (t.kind === 'place') {
+      const s = t.shown ? statsOf(t.unit, 0, null, this.starOf(t.unit)) : null;
+      return s?.echo ? { x: t.x, y: t.y, models: modelsNear(b, t.x, t.y, s.range, s.echo.count) } : null;
+    }
+    return sel && b.statsOf(sel).echo ? { x: sel.x, y: sel.y, models: sel.echoes.flatMap((e) => b.tower(e.model) ?? []) } : null;
+  }
+  /** For a three-star mirror: everyone close enough to be copied, the current ones pressed in. */
+  private copyPicker(t: Tower): HTMLElement | null {
+    const b = this.battle, s = b.statsOf(t), models = t.echoes.map((e) => e.model);
+    if (!s.echo) return null;
+    const near = b.towers.filter((o) => canCopy(o.unit) && Math.hypot(o.x - t.x, o.y - t.y) <= s.range).sort((p, q) => q.spent - p.spent);
+    if (models.length && (t.star < 3 || near.length <= s.echo.count)) return null;
+    return h('div.copying', { class: models.length ? '' : 'none' }, models.length ? h('p', null, 'Chọn con để chép') : h('p', null, 'Đặt gương sát một cua đánh, hoặc đặt cua đánh vào tầm chép.'),
+      models.length ? h('div.seg', { role: 'group', 'aria-label': 'Chọn cua để chép' }, near.slice(0, 6).map((o) => h('button', {
+        'aria-pressed': String(models.includes(o.id)), 'data-f': `copy${o.id}`, title: `Chép ${formName(o.unit, o.branch)}, cấp ${o.level}`,
+        onclick: () => { b.setCopies(t.id, [...models.filter((id) => id !== o.id && b.tower(id)?.unit !== o.unit), o.id]); this.keys.panel = ''; this.refresh(); },
+      }, this.app.art.portrait(formOf(o.unit, o.branch), 34)))) : null);
   }
 
   /** Who the support in hand, or the selected one, would help from where it stands. */
   private auraNow(sel: Tower | undefined): Overlay['aura'] {
     const b = this.battle, t = this.tool;
     const show = (s: ReturnType<typeof statsOf>, x: number, y: number, self?: Tower): Overlay['aura'] => {
-      if (!s.aura && !s.discount) return null;
-      const r = b.dim(s.range), helped = s.aura ? reached(b, x, y, r, self) : b.towers.filter((o) => o !== self && o.level < 5 && Math.hypot(o.x - x, o.y - y) <= s.range);
+      if (!s.aura && !s.discount && !s.surge) return null;
+      const r = b.dim(s.range), helped = s.aura || s.surge ? reached(b, x, y, r, self) : b.towers.filter((o) => o !== self && o.level < 5 && Math.hypot(o.x - x, o.y - y) <= s.range);
       return { x, y, r, helped };
     };
     if (t.kind === 'place') return t.shown ? show(statsOf(t.unit, 0, null, this.starOf(t.unit)), t.x, t.y) : null;
@@ -199,6 +222,13 @@ export class BattleScreen {
       case 'combo': cue(comboCue(e.id), e.x); if (!this.app.profile.combos.includes(e.id)) this.app.patch({ combos: [...this.app.profile.combos, e.id] }); break;
       case 'pop': cue('hit_pop', e.x); break;
       case 'trap': cue('atk_miner', e.x); break;
+      case 'surge': case 'stasis': cue('cast_time', e.x); break;
+      case 'rewind': cue('cast_time', e.x); this.say('Đồng Hồ Cát kéo một con về giữa đường', 'good', 2); break;
+      case 'devour': cue('cast_devour', e.x); break;
+      case 'hole': cue('cast_hole', e.x); break;
+      case 'flash': cue('cast_flash', e.x); break;
+      case 'quell': cue('hit_eclipse', e.x); break;
+      case 'minion': cue(e.stage === 'out' ? 'atk_brood' : 'foe_death', e.x); break;
       case 'roll': cue('atk_drummer', e.x); break;
       case 'income': case 'coins': cue('coin', e.x); break;
       case 'mend': this.say('Tổ được vá lại 1 máu', 'good', 1.6); break;
@@ -601,7 +631,7 @@ export class BattleScreen {
     if (this.panel.hidden === !!t) { this.panel.hidden = !t; this.cards.hidden = !!t; this.waves.hidden = !!t; toggle(this.root, 'inspecting', !!t); }
     if (!t) { this.keys.panel = ''; return; }
     const next = t.level + 1, price = b.priceOf(t), rich = b.cash >= price, full = costTo(t.unit, next);
-    const key = [t.id, t.level, t.branch, t.target, rich, price, this.previewBranch, Math.round(t.damage / 50), t.kills, t.earned].join();
+    const key = [t.id, t.level, t.branch, t.target, rich, price, this.previewBranch, Math.round(t.damage / 50), t.kills, t.earned, t.fed, t.echoes.map((e) => `${e.model}${e.level}${e.branch}`).join('+')].join();
     if (key === this.keys.panel) return;
     const sameTower = this.keys.panel.startsWith(`${t.id},${t.level},`), top = this.panel.scrollTop, focus = (document.activeElement as HTMLElement | null)?.dataset.f;
     this.keys.panel = key;
@@ -630,12 +660,13 @@ export class BattleScreen {
     }
     const fork = next === 3 && b.config.maxLevel >= 3;
     this.panel.replaceChildren(
-      h('div.head', null, this.app.art.portrait(form, 54, { skin }), h('div', null, h('b', null, formName(t.unit, t.branch)), h('small', null, `Cấp ${t.level}${t.star > 1 ? ` · ${t.star}★` : ''} · ${t.branch ? u.branches[t.branch].role : u.role}`)), h('button.sq', { 'aria-label': 'Đóng', 'data-back': '1', onclick: () => this.select(0) }, icon('close'))),
+      h('div.head', null, this.app.art.portrait(form, 54, { skin }), h('div', null, h('b', null, formName(t.unit, t.branch)), h('small', null, `Cấp ${t.level}${t.star > 1 ? ` · ${t.star}★` : ''} · ${s.echo ? (t.echoes.length ? `Chép ${t.echoes.map((e) => formName(e.unit, e.branch)).join(', ')}` : 'Chưa có cua để chép') : t.branch ? u.branches[t.branch].role : u.role}`)), h('button.sq', { 'aria-label': 'Đóng', 'data-back': '1', onclick: () => this.select(0) }, icon('close'))),
       next > 5 || next > b.config.maxLevel ? stats(s) : '',
       buy,
+      this.copyPicker(t) ?? '',
       fork ? '' : h('p.tags', null, effectTags(s).join(' · ')),
       picksTargets(s) ? h('div.seg', { role: 'group', 'aria-label': 'Ưu tiên mục tiêu' }, TARGET_MODES.map((m) => h('button', { 'aria-pressed': String(t.target === m), title: TARGET_TEXT[m].hint, 'data-f': m, onclick: () => { b.setTarget(t.id, m); this.app.patch({ presets: { ...this.app.profile.presets, [t.unit]: m } }); } }, TARGET_TEXT[m].name))) : '',
-      h('div.foot', null, h('small', null, s.income ? `Đã kiếm ${num(t.earned)} xu` : isSupport(t.unit) ? `Đang giúp ${this.auraNow(t)?.helped.length ?? 0} cua, tự gây ${num(t.damage)}` : `Đã gây ${num(t.damage)}, hạ ${t.kills}`), h('button.btn.sell', { 'data-f': 'sell', 'data-quiet': '1', title: `Hoàn ${Math.round((b.refundOf(t) / Math.max(1, t.spent)) * 100)}% tổng đã chi`, onclick: () => this.sell(t) }, icon('sell'), `Bán +${num(b.refundOf(t))}`)));
+      h('div.foot', null, h('small', null, s.income ? `Đã kiếm ${num(t.earned)} xu` : isSupport(t.unit) ? `Đang giúp ${this.auraNow(t)?.helped.length ?? 0} cua, tự gây ${num(t.damage)}` : t.fed ? `Đã nuốt ${t.fed}, đang +${Math.round(t.fed * DEVOUR.bonus * 100)}%. Đã gây ${num(t.damage)}` : `Đã gây ${num(t.damage)}, hạ ${t.kills}`), h('button.btn.sell', { 'data-f': 'sell', 'data-quiet': '1', title: `Hoàn ${Math.round((b.refundOf(t) / Math.max(1, t.spent)) * 100)}% tổng đã chi`, onclick: () => this.sell(t) }, icon('sell'), `Bán +${num(b.refundOf(t))}`)));
     if (sameTower) this.panel.scrollTop = top;
     if (focus) this.panel.querySelector<HTMLElement>(`[data-f="${focus}"]`)?.focus({ preventScroll: true });
   }

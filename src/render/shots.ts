@@ -63,6 +63,20 @@ export function drawBolt(g: G, f: Fx, q: Projectile, x: number, y: number, dir: 
       else { g.globalAlpha = 0.35; g.fillStyle = '#bfeaff'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.globalAlpha = 1; g.strokeStyle = '#f2fcff'; g.lineWidth = 2; g.stroke(); }
       break;
     }
+    case 'hourglass': {
+      if (f.has('fx_sand_clock')) { g.rotate(now * 9 - dir); f.stamp(g, 'fx_sand_clock', 0, 0, 24); }
+      else { g.fillStyle = '#ffd98a'; g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill(); }
+      if (Math.random() < 0.6) f.particle({ x, y, life: 0.3, size: 3.4, color: '#f1c777', alpha: 0.8 });
+      break;
+    }
+    case 'abyss': {
+      const r = branch === 'se' ? 12 : 16;
+      g.rotate(now * 4 - dir);
+      if (f.has('fx_void_orb')) f.stamp(g, 'fx_void_orb', 0, 0, r * 2.4);
+      else { g.fillStyle = '#7a3cff'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.fillStyle = '#140a2c'; g.beginPath(); g.arc(0, 0, r * 0.65, 0, TAU); g.fill(); }
+      f.particle({ x, y, life: 0.35, size: r * 0.8, grow: -12, color: '#6a35d9', alpha: 0.5 });
+      break;
+    }
     case 'boomer': {
       const r = branch === '_b' ? 21 : 16;
       g.rotate(now * (q.leg === 'back' ? -17 : 17) - dir);

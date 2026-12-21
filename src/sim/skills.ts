@@ -28,7 +28,7 @@ function spikes(b: Battle, t: Tower): void {
   const at = b.paths.map((p) => p.nearest(t.x, t.y)).sort((x, y) => x.distance - y.distance)[0]!, s = b.statsOf(t), k = SKILL.urchinSpikes;
   if (at.distance > b.reach(t, s)) return;
   const old = b.zones.find((z) => z.towerId === t.id && z.kind === 'thorn'), dps = (s.damage * b.powerOf(t) * k.share) / (s.shared ? s.maxTargets : 1);
-  if (old) { old.left = k.dur; old.dps = dps; } else b.addZone({ towerId: t.id, unit: t.unit, key: formOf(t.unit, t.branch), kind: 'thorn', x: at.x, y: at.y, r: k.radius, dps, left: k.dur });
+  if (old) { old.left = k.dur; old.dps = dps; } else b.addZone({ towerId: t.id, unit: t.unit, key: b.keyOf(t), kind: 'thorn', x: at.x, y: at.y, r: k.radius, dps, left: k.dur });
 }
 
 export function afterHit(b: Battle, f: Foe, p: Payload, unit: UnitId): void {
@@ -48,7 +48,7 @@ export function onKill(b: Battle, f: Foe, blow: Blow, t: Tower | undefined): voi
   }
   if (t && t.unit === 'crab_hexer' && t.star >= 3 && blow.via === 'acid') {
     const s = b.statsOf(t), burst = SKILL.hexerBurst;
-    b.emit({ type: 'splash', x: f.x, y: f.y, r: burst.radius, form: blow.key });
+    b.emit({ type: 'splash', x: f.x, y: f.y, r: burst.radius, form: formOf(t.unit, t.branch) });
     if (s.dot) for (const o of b.near4(f.x, f.y, burst.radius, burst.max, f)) addDot(o, 'acid', { towerId: t.id, key: blow.key }, t.unit, s.dot.dps * burst.share, burst.dur);
   }
   const hunter = f.markLeft > 0 ? b.tower(f.markBy) : undefined;
@@ -80,12 +80,21 @@ export function bubbleStep(b: Battle): void {
   for (const f of b.foes) {
     const u = f.bubble;
     if (!u || !f.alive || (u.left -= TICK) > 1e-9) continue;
-    const t = b.tower(u.towerId), loss = f.boss ? Math.min(u.bossCap, f.maxHp * u.bossPct) : Math.min(u.cap, f.maxHp * u.pct), key = t ? formOf(t.unit, t.branch) : 'crab_bubble_base';
+    const t = b.tower(u.towerId), loss = f.boss ? Math.min(u.bossCap, f.maxHp * u.bossPct) : Math.min(u.cap, f.maxHp * u.pct), key = t ? b.keyOf(t) : 'crab_bubble_base';
     b.emit({ type: 'pop', x: f.x, y: f.y });
-    b.hurt(f, loss, { key, towerId: u.towerId, form: loss ? key : '', primary: false, via: 'pop' });
+    b.hurt(f, loss, { key, towerId: u.towerId, form: loss ? 'crab_bubble_base' : '', primary: false, via: 'pop' });
     f.bubble = null;
     if (t && t.star >= 3) for (const o of b.near4(f.x, f.y, SKILL.bubbleWet, 99)) { wet(o, WET); react(b, o, { towerId: t.id, key }); }
   }
+}
+
+/** Water over a foe that is about to disturb the crabs: the attempt is off, and it stays quiet for a while. */
+export function quell(b: Battle, f: Foe): void {
+  f.hush = SKILL.leviathanHush;
+  const s = b.boss, c = s?.foeId === f.id ? s.casts[0] : undefined;
+  if (!c || c.stage !== 'warn' || c.phase.kind !== 'jam') return;
+  s!.casts.shift();
+  b.emit({ type: 'quell', foeId: f.id, x: f.x, y: f.y });
 }
 
 /** Skills on a clock. They only count time while a wave is on the field, so waiting never charges them. */
@@ -97,6 +106,15 @@ export function skillStep(b: Battle, t: Tower): void {
     t.skillT = 0;
     for (const o of reached(b, t.x, t.y, b.reach(t), t)) o.cooldown = Math.min(o.cooldown, 0);
     b.emit({ type: 'roll', towerId: t.id, x: t.x, y: t.y });
+    return;
+  }
+  if (t.unit === 'crab_beacon') {
+    t.skillT += TICK;
+    const list = t.skillT < SKILL.beaconFlash.every - 1e-9 ? [] : b.foes.filter((f) => f.alive && !f.boss);
+    if (!list.length) return;
+    t.skillT = 0;
+    b.emit({ type: 'flash', x: t.x, y: t.y });
+    for (const f of list) freeze(b, f, SKILL.beaconFlash.freeze, t.id);
     return;
   }
   if (t.unit !== 'crab_eclipse') return;

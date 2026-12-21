@@ -65,6 +65,8 @@ export function fade(f: Foe): void {
   if (f.buffLeft > 0 && (f.buffLeft -= TICK) <= EPS) { f.buffLeft = 0; f.buffPts = 0; }
   if (f.rootLeft > 0 && (f.rootLeft -= TICK) <= EPS) f.rootLeft = 0;
   if (f.freezeLeft > 0 && (f.freezeLeft -= TICK) <= EPS) f.freezeLeft = 0;
+  if (f.held > 0 && (f.held -= TICK) <= EPS) f.held = 0;
+  if (f.hush > 0) f.hush -= TICK;
   if (f.rootEcho > 0) f.rootEcho -= TICK;
   if (f.wetLeft > 0 && (f.wetLeft -= TICK) <= EPS) { f.wetLeft = 0; f.soak = 0; }
   if (f.markLeft > 0 && (f.markLeft -= TICK) <= EPS) { f.markLeft = 0; f.markPct = 0; }
@@ -73,7 +75,7 @@ export function fade(f: Foe): void {
 }
 
 export function speedOf(f: Foe): number {
-  if (f.rootLeft > 0) return 0;
+  if (f.rootLeft > 0 || f.held > 0) return 0;
   const floor = f.boss ? COMBAT.bossSlowFloor : COMBAT.creepSlowFloor;
   return f.speed * Math.max(floor, 1 - f.slowPct) * (f.rage && f.hp < f.maxHp * 0.5 ? 1 + f.rage : 1);
 }

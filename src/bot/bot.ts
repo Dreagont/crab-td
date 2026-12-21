@@ -1,8 +1,9 @@
 import { BOSSES, ENEMIES, isBossId } from '../data/enemies';
 import { HORN, PLACE } from '../data/rules';
 import { GROUND_KINDS, type Branch, type FoeId, type LevelStats, type UnitId } from '../data/types';
-import { UNITS, costTo, formOf, isSupport, statsOf } from '../data/units';
+import { UNITS, costTo, echoOf, formOf, isSupport, statsOf } from '../data/units';
 import type { Battle, Tower } from '../sim/battle';
+import { modelsNear } from '../sim/echo';
 import { Rng } from '../sim/rng';
 
 export type Policy = 'active' | 'spam' | 'single' | 'random';
@@ -56,6 +57,9 @@ export class Bot {
     return v;
   }
 
+  /** Road a crab works on from a spot: all of it for those that reach everywhere. */
+  private road(at: Spot, s: LevelStats): number { return s.everywhere ? this.b.paths.reduce((n, p) => n + p.length, 0) / this.b.paths.length : this.cover(at, s.range); }
+
   /** What the next waves are made of, weighted by how much each kind threatens the nest. */
   private threat(): Threat {
     const b = this.b, waves = b.config.waves.slice(Math.max(0, b.nextWave - b.active.length), b.nextWave + 2);
@@ -81,18 +85,22 @@ export class Bot {
   private dps(s: LevelStats, k: Kind, rivals: number): number {
     if (s.kind === 'none' || (k.fly && GROUND_KINDS.includes(s.kind))) return 0;
     const step = k.spacing * k.speed, crowd = k.boss ? 1 : k.count / 2;
-    const reach = s.kind === 'cone' || s.kind === 'pierce' || s.kind === 'boomerang' ? s.range * 0.8 : s.kind === 'chain' ? (s.bounce ?? 0) * 2 : s.kind === 'nova' || s.kind === 'sweep' ? s.range * 1.3 : (s.radius ?? 0) * (s.kind === 'trap' ? 1 : 2);
+    if (s.kind === 'brood') return s.damage * Math.min(s.minion!.max, crowd) * (1 - k.armor) * (k.boss ? 0.2 : 1);
+    if (s.kind === 'beam') return s.damage * (1 + (s.beam!.to - 1) * (k.boss ? 0.95 : 0.55)) * Math.min(s.beam!.arms, crowd, (s.range * 1.6) / step + 1) * (1 - k.armor);
+    const reach = s.everywhere ? 4000 : s.kind === 'dash' || s.kind === 'cone' || s.kind === 'pierce' || s.kind === 'boomerang' ? s.range * 0.8 : s.kind === 'chain' ? (s.bounce ?? 0) * 2 : s.kind === 'nova' || s.kind === 'sweep' ? s.range * 1.3 : (s.radius ?? 0) * (s.kind === 'trap' ? 1 : 2);
     // A mine goes off under whoever comes first, so only the ones right behind are caught with it.
     const packed = Math.min(s.volley ? s.volley : s.maxTargets, crowd, s.volley ? (s.range * 1.6) / step + 1 : 1 + reach / step), hits = s.shared ? 1 : 1 + Math.max(0, packed - 1) * s.secondary;
     const armor = 1 - Math.max(0, k.armor - (s.pen ?? 0));
     if (s.kind === 'pool') return s.damage * Math.min(s.pool!.max, s.pool!.dur / s.period) * Math.min(crowd, (s.pool!.radius * 2) / step + 0.4) * (1 - k.armor * 0.5);
     const focus = 1 + (s.nth ? s.nth.bonus / s.nth.every : 0), ramp = s.ramp ? 1 + s.ramp.cap * (k.boss ? 0.95 : 0.3) : 1, miss = s.kind === 'shell' && k.speed > 60 ? 0.6 : 1;
-    const legs = s.kind === 'boomerang' ? 1.8 + (s.back ?? 0) * 0.9 : 1, many = (s.arms ?? 1) * (s.trap?.count ?? 1);
+    const legs = s.kind === 'boomerang' ? 1.8 + (s.back ?? 0) * 0.9 : 1, many = (s.arms ?? 1) * (s.trap?.count ?? 1) * (s.breath ?? 1);
     let v = (s.damage * focus * ramp * hits * miss * armor * legs * many) / s.period;
     // Acid of one unit type does not stack, so a second Hexer mostly adds coverage. The same goes for fire and thorns.
     const wide = s.radius || s.volley ? hits : 1, over = (x: { dps: number; dur: number } | undefined) => (x ? x.dps * Math.min(1, x.dur / s.period) : 0);
-    v += ((s.dot?.dps ?? 0) + over(s.burn) + over(s.thorn)) * wide * (1 - k.armor * 0.5) / (1 + rivals * 0.8);
+    v += ((s.dot?.dps ?? 0) + over(s.burn) + over(s.thorn) + over(s.crush)) * wide * (1 - k.armor * 0.5) / (1 + rivals * 0.8);
     if (s.bubble) v += ((k.boss ? Math.min(s.bubble.bossCap, k.hp * s.bubble.bossPct) : Math.min(s.bubble.cap, k.hp * s.bubble.pct)) * Math.min(s.volley ?? 1, crowd)) / s.period;
+    if (s.devour) v = v * 1.15 + (k.boss ? 0 : (Math.min(k.hp, s.devour.below) * 0.8) / s.devour.every);
+    if (s.hole && !k.fly) v += ((s.hole.dps * s.hole.dur) / s.hole.every) * Math.min(crowd, (s.hole.radius * 2) / step + 1) * (1 - k.armor * 0.5);
     if (s.execute) v *= k.boss ? 1 + s.execute.boss * 0.3 : 1 + s.execute.at * 0.8;
     return v;
   }
@@ -100,7 +108,9 @@ export class Bot {
 
   /** What one crab adds while the next waves walk past it: its own damage, and what it makes the others do. */
   private worth(unit: UnitId, s: LevelStats, at: Spot, th: Threat, t?: Tower): number {
-    const b = this.b, cover = this.cover(at, s.range), peers = b.towers.filter((o) => o !== t), rivals = peers.filter((o) => o.unit === unit).length;
+    const b = this.b;
+    if (s.echo) return modelsNear(b, at.x, at.y, s.range, s.echo.count, t?.picks).reduce((sum, m) => { const q = echoOf(m.unit, m.level, m.branch, 1, s.echo!.share, s.echo!.effects); return sum + this.damageOf(q, this.road(at, q), th, 0); }, 0);
+    const cover = this.road(at, s), peers = b.towers.filter((o) => o !== t), rivals = peers.filter((o) => o.unit === unit).length;
     let value = this.damageOf(s, cover, th, rivals);
     const share = cover / th.speed, plain = th.boss ? 0.7 : 1;
     const team = peers.reduce((sum, o) => { const q = b.statsOf(o); return sum + q.damage / q.period; }, 0);
@@ -109,13 +119,16 @@ export class Bot {
     if (s.armorBreak) value += (team * Math.min(s.armorBreak.pts, th.armor) * share * 0.5) / also((q) => q.armorBreak);
     const held = s.root ?? s.bubble?.dur;
     if (held) value += (team * Math.min(1, held / s.period) * share * Math.min(1, (s.volley ?? s.maxTargets) / 4 + 0.15) * 0.5 * (th.boss ? 0.4 : 1)) / also((q) => q.root ?? q.bubble);
-    if (s.push) value += (team * share * 0.05 * Math.min(1, s.maxTargets / 4) * plain) / also((q) => q.push);
+    if (s.minion) value += (team * share * 0.4 * plain * Math.min(1, (s.minion.block * s.minion.max * s.minion.hp) / 1600)) / also((q) => q.minion);
+    if (s.stasis) value += team * (s.stasis.dur / s.stasis.every) * share * 0.8 * plain;
+    if (s.push) value += (team * share * 0.05 * Math.min(2, s.push / 30) * Math.min(1, s.maxTargets / 4) * plain) / also((q) => q.push);
     if (s.mark) value += (team * s.mark.pct * Math.min(1, s.mark.dur / s.period) * share * Math.min(1, (s.volley ?? 1) / 4 + 0.2) * 0.8) / also((q) => q.mark);
     if (s.wet && !peers.some((o) => b.statsOf(o).wet) && b.squad.some((u) => u === 'crab_storm' || u === 'crab_frost')) value *= 1.08;
-    if (s.aura) for (const o of peers) {
+    const lent = s.aura ?? (s.surge ? { haste: (s.surge.haste * s.surge.dur) / s.surge.every } : null);
+    if (lent) for (const o of peers) {
       if (isSupport(o.unit) || Math.hypot(o.x - at.x, o.y - at.y) > s.range) continue;
-      const q = b.statsOf(o), own = this.damageOf(q, this.cover(this.standOf(o), q.range), th, 0), had = this.lentTo(o, t);
-      value += own * (Math.max(0, (s.aura.haste ?? 0) - had.haste) + Math.max(0, Math.max(s.aura.damage ?? 0, s.aura.whole ?? 0) - had.damage) + Math.max(0, (s.aura.range ?? 0) - had.range) * 1.2);
+      const q = b.statsOf(o), own = this.damageOf(q, this.road(this.standOf(o), q), th, 0), had = this.lentTo(o, t);
+      value += own * (Math.max(0, (lent.haste ?? 0) - had.haste) + Math.max(0, Math.max(lent.damage ?? 0, lent.whole ?? 0) - had.damage) + Math.max(0, (lent.range ?? 0) - had.range) * 1.2);
     }
     return value;
   }
@@ -140,13 +153,13 @@ export class Bot {
   /** What a crab of this kind is right after it lands. */
   private fresh(unit: UnitId): LevelStats { return statsOf(unit, 0, null, this.b.config.stars[unit] ?? 1); }
 
-  private bestSpot(range: number, support = false): Spot | null {
+  private bestSpot(range: number, support = false, copies = 0): Spot | null {
     let best: Spot | null = null, bv = -1;
     for (const s of this.spots) {
       if (this.b.towers.some((t) => Math.hypot(t.x - s.x, t.y - s.y) < PLACE.spacing)) continue;
       // Supports go where the money already stands; everyone else where the road is longest.
       const near = support ? this.b.towers.reduce((n, t) => n + (!isSupport(t.unit) && Math.hypot(t.x - s.x, t.y - s.y) <= range ? t.spent : 0), 0) : 0;
-      const v = (support ? near + this.cover(s, range) * 0.2 : this.cover(s, range)) * (1 + this.rng.next() * 0.06);
+      const v = (copies ? modelsNear(this.b, s.x, s.y, range, copies).reduce((n, m) => n + m.spent, 1) * (40 + this.cover(s, 130)) : support ? near + this.cover(s, range) * 0.2 : this.cover(s, range)) * (1 + this.rng.next() * 0.06);
       if (v > bv) { best = s; bv = v; }
     }
     return best;
@@ -185,7 +198,7 @@ export class Bot {
     for (const unit of b.squad) {
       const issue = b.buyIssue(unit);
       if (issue && issue !== 'cash') continue;
-      const s = this.fresh(unit), helper = isSupport(unit), spot = this.bestSpot(s.range, helper || !!s.income);
+      const s = this.fresh(unit), helper = isSupport(unit), spot = this.bestSpot(s.range, helper || !!s.income, s.echo?.count);
       if (!spot) continue;
       const cost = costTo(unit, 0), run = () => b.place(unit, spot.x, spot.y).ok;
       if (s.income) { traders.push({ coins: this.coins(s, null), cost, run }); continue; }

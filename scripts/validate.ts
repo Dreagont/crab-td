@@ -17,21 +17,21 @@ import { ACHIEVEMENTS } from '../src/meta/progression';
 import { Battle } from '../src/sim/battle';
 
 /** What this build is supposed to contain. Raised together with the content, never to hide a gap. */
-const EXPECT = { units: 19, foes: 10, bosses: 4, stages: 20 };
+const EXPECT = { units: 28, foes: 10, bosses: 4, stages: 20 };
 const errors: string[] = [];
 const check = (ok: boolean, text: string): void => { if (!ok) errors.push(text); };
 const opt = (highest: number) => ({ runId: 'v', seed: 1, squad: [...COMMONS] as UnitId[], highest });
 
 // ---- Tables -------------------------------------------------------------------------------------
 check(UNIT_IDS.length === EXPECT.units && ENEMY_IDS.length === EXPECT.foes && BOSS_IDS.length === EXPECT.bosses, 'sai số lượng cua, địch hoặc trùm');
-/** What a crab is paid for: damage, coins, or how much it lends to the others. */
-const job = (u: UnitId, s: ReturnType<typeof statsOf>): number => (s.income ? s.income * (1 + (s.discount ?? 0) * 10) : isSupport(u) ? singleDps(s) + ((s.aura?.haste ?? 0) + (s.aura?.damage ?? 0) + (s.aura?.range ?? 0)) * 1000 + s.range : singleDps(s) + (s.bubble?.cap ?? 0));
+/** What a crab is paid for: damage, coins, how much it lends to the others, how much it copies, or how much its guards can take. */
+const job = (u: UnitId, s: ReturnType<typeof statsOf>): number => (s.income ? s.income * (1 + (s.discount ?? 0) * 10) : s.echo ? s.echo.share * s.echo.count : isSupport(u) ? singleDps(s) + ((s.surge?.haste ?? 0) + (s.stasis?.dur ?? 0) + (s.aura?.haste ?? 0) + (s.aura?.damage ?? 0) + (s.aura?.range ?? 0)) * 1000 + s.range : singleDps(s) + (s.bubble?.cap ?? 0) + (s.minion?.hp ?? 0) + (s.devour?.below ?? 0));
 for (const u of UNIT_IDS) {
   const d = UNITS[u];
   check(d.costs.length === 6 && d.costs.every((c) => c > 0), `${u}: giá phải có 6 mức dương`);
   for (const b of ['a', 'b'] as const) for (let l = 0; l < 6; l++) {
     const s = statsOf(u, l, b);
-    check((s.damage > 0 || s.kind === 'none') && s.period > 0.1 && s.range >= 80 && s.range <= 250, `${u} cấp ${l}${b}: chỉ số lạ`);
+    check((s.damage > 0 || s.kind === 'none') && s.period > 0.1 && s.range >= 80 && (s.range <= 250 || !!s.everywhere), `${u} cấp ${l}${b}: chỉ số lạ`);
     if (l && l !== 3) check(job(u, s) > job(u, statsOf(u, l - 1, b)), `${u} cấp ${l}${b}: lên cấp mà yếu đi`);
   }
 }

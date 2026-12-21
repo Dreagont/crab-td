@@ -5,6 +5,7 @@ import { formOf } from '../data/units';
 import type { Battle, BattleEvent, Foe, Projectile, Tower } from '../sim/battle';
 import { ANIM, FOE_SIZE, foeSize } from './anim';
 import type { Assets, Sprite } from './assets';
+import { drawAlone, drawBeams, drawBreath, drawCopies, drawLight, drawTide, minionAt } from './deep';
 import { drawAura, drawFoeState, drawMark, drawPlates, drawStars, drawTraps, drawZones, nightVeil } from './field';
 import { CAPS, Fx, easeOut, type Level } from './fx';
 import { drawBlade, drawBolt, drawLob } from './shots';
@@ -26,8 +27,10 @@ export interface Overlay {
   hints: boolean;
   /** The support being placed or looked at, its reach, and the crabs it would help. */
   aura: { x: number; y: number; r: number; helped: readonly { x: number; y: number }[] } | null;
+  /** The mirror being placed or looked at, and whom it copies. */
+  copies: { x: number; y: number; models: readonly { x: number; y: number }[] } | null;
 }
-export const NO_OVERLAY: Overlay = { ghost: null, selected: 0, nextRange: 0, horn: null, hints: false, aura: null };
+export const NO_OVERLAY: Overlay = { ghost: null, selected: 0, nextRange: 0, horn: null, hints: false, aura: null, copies: null };
 interface Look { level: Level; shake: boolean; reduced: boolean; numbers: boolean; worn: Partial<Record<UnitId, SkinId>> }
 interface Corpse { type: FoeId; x: number; y: number; facing: 1 | -1; t: number; max: number; size: number }
 
@@ -102,6 +105,7 @@ export class Renderer {
     this.overheads(b, alpha);
     if (this.look.numbers) this.fx.drawTexts(g);
     if (o.aura) drawAura(g, o.aura, o.aura.r, o.aura.helped, this.now, this.look.reduced);
+    if (o.copies) drawCopies(g, o.copies, o.copies.models, this.now, this.look.reduced);
     if (o.ghost) this.ghost(b, o.ghost);
     if (o.horn) this.hornAim(o.horn);
     if (this.showAreas) this.debug(b);
@@ -185,6 +189,10 @@ export class Renderer {
       const p = this.footOf(b, f, alpha);
       list.push({ y: p.y + f.lane * 0.1, draw: () => this.foeBody(f, p, dt) });
     }
+    for (const m of b.minions) {
+      const p = minionAt(m, alpha), size = m.big ? 66 : 38, strike = Math.max(0, 1 - (b.time - m.hitAt) * 6), hop = m.walkLeft > 0 && !this.look.reduced ? Math.abs(Math.sin(this.now * 14 + m.id)) * 4 : 0;
+      list.push({ y: p.y + 8, draw: () => { this.shadow(p.x, p.y + 8, size * 0.36); this.put(this.sprite(m.big ? 'minion_guardian_idle' : 'minion_crablet_idle', size, { flip: m.facing < 0 }), p.x + m.facing * strike * 5, p.y + 10 - hop, 1 + strike * 0.06, 1 - strike * 0.06); } });
+    }
     for (const w of b.wards) list.push({ y: w.y + 10, draw: () => { const k = Math.min(1, w.left * 3); this.shadow(w.x, w.y + 8, 26); this.put(this.sprite('prop_ice_cluster', 70), w.x, w.y + 12, 1, k); } });
     for (const c of this.corpses) { c.t += dt; list.push({ y: c.y + 9, draw: () => this.corpse(c) }); }
     if (this.corpses.some((c) => c.t >= c.max)) this.corpses = this.corpses.filter((c) => c.t < c.max);
@@ -200,7 +208,8 @@ export class Renderer {
 
   private tower(b: Battle, t: Tower, alpha: number): void {
     const a = ANIM[t.unit], s = b.statsOf(t), time = b.time + alpha / 30;
-    const whirl = s.kind === 'sweep', turn = whirl ? t.angle + (t.spinning ? ((alpha - 1) * TAU * b.rateOf(t)) / (30 * s.period) : 0) : 0;
+    const blades = [t, ...t.echoes].filter((o) => { const k = b.statsOf(o); return k.kind === 'sweep' && !k.everywhere; });
+    const whirl = s.kind === 'sweep' && !s.everywhere, turn = whirl ? t.angle + (t.spinning ? ((alpha - 1) * TAU * b.rateOf(t)) / (30 * s.period) : 0) : 0;
     const flip = whirl && t.spinning ? Math.cos(turn) < 0 : t.aimX < -0.12, molt = time - t.moltAt;
     let form = formOf(t.unit, t.branch), pose = 'idle', ox = 0, oy = 0, kx = 1, ky = 1, white = false;
     const sinceFire = time - t.firedAt;
@@ -224,12 +233,16 @@ export class Renderer {
     const size = TOWER_SIZE * (1 + t.level * 0.022), x = t.x + ox, y = t.y + TOWER_FOOT + oy;
     this.shadow(t.x, t.y + TOWER_FOOT - 2, 29);
     this.put(this.sprite(`${form}_${pose}`, size, { flip, skin: this.look.worn[t.unit] ?? null, white }), x, y, kx, ky);
-    if (whirl) {
-      const range = b.reach(t, s) - 14, g = this.g;
-      for (let i = 0; i < (s.arms ?? 1); i++) {
-        const at = turn + (i * TAU) / (s.arms ?? 1), px = t.x + Math.cos(at) * range, py = t.y - 6 + Math.sin(at) * range;
-        if (t.spinning && !this.look.reduced) { g.globalAlpha = 0.35; g.strokeStyle = '#ffd9a0'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(t.x, t.y - 6, range, at - 0.9, at - 0.1); g.stroke(); g.globalAlpha = 1; }
-        g.save(); g.translate(t.spinning ? px : t.x + 24, t.spinning ? py : t.y - 26); g.rotate(t.spinning ? this.now * 16 : 0.6); drawBlade(g, this.fx, 17); g.restore();
+    if (t.charge > 0.3) {
+      const g = this.g, k = t.charge / (s.charge ?? 8);
+      g.globalAlpha = 0.9; g.strokeStyle = k > 0.98 ? '#ffffff' : '#7fd8ff'; g.lineWidth = 3.5; g.lineCap = 'round'; g.beginPath(); g.arc(t.x, t.y - 8, 34, -Math.PI / 2, -Math.PI / 2 + TAU * k); g.stroke(); g.globalAlpha = 1;
+    }
+    for (const w of blades) {
+      const ws = b.statsOf(w), range = b.reach(w, ws) - 14, g = this.g, at0 = w === t ? turn : w.angle + (w.spinning ? ((alpha - 1) * TAU * b.rateOf(w)) / (30 * ws.period) : 0);
+      for (let i = 0; i < (ws.arms ?? 1); i++) {
+        const at = at0 + (i * TAU) / (ws.arms ?? 1), px = t.x + Math.cos(at) * range, py = t.y - 6 + Math.sin(at) * range;
+        if (w.spinning && !this.look.reduced) { g.globalAlpha = 0.35; g.strokeStyle = '#ffd9a0'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(t.x, t.y - 6, range, at - 0.9, at - 0.1); g.stroke(); g.globalAlpha = 1; }
+        g.save(); g.translate(w.spinning ? px : t.x + 24, w.spinning ? py : t.y - 26); g.rotate(w.spinning ? this.now * 16 : 0.6); drawBlade(g, this.fx, 17); g.restore();
       }
     }
   }
@@ -266,7 +279,15 @@ export class Renderer {
   }
 
   private shots(b: Battle, alpha: number): void {
-    const g = this.g;
+    const g = this.g, calm = this.look.reduced, eye = (id: number) => { const f = b.foe(id); if (!f) return null; const p = this.footOf(b, f, alpha); return { x: p.x, y: p.y - foeSize(f) * 0.3 }; };
+    for (const q of b.tides) drawTide(g, this.fx, b, q, alpha, calm);
+    for (const t of b.towers) for (const o of [t, ...t.echoes]) {
+      if (!o.beams.length && o.breathLeft <= 0 && !(o.unit === 'crab_beacon' && o.spinning)) continue;
+      const s = b.statsOf(o), m = this.assets.muzzle(`${formOf(t.unit, t.branch)}_impact`, t.aimX < 0), size = TOWER_SIZE * (1 + t.level * 0.022), from = { x: t.x + m[0] * size, y: t.y + TOWER_FOOT + m[1] * size };
+      if (o.beams.length) drawBeams(g, b, o, from, eye, this.now, calm);
+      if (o.breathLeft > 0) drawBreath(g, this.fx, o, { x: t.x, y: t.y - 6 }, s.cone ?? 60, b.reach(o, s), this.now, calm);
+      if (s.kind === 'sweep' && s.everywhere) drawLight(g, t, o.angle + ((alpha - 1) * TAU * b.rateOf(o)) / (30 * s.period), s.arms ?? 1, calm);
+    }
     for (const q of b.projectiles) {
       const x = q.px + (q.x - q.px) * alpha, y = q.py + (q.y - q.py) * alpha, m = this.muzzleOf(b, q);
       if (q.kind === 'shell') {
@@ -304,6 +325,12 @@ export class Renderer {
       if (f.plates > 0) drawPlates(g, p.x, top - (marks.length ? 20 : 8), f.plates);
       if (f.warn === 1) { g.strokeStyle = '#8fb8ff'; g.lineWidth = 2.5; g.globalAlpha = 0.5 + Math.sin(this.now * 18) * 0.4; g.beginPath(); g.arc(p.x, p.y - 9, WARDER.radius, 0, TAU); g.stroke(); g.globalAlpha = 1; }
     }
+    for (const m of b.minions) {
+      if (m.hp >= m.maxHp - 0.5) continue;
+      const p = minionAt(m, alpha), w = m.big ? 44 : 24, top = p.y - (m.big ? 46 : 24);
+      g.fillStyle = 'rgba(16,24,44,.86)'; g.fillRect(p.x - w / 2 - 1.5, top - 1.5, w + 3, 6);
+      g.fillStyle = '#6fe08a'; g.fillRect(p.x - w / 2, top, (w * Math.max(0, m.hp)) / m.maxHp, 3);
+    }
     for (const t of b.towers) {
       const n = t.level, y = t.y + TOWER_FOOT + 9;
       if (t.jamLeft > 0) {
@@ -311,6 +338,9 @@ export class Renderer {
         g.beginPath(); g.arc(t.x, t.y - 6, 30, this.now * 3, this.now * 3 + 3.6); g.stroke(); g.globalAlpha = 1;
         this.mark('jam', t.x, t.y - 48, Math.min(1, t.jamLeft / 3));
       }
+      if (t.surgeLeft > 0) { g.globalAlpha = 0.85; g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.lineCap = 'round'; const a = this.look.reduced ? 0 : this.now * 9; g.beginPath(); g.arc(t.x, t.y - 6, 32, a, a + 1.6); g.moveTo(t.x + Math.cos(a + 3.14) * 32, t.y - 6 + Math.sin(a + 3.14) * 32); g.arc(t.x, t.y - 6, 32, a + 3.14, a + 4.74); g.stroke(); g.globalAlpha = 1; }
+      if (t.unit === 'crab_mirror' && !t.echoes.length) drawAlone(g, t.x, t.y - 50);
+      if (t.fed > 0) { g.fillStyle = 'rgba(28,12,60,.88)'; g.beginPath(); g.roundRect(t.x - 14, t.y - 54, 28, 13, 6.5); g.fill(); g.fillStyle = '#d7b8ff'; g.font = '800 10px "Baloo 2", sans-serif'; g.textAlign = 'center'; g.fillText(`×${t.fed}`, t.x, t.y - 44); }
       drawStars(g, t.x, y + (n > 0 ? 10 : 0), t.star);
       if (n > 0) {
         const w = n * 7 + 6 + (t.branch ? 12 : 0);
@@ -426,6 +456,25 @@ export class Renderer {
       case 'mark': f.ring(e.x, e.y, 22, '#ff8a5c', 0.3, { width: 3 }); break;
       case 'trap': f.burst(4, e.x, e.y + 2, 60, { color: '#e8cf98', size: 4, life: 0.3, drag: 3 }); break;
       case 'roll': { const t = b.tower(e.towerId); if (t) f.ring(e.x, e.y, b.reach(t), '#ffd98a', 0.5, { width: 8, priority: true, fill: 0.12 }); break; }
+      case 'dash': {
+        const len = Math.hypot(e.tx - e.x, e.ty - e.y), a = Math.atan2(e.ty - e.y, e.tx - e.x), heavy = e.form.endsWith('_b');
+        f.streak(e.x, e.y - 8, e.tx, e.ty - 8, '#dff4ff', heavy ? 15 : 10, 0.24); f.streak(e.x, e.y - 8, e.tx, e.ty - 8, heavy ? '#ffcf6b' : '#5ec8ff', heavy ? 6 : 4, 0.3);
+        if (f.has('fx_slash_dash')) for (let i = 1; i <= (heavy ? 1 : Math.max(1, Math.round(len / 60))); i++) { const k = heavy ? 1 : i / Math.max(1, Math.round(len / 60)); f.texture('fx_slash_dash', e.x + (e.tx - e.x) * k, e.y - 8 + (e.ty - e.y) * k, heavy ? 96 : 62, 0.24, { rot: a, delay: k * 0.05, grow: 0.1 }); }
+        break;
+      }
+      case 'surge': f.ring(e.x, e.y, e.r, '#ffd98a', 0.6, { width: 8, priority: true, fill: 0.12 }); if (f.has('fx_sand_clock')) f.texture('fx_sand_clock', e.x, e.y - 14, 120, 0.7, { spin: 5, priority: true, alpha: 0.9 }); break;
+      case 'stasis': f.ring(e.x, e.y, e.r, '#bdf0ff', 0.6, { width: 9, priority: true, fill: 0.2 }); if (f.has('fx_sand_clock')) f.texture('fx_sand_clock', e.x, e.y - 14, 120, 0.7, { spin: -3, priority: true, alpha: 0.9 }); break;
+      case 'minion': if (e.stage === 'fall') { f.burst(8, e.x, e.y, 120, { color: '#ffb38a', shape: 'shard', size: e.big ? 8 : 5, gravity: 300, life: 0.4 }); f.texture('fx_smoke_puff', e.x, e.y - 6, e.big ? 60 : 36, 0.4); } else f.ring(e.x, e.y + 4, 18, '#fff1c9', 0.3, { width: 3 }); break;
+      case 'devour': {
+        const t = b.tower(e.towerId), at = t ? b.hostOf(t) : null;
+        f.texture('fx_void_orb', e.x, e.y - 8, 78, 0.45, { spin: -5, priority: true });
+        if (at) for (let i = 0; i < 9; i++) { const k = i / 9; f.particle({ x: e.x + (Math.random() - 0.5) * 24, y: e.y - 10, vx: (at.x - e.x) * (1.4 + k), vy: (at.y - 20 - e.y) * (1.4 + k), life: 0.5, size: 7, grow: -8, color: i % 2 ? '#b48bff' : '#3b1a7a' }); }
+        break;
+      }
+      case 'hole': f.ring(e.x, e.y, e.r, '#b48bff', 0.5, { width: 9, priority: true, fill: 0.25 }); this.shakeLeft = 0.1; break;
+      case 'flash': f.ring(e.x, e.y - 30, 700, '#fff3c0', 0.6, { width: 20, priority: true, fill: 0.16, from: 0.05 }); break;
+      case 'rewind': f.texture('fx_sand_clock', e.x, e.y - 10, 130, 0.8, { spin: -8, priority: true }); f.text(e.x, e.y - 60, 'Quay lại!', '#ffd98a', 18, 0, 0, 1.2); break;
+      case 'quell': f.ring(e.x, e.y, 40, '#7fd8ff', 0.4, { width: 6, priority: true }); f.text(e.x, e.y - 60, 'Dập tắt', '#9fe6ff', 16, 0, 0, 1); break;
       case 'income': { const t = b.tower(e.towerId); if (t) t.firedAt = b.time; f.coinGlint(e.x, e.y - 20); f.text(e.x, e.y - 52, `+${e.amount}`, '#ffd34d', 17, 0, 0, 1.3); break; }
       case 'coins': f.text(e.x, e.y - 40, `+${e.amount}`, '#ffd34d', 13, 0, 0, 0.8); break;
       case 'mend': { const n = b.nests[0]!; f.text(n[0] + 20, n[1] - 56, '+1', '#8ef0a0', 20, 0, 0, 1.3); f.ring(n[0], n[1], 54, '#8ef0a0', 0.5, { width: 5 }); break; }
@@ -440,6 +489,7 @@ export class Renderer {
   private onFire(e: Extract<BattleEvent, { type: 'fire' }>): void {
     const f = this.fx, dir = Math.atan2(e.ty - e.y, e.tx - e.x), unit = e.form.slice(5).split('_')[0]!, b = e.form.endsWith('_b');
     const m = this.assets.muzzle(`${e.form}_impact`, e.tx < e.x), mx = e.x + m[0] * TOWER_SIZE, my = e.y + TOWER_FOOT + m[1] * TOWER_SIZE;
+    if (e.kind === 'beam') return;
     if (e.kind === 'cone') f.sweep(e.x, e.y - 4, dir, e.cone, e.range, unit === 'guard' ? 'rgba(130,232,214,.85)' : unit === 'spitter' ? 'rgba(110,205,255,.9)' : 'rgba(255,206,130,.9)', 0.22);
     else if (unit === 'drummer') f.ring(e.x, e.y + 4, e.range, b ? '#ff9a5c' : '#ffd98a', 0.35, { width: 4, from: 0.15 });
     else if (unit === 'urchin') {
@@ -453,7 +503,8 @@ export class Renderer {
     else if (unit === 'artillery') {
       f.texture('fx_muzzle_flash', mx + Math.cos(dir) * 16, my + Math.sin(dir) * 8 - 4, b ? 54 : 40, 0.16, { rot: dir, priority: true });
       f.particle({ x: mx, y: my, vx: Math.cos(dir) * 30, vy: -22, life: 0.55, size: b ? 30 : 22, grow: 26, tex: 'fx_smoke_puff', alpha: 0.65, rot: Math.random() * 6 });
-    } else if (unit === 'storm') f.texture('fx_storm_cloud', e.x, e.y - 52, e.big ? 78 : 58, 0.35, { alpha: 0.9, grow: 0.1 });
+    } else if (unit === 'leviathan') { if (e.kind === 'tide') for (const n of this.battle!.nests) { f.ring(n[0], n[1], 70, '#7fd8ff', 0.6, { width: 9, priority: true, fill: 0.2 }); f.burst(12, n[0], n[1], 180, { color: '#d8fbff', size: 5, life: 0.5, gravity: 240 }); } }
+    else if (unit === 'storm') f.texture('fx_storm_cloud', e.x, e.y - 52, e.big ? 78 : 58, 0.35, { alpha: 0.9, grow: 0.1 });
     else if (unit === 'eclipse') f.texture('fx_eclipse_ribbon', mx, my, 48, 0.3, { rot: dir, spin: 1 });
     else if (unit === 'sand') f.burst(3, mx, my, 70, { color: '#ffdfa8', size: 3, life: 0.22 }, 0.8, dir);
     else if (unit === 'hexer') f.burst(3, mx, my, 50, { color: '#b9ee3c', size: 4, life: 0.25 }, 1, dir);
@@ -461,7 +512,9 @@ export class Renderer {
 
   private onHit(foeId: number, x: number, y: number, amount: number, form: string, primary: boolean): void {
     const f = this.fx, foe = this.battle!.foe(foeId), low = this.look.level === 'low';
-    if (amount > 4 && !this.look.reduced) this.flashes.set(foeId, 0.11);
+    // Rays and breath hit six times a second; flashing each time would leave the foe white all along.
+    const steady = form.startsWith('crab_prism') || form === 'crab_beacon_b' || form === 'crab_leviathan_b';
+    if (amount > 4 && !steady && !this.look.reduced) this.flashes.set(foeId, 0.11);
     if (this.look.numbers && amount >= 1) f.number(foeId, x, y - 18, amount, primary ? '#fff6dc' : '#e7d7b4');
     const unit = form === 'horn' ? 'horn' : form.slice(5).split('_')[0]!, branch = form.slice(-2), rot = Math.random() * 6;
     switch (unit) {
@@ -489,6 +542,14 @@ export class Renderer {
       case 'coral': if (primary) f.burst(3, x, y, 100, { color: branch === '_b' ? '#a9f0c4' : '#ffc2cf', shape: 'shard', size: 4, life: 0.25 }); break;
       case 'urchin': if (branch === '_b' || !low) f.burst(branch === '_b' ? 5 : 2, x, y, 120, { color: '#d8bcff', shape: 'shard', size: 4, life: 0.22 }); break;
       case 'horn': f.slowRing(x, y + 10, 20); break;
+      case 'mirror': f.texture('fx_hit_slash', x, y, 34, 0.18, { rot }); break;
+      case 'brood': f.burst(branch === '_b' ? 5 : 3, x, y, 110, { color: '#ffcf86', shape: 'spark', size: 3.4, life: 0.2 }); break;
+      case 'prism': if (!low) f.burst(1, x, y, 90, { color: '#a9ecff', shape: 'spark', size: 3, life: 0.2 }); break;
+      case 'hourglass': f.burst(3, x, y, 90, { color: '#f1c777', size: 3.4, life: 0.25 }); break;
+      case 'ronin': if (branch === '_b') { f.starBurst(x, y, 40, '#ffe6a0'); f.ring(x, y + 8, 34, '#ffcf6b', 0.3, { width: 6 }); } else f.texture('fx_hit_slash', x, y, 42, 0.2, { rot }); break;
+      case 'beacon': if (branch === '_b') { if (!low) f.burst(1, x, y, 90, { color: '#ffe9a8', shape: 'spark', size: 3.4, life: 0.2 }); } else f.ring(x, y + 8, 20, '#ffe9a8', 0.3, { width: 4 }); break;
+      case 'leviathan': f.burst(branch === '_b' ? 1 : 6, x, y, 140, { color: '#cdf3ff', size: 4.4, life: 0.35, gravity: 240 }); break;
+      case 'abyss': f.ring(x, y + 6, 22, '#9b5cff', 0.28, { width: 5 }); f.burst(4, x, y, 110, { color: '#c9a6ff', shape: 'spark', size: 4, life: 0.25 }); break;
       default: break;
     }
   }
@@ -522,6 +583,13 @@ export class Renderer {
         if (f.has('fx_ember_burst')) f.texture('fx_ember_burst', x, y - 6, r * 2.4, 0.34, { rot: Math.random() * 6, priority: true });
         f.burst(8, x, y - 4, 140, { color: '#ffb347', size: 5, gravity: 260, life: 0.45 });
         break;
+      case 'whirl':
+        f.ring(x, y, r, '#8fe3ff', 0.6, { width: 5, fill: 0.2, priority: true });
+        if (f.has('fx_whirlpool')) f.texture('fx_whirlpool', x, y, r * 2.2, 0.85, { spin: -7, grow: 0.1, priority: true, under: true });
+        f.burst(8, x, y, 120, { color: '#d8fbff', size: 4.5, life: 0.5, gravity: 200 });
+        break;
+      case 'brood': f.ring(x, y, r, '#ffb38a', 0.35, { width: 5, fill: 0.25, priority: true }); f.texture('fx_hit_blunt', x, y - 6, r * 2, 0.26, { rot: Math.random() * 6 }); break;
+      case 'abyss': f.ring(x, y, r, '#9b5cff', 0.35, { width: 5, fill: 0.25 }); f.texture('fx_void_orb', x, y - 6, r * 1.8, 0.3, { rot: Math.random() * 6 }); break;
       case 'netter': f.ring(x, y, r, '#f3e3bd', 0.35, { width: 4, fill: 0.14 }); if (f.has('fx_net_web')) f.texture('fx_net_web', x, y - 4, r * 2.2, 0.35, { rot: Math.random() * 6 }); break;
       case 'frost':
         f.ring(x, y, r, '#bdf0ff', 0.35, { width: 4, fill: 0.22 });

@@ -26,6 +26,8 @@ const CUTOUT = new Set(['unit', 'portrait', 'fx']);
 export const FX_OF: Partial<Record<UnitId, readonly string[]>> = {
   crab_spitter: ['fx_water_jet'], crab_miner: ['trap_mine_idle', 'trap_mine_heavy_idle'], crab_netter: ['fx_net_web'], crab_boomer: ['fx_boomerang_claw'],
   crab_lava: ['fx_fire_patch', 'fx_ember_burst'], crab_hunter: ['fx_mark_sigil'], crab_bubble: ['fx_bubble'], crab_urchin: ['fx_spike_burst'],
+  crab_brood: ['minion_crablet_idle', 'minion_guardian_idle'], crab_whirl: ['fx_whirlpool'], crab_hourglass: ['fx_sand_clock'], crab_ronin: ['fx_slash_dash'],
+  crab_beacon: ['fx_mark_sigil'], crab_leviathan: ['fx_tidal_wave'], crab_abyss: ['fx_void_orb'],
 };
 const ROOT = `${import.meta.env.BASE_URL}assets/`;
 

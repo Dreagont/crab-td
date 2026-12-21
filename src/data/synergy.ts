@@ -9,11 +9,11 @@ const PAIRS: Record<ComboId, readonly [Part, Part]> = {
   gas: ['burn', 'acid'], spread: ['acid', 'spark'], snare: ['root', 'trap'], weak: ['mark', 'pen'],
 };
 /** Parts that only a star skill adds, so no stat row shows them. */
-const BY_SKILL: Partial<Record<UnitId, readonly Part[]>> = { crab_frost: ['freeze'], crab_artillery: ['burn'], crab_bubble: ['wet'] };
+const BY_SKILL: Partial<Record<UnitId, readonly Part[]>> = { crab_frost: ['freeze'], crab_artillery: ['burn'], crab_bubble: ['wet'], crab_beacon: ['freeze'] };
 
 function partsIn(s: LevelStats): Part[] {
   const has: [Part, unknown][] = [
-    ['wet', s.wet], ['spark', s.kind === 'chain'], ['cold', s.cold], ['heavy', s.heavy || s.kind === 'shell' || s.kind === 'trap'], ['burn', s.burn || s.kind === 'pool'],
+    ['wet', s.wet], ['spark', s.kind === 'chain'], ['cold', s.cold], ['freeze', s.stasis], ['heavy', s.heavy || s.kind === 'shell' || s.kind === 'trap'], ['burn', s.burn || s.kind === 'pool'],
     ['acid', s.dot], ['trap', s.kind === 'trap'], ['root', s.root || s.bubble], ['mark', s.mark], ['pen', s.pen],
   ];
   return has.filter(([, on]) => on).map(([p]) => p);

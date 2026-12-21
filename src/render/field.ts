@@ -7,7 +7,7 @@ type G = CanvasRenderingContext2D;
 
 /** Patches on the ground, drawn under every body. Their edge is the true edge of the effect. */
 export function drawZones(g: G, f: Fx, zones: readonly Zone[], now: number, calm: boolean): void {
-  for (const z of zones) if (z.kind === 'thorn') drawSpikes(g, z, now, calm); else drawFire(g, f, z, now, calm);
+  for (const z of zones) if (z.kind === 'thorn') drawSpikes(g, z, now, calm); else if (z.kind === 'hole') drawHole(g, f, z, now, calm); else drawFire(g, f, z, now, calm);
   g.globalAlpha = 1;
 }
 function drawFire(g: G, f: Fx, z: Zone, now: number, calm: boolean): void {
@@ -24,6 +24,17 @@ function drawFire(g: G, f: Fx, z: Zone, now: number, calm: boolean): void {
     g.globalAlpha = k * (1 - t); g.fillStyle = i % 2 ? '#ffd56b' : '#ff7a2e';
     g.beginPath(); g.ellipse(z.x + Math.cos(a) * r, z.y + Math.sin(a) * r * 0.8 - t * 18, 4 * (1 - t) + 1.5, 7 * (1 - t) + 2, 0, 0, TAU); g.fill();
   }
+}
+function drawHole(g: G, f: Fx, z: Zone, now: number, calm: boolean): void {
+  const k = Math.min(1, z.left * 3, (z.dur - z.left) * 5 + 0.2), turn = calm ? 0 : -now * 2.6;
+  const grad = g.createRadialGradient(z.x, z.y, 6, z.x, z.y, z.r);
+  grad.addColorStop(0, 'rgba(14,6,34,.95)'); grad.addColorStop(0.55, 'rgba(52,20,110,.6)'); grad.addColorStop(1, 'rgba(120,70,230,.14)');
+  g.globalAlpha = k; g.fillStyle = grad; g.beginPath(); g.arc(z.x, z.y, z.r, 0, TAU); g.fill();
+  g.strokeStyle = '#b48bff'; g.lineWidth = 2.4;
+  for (let i = 0; i < 3; i++) { const a = turn + (i * TAU) / 3; g.globalAlpha = 0.75 * k; g.beginPath(); for (let j = 0; j <= 14; j++) { const t = j / 14, r = z.r * (1 - t * 0.8), q = a - t * 2.4; g.lineTo(z.x + Math.cos(q) * r, z.y + Math.sin(q) * r); } g.stroke(); }
+  g.globalAlpha = 0.8 * k; g.beginPath(); g.arc(z.x, z.y, z.r, 0, TAU); g.stroke();
+  g.globalAlpha = k;
+  if (f.has('fx_void_orb')) f.stamp(g, 'fx_void_orb', z.x, z.y, z.r * 0.95, turn);
 }
 function drawSpikes(g: G, z: Zone, now: number, calm: boolean): void {
   const k = Math.min(1, z.left * 3, (z.dur - z.left) * 6 + 0.3);
