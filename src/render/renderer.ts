@@ -1,4 +1,4 @@
-import { COMBAT, EMBER, HORN, MEDIC, PLACE, WARDER, type SkinId } from '../data/rules';
+import { COMBAT, EMBER, HORN, MEDIC, PLACE, VENT, WARDER, type SkinId } from '../data/rules';
 import { COMBOS } from '../data/combos';
 import type { FoeId, UnitId } from '../data/types';
 import { formOf } from '../data/units';
@@ -9,12 +9,18 @@ import { drawAlone, drawBeams, drawBreath, drawCopies, drawLight, drawTide, mini
 import { drawAura, drawFoeState, drawMark, drawPlates, drawStars, drawTraps, drawZones, nightVeil } from './field';
 import { drawBonds, drawJam, drawMound, drawStock, drawThreats, drawTraits, liftOf, poseOf } from './foes';
 import { CAPS, Fx, easeOut, type Level } from './fx';
+import { drawFlood, drawGateLinks, drawSwirl, drawVentClocks, drawVents, drawVines, drawWind, gatesOf, slipOf, windTint } from './lands';
+import { heightOf } from '../sim/lands';
 import { drawBlade, drawBolt, drawLob } from './shots';
 import { Terrain, fitView, lookOf, tracePath, type Insets, type View } from './terrain';
 
 const TAU = Math.PI * 2;
 const TOWER_SIZE = 82, TOWER_FOOT = 13;
-const PROP_SIZE: Record<string, number> = { coral_cluster: 58, palm: 74, driftwood: 56, shell_pile: 46, ice_cluster: 56, ruin_pillar: 66 };
+const PROP_SIZE: Record<string, number> = { coral_cluster: 58, palm: 74, driftwood: 56, shell_pile: 46, ice_cluster: 56, ruin_pillar: 66, mangrove_root: 62, lotus_cluster: 56, ship_rib: 74, obsidian_spire: 62, wind_totem: 68 };
+/** Fewer streaks of wind on weak machines, none for people who want it still. */
+const GUSTS: Record<Level, number> = { low: 5, medium: 10, high: 15 };
+/** A crab on high ground stands this much higher. */
+const STEP_UP = 12;
 
 const BRANCH_COLOR = { a: '#ffb545', b: '#8fd8ff' } as const;
 
@@ -48,6 +54,8 @@ export class Renderer {
   /** Height of whoever is off the ground, so hits on it land where it is drawn, even its last one. */
   private aloft = new Map<number, number>();
   private nestHurt = 0;
+  /** How far the water has risen on screen, from 0 to 1. */
+  private water = 0;
   private shakeLeft = 0;
   private now = 0;
   private insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -63,7 +71,7 @@ export class Renderer {
   }
   dispose(): void { this.unwatch(); this.battle = null; this.terrain = null; this.fx.clear(); this.assets.trim(); this.canvas.width = this.canvas.height = 1; }
 
-  setBattle(b: Battle): void { this.battle = b; this.corpses = []; this.spin.clear(); this.flashes.clear(); this.aloft.clear(); this.fx.clear(); this.nestHurt = 0; this.terrain = null; }
+  setBattle(b: Battle): void { this.battle = b; this.corpses = []; this.spin.clear(); this.flashes.clear(); this.aloft.clear(); this.fx.clear(); this.nestHurt = 0; this.water = b.flood ? 1 : 0; this.terrain = null; }
 
   resize(cssW: number, cssH: number, insets: Insets): void {
     // Phones with very dense screens gain nothing visible beyond this, and lose a lot of fill rate.
@@ -90,21 +98,28 @@ export class Renderer {
     this.now += dt;
     this.fx.level = this.look.level; this.fx.reduced = this.look.reduced;
     this.fx.step(dt);
-    this.terrain ??= new Terrain(b.map, b.paths, this.assets, v);
+    this.terrain ??= new Terrain(b.map, b.paths, this.assets, v, b.roads.filter((p) => !b.paths.includes(p)));
+    this.water += Math.sign((b.flood ? 1 : 0) - this.water) * Math.min(Math.abs((b.flood ? 1 : 0) - this.water), dt * 0.9);
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     let sx = 0, sy = 0;
     if (this.shakeLeft > 0) { this.shakeLeft -= dt; if (this.look.shake && !this.look.reduced) { sx = (Math.random() * 2 - 1) * 2 * this.ratio; sy = (Math.random() * 2 - 1) * 2 * this.ratio; } }
     g.drawImage(this.terrain.canvas, sx, sy);
     this.terrain.drawWater(g, this.now, this.look.reduced ? 0 : CAPS[this.look.level].water);
     g.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale + sx, -v.y * v.scale + sy);
-    if (o.hints && !this.look.reduced) this.chevrons(b);
+    drawFlood(g, b, this.water, this.now, this.look.reduced);
+    if ((o.hints || b.wind) && !this.look.reduced) this.chevrons(b, o.hints);
+    drawVents(g, b, this.now, this.look.reduced);
+    drawGateLinks(g, b.paths, this.now, o.hints, this.look.reduced);
     this.areas(b, o);
+    drawVines(g, b, (f) => { const p = this.footOf(b, f, alpha); return { x: p.x, y: p.ground }; }, this.now, this.look.reduced);
     drawBonds(g, this.fx, b, (f) => { const p = this.footOf(b, f, alpha); return { x: p.x, y: p.ground }; }, this.now, this.look.reduced);
     this.fx.drawUnder(g);
     this.bodies(b, alpha, dt);
     this.shots(b, alpha);
     this.fx.drawOver(g);
     if (nightVeil(b)) { g.globalAlpha = 0.2; g.fillStyle = '#0a1238'; g.fillRect(-400, -400, 1800, 1400); g.globalAlpha = 1; }
+    drawWind(g, b, this.now, this.look.reduced ? 0 : GUSTS[this.look.level]);
+    drawVentClocks(g, b);
     this.bossMarks(b);
     drawThreats(g, b, (f) => this.footOf(b, f, alpha), this.now, this.look.reduced);
     this.overheads(b, alpha);
@@ -118,12 +133,15 @@ export class Renderer {
 
   // ---- Ground ---------------------------------------------------------------------------------
 
-  private chevrons(b: Battle): void {
+  /** Which way the road goes. While a wave is on only the stretches the wind works on are marked. */
+  private chevrons(b: Battle, all: boolean): void {
     const g = this.g, look = lookOf(b.map.biome), shift = (this.now * 26) % 60;
     g.strokeStyle = look.chevron; g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round';
     for (const p of b.paths) for (let d = shift + 40; d < p.length - 30; d += 60) {
-      const q = p.at(d);
-      g.globalAlpha = 0.3 * Math.min(1, (d - 30) / 60, (p.length - d) / 60);
+      const q = p.at(d), tint = windTint(b, q.tx, q.ty);
+      if (!tint && !all) continue;
+      g.strokeStyle = tint ?? look.chevron;
+      g.globalAlpha = (tint ? 0.62 : 0.3) * Math.min(1, (d - 30) / 60, (p.length - d) / 60) * slipOf(p, d);
       g.beginPath(); g.moveTo(q.x - q.tx * 5 - q.ty * 8, q.y - q.ty * 5 + q.tx * 8); g.lineTo(q.x + q.tx * 4, q.y + q.ty * 4); g.lineTo(q.x - q.tx * 5 + q.ty * 8, q.y - q.ty * 5 - q.tx * 8); g.stroke();
     }
     g.globalAlpha = 1;
@@ -179,8 +197,21 @@ export class Renderer {
       const size = (p.blocks ? 92 : PROP_SIZE[p.id] ?? 56) * p.scale;
       list.push({ y: p.y + 8, draw: () => { this.shadow(p.x, p.y + 8, size * 0.38, 0.2); this.put(this.sprite(`prop_${p.id}`, size, { flip: p.flip }), p.x, p.y + 12); } });
     }
+    for (const m of b.map.pads ?? []) list.push({ y: m[1] - 6, draw: () => { this.shadow(m[0], m[1] + 12, 44, 0.24); this.put(this.sprite('prop_high_pad', 96), m[0], m[1] + 26); } });
+    for (const v of b.vents) {
+      const warn = b.phase === 'wave' && v.left <= VENT.warn, k = warn && !this.look.reduced ? Math.sin(this.now * 40) * (1.4 - v.left * 0.3) : 0;
+      list.push({ y: v.y + 12, draw: () => { this.shadow(v.x, v.y + 12, 30); this.put(this.sprite('prop_lava_vent', 74), v.x + k, v.y + 16, warn ? 1 + (1 - v.left / VENT.warn) * 0.08 : 1, 1); } });
+    }
+    for (const j of gatesOf(b.paths)) for (const [q, out] of [[j.from, false], [j.to, true]] as const) list.push({ y: q[1] - 14, draw: () => {
+      this.shadow(q[0], q[1] + 10, 40, 0.24);
+      drawSwirl(this.g, q[0], q[1] - 27, j.color, out, this.now, this.look.reduced);
+      this.put(this.sprite('prop_portal_gate', 98), q[0], q[1] + 14);
+    } });
+    const doors: string[] = [];
     for (const p of b.paths) {
       const a = p.points[0]!;
+      if (doors.includes(a.join())) continue;
+      doors.push(a.join());
       list.push({ y: a[1] - 2, draw: () => { this.shadow(a[0], a[1] + 4, 44, 0.24); this.put(this.sprite('prop_spawn_gate', 112), a[0], a[1] + 14); } });
     }
     this.nestHurt = Math.max(0, this.nestHurt - dt);
@@ -192,7 +223,7 @@ export class Renderer {
     for (const t of b.towers) list.push({ y: t.y + TOWER_FOOT, draw: () => this.tower(b, t, alpha) });
     for (const f of b.foes) {
       const p = this.footOf(b, f, alpha);
-      list.push({ y: p.ground + f.lane * 0.1 + (f.fly ? 60 : 0), draw: () => this.foeBody(f, p, dt) });
+      list.push({ y: p.ground + f.lane * 0.1 + (f.fly ? 60 : 0), draw: () => this.foeBody(f, p, dt, slipOf(b.track(f), f.dist)) });
     }
     for (const m of b.minions) {
       const p = minionAt(m, alpha), size = m.big ? 66 : 38, strike = Math.max(0, 1 - (b.time - m.hitAt) * 6), hop = m.walkLeft > 0 && !this.look.reduced ? Math.abs(Math.sin(this.now * 14 + m.id)) * 4 : 0;
@@ -208,7 +239,9 @@ export class Renderer {
 
   /** Where a foe's body stands on screen, and the ground right under it. */
   private footOf(b: Battle, f: Foe, alpha: number): { x: number; y: number; ground: number } {
-    const path = b.track(f), p = path.at(f.prevDist + (f.dist - f.prevDist) * alpha), ground = p.y + p.tx * f.lane + 9, lift = liftOf(f, this.now, this.look.reduced);
+    const path = b.track(f), p = path.at(f.prevDist + (f.dist - f.prevDist) * alpha), lift = liftOf(f, this.now, this.look.reduced);
+    if (f.glide) { const u = f.glide, k = u.was + (u.k - u.was) * alpha; p.x = u.ax + (u.bx - u.ax) * k; p.y = u.ay + (u.by - u.ay) * k; }
+    const ground = p.y + p.tx * f.lane + 9;
     if (lift > 0) { if (this.aloft.size > 300) this.aloft.clear(); this.aloft.set(f.id, lift); } else if (this.aloft.size) this.aloft.delete(f.id);
     return { x: p.x - p.ty * f.lane, y: ground - lift, ground };
   }
@@ -237,8 +270,8 @@ export class Renderer {
       else if (molt < 0.3) { form = formOf(t.unit, null); white = !this.look.reduced; kx = 1 + (molt - 0.15) * 0.8; ky = kx; }
       else { const k = (molt - 0.3) / 0.35; const e = 0.7 + 0.3 * easeOut(k) + Math.sin(k * Math.PI) * 0.12; kx *= e; ky *= e; }
     }
-    const size = TOWER_SIZE * (1 + t.level * 0.022), x = t.x + ox, y = t.y + TOWER_FOOT + oy;
-    this.shadow(t.x, t.y + TOWER_FOOT - 2, 29);
+    const size = TOWER_SIZE * (1 + t.level * 0.022), up = heightOf(b, t.x, t.y) ? STEP_UP : 0, x = t.x + ox, y = t.y + TOWER_FOOT + oy - up;
+    this.shadow(t.x, t.y + TOWER_FOOT - 2 - up, 29);
     this.put(this.sprite(`${form}_${pose}`, size, { flip, skin: this.look.worn[t.unit] ?? null, white }), x, y, kx, ky);
     if (t.charge > 0.3) {
       const g = this.g, k = t.charge / (s.charge ?? 8);
@@ -254,8 +287,8 @@ export class Renderer {
     }
   }
 
-  private foeBody(f: Foe, p: { x: number; y: number; ground: number }, dt: number): void {
-    const size = foeSize(f), up = p.ground - p.y;
+  private foeBody(f: Foe, p: { x: number; y: number; ground: number }, dt: number, slip: number): void {
+    const size = f.part === 'root' ? 72 : foeSize(f), up = p.ground - p.y;
     if (f.under) { drawMound(this.g, p.x, p.ground, size, f.tx, this.now, this.look.reduced); return; }
     const pose = poseOf(f, this.now, this.look.reduced), stride = f.dist / (f.boss ? 11 : size * 0.16);
     // Turning around is a quick squeeze, never a rotation of the painted body.
@@ -263,12 +296,13 @@ export class Renderer {
     this.spin.set(f.id, turn);
     if (this.spin.size > 400) this.spin.clear();
     const still = this.look.reduced || !pose.walks, hop = still ? 0 : Math.abs(Math.sin(stride)), roll = still ? pose.lean : pose.lean + Math.sin(stride) * (f.type === 'foe_runner' ? 0.07 : 0.045);
-    const grow = Math.min(1, f.age * 4 + (f.child ? 0.4 : 0.25));
+    const grow = Math.min(1, f.age * 4 + (f.child ? 0.4 : 0.25)) * (0.55 + 0.45 * slip);
     const hurt = this.flashes.get(f.id) ?? 0;
     this.shadow(p.x, p.ground - 2, size * (up > 12 ? 0.27 : 0.36), up > 12 ? 0.2 : 0.26);
-    const g = this.g, s = this.sprite(`${f.type}_idle`, size, { flip: turn < 0, white: hurt > 0.05 });
+    const g = this.g, s = this.sprite(f.part === 'root' ? 'prop_mangrove_root' : `${f.type}_idle`, size, { flip: turn < 0, white: hurt > 0.05 });
     const kx = Math.max(0.15, Math.abs(turn)) * grow * pose.kx * (1 + (1 - hop) * 0.02), ky = grow * pose.ky * (0.98 + hop * 0.035);
-    g.globalAlpha = pose.alpha;
+    if (f.meltLeft > 0) { g.globalAlpha = (0.5 + (this.look.reduced ? 0 : 0.2 * Math.sin(this.now * 12))) * Math.min(1, f.meltLeft); g.fillStyle = '#ff7a2a'; g.beginPath(); g.ellipse(p.x, p.ground, size * 0.5, size * 0.2, 0, 0, TAU); g.fill(); g.strokeStyle = '#ffe08a'; g.lineWidth = 3; g.stroke(); }
+    g.globalAlpha = pose.alpha * slip;
     if (pose.spin) { g.save(); g.translate(p.x, p.y - size * 0.34); g.rotate(pose.spin); this.put(s, 0, size * 0.34, kx, ky); g.restore(); } else this.put(s, p.x, p.y - hop * (f.boss ? 2.4 : 2), kx, ky, roll);
     g.globalAlpha = 1;
     drawTraits(g, f, p.x, p.y, size, this.now, this.look.reduced);
@@ -325,8 +359,8 @@ export class Renderer {
     const g = this.g;
     for (const f of b.foes) {
       if (f.under) continue;
-      const p = this.footOf(b, f, alpha), size = foeSize(f), w = f.boss ? 92 : Math.max(26, size * 0.62), top = p.y - size * (f.type === 'boss_frost_matron' ? 0.86 : 0.74);
-      if (f.hp < f.maxHp - 0.01 || f.boss) {
+      const p = this.footOf(b, f, alpha), size = f.part === 'root' ? 72 : foeSize(f), w = f.boss ? 92 : Math.max(26, size * 0.62), top = p.y - size * (f.type === 'boss_frost_matron' ? 0.86 : 0.74);
+      if (f.hp < f.maxHp - 0.01 || f.boss || f.part) {
         g.fillStyle = 'rgba(16,24,44,.86)'; g.fillRect(p.x - w / 2 - 1.5, top - 1.5, w + 3, f.boss ? 10 : 7);
         g.fillStyle = f.boss ? '#ff6f5e' : '#f2594b'; g.fillRect(p.x - w / 2, top, w * Math.max(0, f.hp / f.maxHp), f.boss ? 7 : 4);
         if (b.armorOf(f) > 0) { g.fillStyle = '#b9c4dc'; g.fillRect(p.x - w / 2, top + (f.boss ? 7 : 4) - 1, w * (b.armorOf(f) / COMBAT.armorCap), 1.6); }
@@ -389,8 +423,21 @@ export class Renderer {
     const c = b.boss?.casts[0], g = this.g;
     if (!c) return;
     const r = c.phase.radius ?? 62;
+    if (c.stage === 'warn' && c.phase.kind === 'bolt') {
+      const k = 1 - c.left / c.phase.telegraph;
+      for (const id of c.aims ?? []) {
+        const t = b.tower(id);
+        if (!t) continue;
+        g.globalAlpha = 0.95; g.strokeStyle = '#1b1430'; g.lineWidth = 8; g.beginPath(); g.arc(t.x, t.y - 4, 40 - k * 8, 0, TAU); g.stroke();
+        g.strokeStyle = '#cfe0ff'; g.lineWidth = 4; g.beginPath(); g.arc(t.x, t.y - 4, 40 - k * 8, -Math.PI / 2, -Math.PI / 2 + TAU * k); g.stroke();
+        if (this.fx.has('fx_storm_cloud')) this.put(this.sprite('fx_storm_cloud', 70), t.x, t.y - 52);
+      }
+      g.globalAlpha = 1;
+      return;
+    }
     if (c.stage === 'warn') {
       const k = 1 - c.left / c.phase.telegraph;
+      if (c.phase.kind === 'hurl') { const y = c.y - 260 * (1 - k); this.put(this.sprite('prop_rock_volcano', 56 + k * 22), c.x, y + 14, 1, 1, this.look.reduced ? 0 : k * 5); }
       g.globalAlpha = 0.22; g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc(c.x, c.y, r * k, 0, TAU); g.fill();
       g.globalAlpha = 0.95; g.strokeStyle = '#ffdf6b'; g.lineWidth = 4; g.setLineDash([14, 9]); g.lineDashOffset = -this.now * 40; g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.stroke(); g.setLineDash([]);
       g.fillStyle = '#ffdf6b'; g.strokeStyle = '#1b1430'; g.lineWidth = 3; g.lineJoin = 'round';
@@ -404,8 +451,9 @@ export class Renderer {
   private ghost(b: Battle, o: Ghost): void {
     const g = this.g, c = o.ok ? '#7dffb0' : '#ff7a6b';
     this.rangeCircle(b, o.x, o.y, o.range, c, 0.15);
+    const up = heightOf(b, o.x, o.y) ? STEP_UP : 0;
     g.globalAlpha = 0.45; g.fillStyle = c; g.beginPath(); g.ellipse(o.x, o.y, PLACE.footprint, PLACE.footprint, 0, 0, TAU); g.fill();
-    g.globalAlpha = 0.85; this.put(this.sprite(`${o.unit}_base_idle`, TOWER_SIZE, { skin: this.look.worn[o.unit] ?? null }), o.x, o.y + TOWER_FOOT);
+    g.globalAlpha = 0.85; this.put(this.sprite(`${o.unit}_base_idle`, TOWER_SIZE, { skin: this.look.worn[o.unit] ?? null }), o.x, o.y + TOWER_FOOT - up);
     g.globalAlpha = 1;
     if (!o.ok) { g.strokeStyle = '#fff'; g.lineWidth = 8; g.lineCap = 'round'; const l = (w: number, s: string) => { g.lineWidth = w; g.strokeStyle = s; g.beginPath(); g.moveTo(o.x - 12, o.y - 24); g.lineTo(o.x + 12, o.y); g.moveTo(o.x + 12, o.y - 24); g.lineTo(o.x - 12, o.y); g.stroke(); }; l(9, '#2b0d12'); l(5, '#ff6f5e'); }
   }
@@ -508,7 +556,23 @@ export class Renderer {
       case 'mend': { const n = b.nests[0]!; f.text(n[0] + 20, n[1] - 56, '+1', '#8ef0a0', 20, 0, 0, 1.3); f.ring(n[0], n[1], 54, '#8ef0a0', 0.5, { width: 5 }); break; }
       case 'wave_clear': { const n = b.nests[0]!; f.coinGlint(n[0] - 10, n[1] - 30); f.text(n[0] - 20, n[1] - 78, `+${e.income}`, '#ffd34d', 18, 0, 0, 1.2); break; }
       case 'boss_warn': this.shakeLeft = 0.12; break;
-      case 'boss_phase': f.ring(e.x, e.y, e.phase.radius ?? 70, '#ffdf6b', 0.5, { width: 10, priority: true, fill: 0.2 }); f.burst(14, e.x, e.y, 200, { color: e.phase.kind === 'ward' ? '#d9f6ff' : '#f0c27a', size: 6, life: 0.5, drag: 2 }); this.shakeLeft = 0.12; break;
+      case 'vent':
+        if (e.stage === 'warn') { f.burst(5, e.x, e.y - 20, 60, { color: '#ffb347', size: 4, life: 0.6, gravity: -90 }); break; }
+        f.ring(e.x, e.y, VENT.radius, '#ff7a2a', 0.5, { width: 10, priority: true, fill: 0.35 });
+        if (f.has('fx_ember_burst')) f.texture('fx_ember_burst', e.x, e.y - 24, VENT.radius * 2.3, 0.45, { rot: Math.random() * 6, priority: true });
+        f.burst(16, e.x, e.y - 24, 250, { color: '#ffb347', size: 6, life: 0.7, gravity: 380 });
+        for (let i = 0; i < 4; i++) f.particle({ x: e.x + (Math.random() - 0.5) * 34, y: e.y - 28, vy: -70 - i * 12, life: 0.9, size: 40, grow: 34, tex: 'fx_smoke_puff', alpha: 0.6, rot: Math.random() * 6 });
+        this.shakeLeft = 0.12;
+        break;
+      case 'gate': for (const [x, y] of [[e.x, e.y], [e.tx, e.ty]] as const) { f.ring(x, y - 24, 30, '#c9fffb', 0.3, { width: 4 }); f.burst(4, x, y - 24, 90, { color: '#8ff3ee', size: 4, life: 0.35 }); } break;
+      case 'sprout': f.ring(e.x, e.y, 44, '#9be25a', 0.5, { width: 7, priority: true, fill: 0.2 }); f.burst(12, e.x, e.y, 170, { color: '#7a5232', shape: 'shard', size: 7, gravity: 380, life: 0.6 }); break;
+      case 'melt': f.ring(e.x, e.y, 70, '#ff9a3c', 0.5, { width: 8, priority: true, fill: 0.2 }); f.armorBreak(e.x, e.y - 60); f.text(e.x, e.y - 128, 'Giáp mềm!', '#ffb868', 18, 0, 0, 1.4); break;
+      case 'land': f.ring(e.x, e.y, 90, '#dcecff', 0.45, { width: 9, priority: true, fill: 0.15 }); for (let i = 0; i < 5; i++) f.texture('fx_smoke_puff', e.x + (i - 2) * 26, e.y + 6, 50, 0.5, { delay: i * 0.03 }); this.shakeLeft = 0.14; break;
+      case 'tide': this.terrain = null; break;
+      case 'boss_phase': f.ring(e.x, e.y, e.phase.radius ?? 70, '#ffdf6b', 0.5, { width: 10, priority: true, fill: 0.2 }); f.burst(14, e.x, e.y, 200, { color: e.phase.kind === 'ward' ? '#d9f6ff' : '#f0c27a', size: 6, life: 0.5, drag: 2 }); this.shakeLeft = 0.12;
+        if (e.phase.kind === 'bolt') for (const id of b.boss?.casts[0]?.aims ?? []) { const t = b.tower(id); if (t) { f.lightning([[t.x + 14, t.y - 330], [t.x - 10, t.y - 160], [t.x, t.y - 8]], '#a9c8ff', 7, 0.3); f.starBurst(t.x, t.y - 8, 46, '#e8f2ff'); } }
+        if (e.phase.kind === 'hurl') { f.burst(16, e.x, e.y - 6, 240, { color: '#8a6b63', shape: 'shard', size: 9, gravity: 420, life: 0.6 }); for (let i = 0; i < 4; i++) f.texture('fx_smoke_puff', e.x + (Math.random() - 0.5) * 80, e.y, 74, 0.6, { delay: i * 0.05, priority: true }); }
+        break;
       case 'boss_death': f.ring(e.x, e.y, 130, '#ffe08a', 0.8, { width: 14, priority: true }); f.starBurst(e.x, e.y - 30, 70, '#fff3cf'); for (let i = 0; i < 6; i++) f.texture('fx_smoke_puff', e.x + (Math.random() - 0.5) * 90, e.y - Math.random() * 60, 70, 0.7, { delay: i * 0.1, priority: true }); this.shakeLeft = 0.12; break;
       default: break;
     }

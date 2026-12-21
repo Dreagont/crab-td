@@ -19,9 +19,11 @@ export function makeCanvas(w: number, h: number): Canvas {
 }
 export function ctxOf(c: Canvas, readback = false): CanvasRenderingContext2D { return c.getContext('2d', readback ? { willReadFrequently: true } : undefined)!; }
 
-export const TILE_OF: Record<Biome, string> = { reef: 'tile_path_sand', dunes: 'tile_path_stone', frost: 'tile_path_snow', abyss: 'tile_path_basalt' };
+export const TILE_OF: Record<Biome, string> = { reef: 'tile_path_sand', dunes: 'tile_path_stone', frost: 'tile_path_snow', abyss: 'tile_path_basalt', mangrove: 'tile_path_mud', wreck: 'tile_path_plank', volcano: 'tile_path_ash', storm: 'tile_path_slate' };
 /** Kinds cut out of their background. Scenes and tiles are opaque on purpose. */
 const CUTOUT = new Set(['unit', 'portrait', 'fx']);
+/** The same for foes whose tricks show something else than themselves. */
+export const ART_OF: Partial<Record<FoeId, readonly string[]>> = { boss_root_mother: ['prop_mangrove_root'], boss_magma_titan: ['prop_rock_volcano', 'fx_ember_burst'], boss_storm_king: ['fx_storm_cloud'] };
 /** Art outside a crab's own sheet that its attacks need, fetched only when it is in the squad. */
 export const FX_OF: Partial<Record<UnitId, readonly string[]>> = {
   crab_spitter: ['fx_water_jet'], crab_miner: ['trap_mine_idle', 'trap_mine_heavy_idle'], crab_netter: ['fx_net_web'], crab_boomer: ['fx_boomerang_claw'],
@@ -110,7 +112,7 @@ export class Assets {
   /** `first` is needed before the field can be shown; `later` arrives while the player places the first crab. */
   battleSources(biome: Biome, squad: readonly UnitId[], foes: readonly FoeId[], props: readonly string[]): { first: string[]; later: string[] } {
     const first = this.sourcesOf([...squad.map((u) => `${u}_base_idle`), ...foes.slice(0, 1).map((f) => `${f}_idle`), 'prop_nest', TILE_OF[biome], `arena_${biome}`]);
-    const all = this.sourcesOf([...foes.map((f) => `${f}_idle`), ...props.map((p) => `prop_${p}`), 'fx_hit_slash', ...squad.flatMap((u) => FX_OF[u] ?? [])]);
+    const all = this.sourcesOf([...foes.map((f) => `${f}_idle`), ...props.map((p) => `prop_${p}`), 'fx_hit_slash', ...squad.flatMap((u) => FX_OF[u] ?? []), ...foes.flatMap((f) => ART_OF[f] ?? []), ...(biome === 'volcano' ? ['fx_ember_burst'] : [])]);
     return { first, later: all.filter((s) => !first.includes(s)) };
   }
 

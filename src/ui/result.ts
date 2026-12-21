@@ -81,9 +81,9 @@ export function resultScreen(app: App, b: Battle, r: Rewards | null): void {
 /** Short closing scene for the campaign, skippable at any moment. */
 function ending(app: App, b: Battle, r: Rewards): void {
   app.audio.music('lobby');
-  const lines = ['Vua Thủy Triều lùi về đáy vực.', 'Nước rút, tổ còn nguyên, và cả bãi lại đầy vỏ sò.', 'Ai muốn thử sức thật thì vào Khó, rồi Ác Mộng.'];
+  const lines = ['Vua Bão tan thành mưa.', 'Gió lặng, tổ còn nguyên, và cả tám vùng lại đầy vỏ sò.', 'Ai muốn thử sức thật thì vào Khó, rồi Ác Mộng.'];
   app.dialog({
-    title: 'Thủy triều đã yên', cls: 'result win ending', locked: true,
+    title: 'Bão đã lặng', cls: 'result win ending', locked: true,
     body: [
       h('div.parade', null, b.config.squad.map((u) => app.art.portrait(`${u}_base`, 84, { skin: app.profile.worn[u] ?? null, alt: UNITS[u].name }))),
       ...lines.map((t, i) => h('p', { style: { '--i': String(i) } }, t)),

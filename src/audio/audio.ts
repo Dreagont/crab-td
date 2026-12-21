@@ -115,6 +115,7 @@ export type Cue =
   | 'atk_spitter' | 'atk_miner' | 'atk_drummer' | 'atk_netter' | 'atk_jeweler' | 'atk_boomer' | 'atk_lava' | 'atk_hunter' | 'atk_coral' | 'atk_bubble' | 'atk_urchin'
   | 'atk_mirror' | 'atk_brood' | 'atk_whirl' | 'atk_prism' | 'atk_hourglass' | 'atk_ronin' | 'atk_beacon' | 'atk_leviathan' | 'atk_abyss'
   | 'foe_ink' | 'foe_cling' | 'foe_ember' | 'foe_leap' | 'foe_raise' | 'foe_shed' | 'foe_steal'
+  | 'land_vent' | 'land_warn' | 'land_gate' | 'land_tide' | 'land_wind' | 'land_root' | 'land_bolt' | 'land_rock'
   | 'cast_time' | 'cast_devour' | 'cast_hole' | 'cast_flash'
   | `combo_${ComboId}` | 'hit_pop' | 'hit_mine' | 'hit_net' | 'hit_lava'
   | 'hit_shell' | 'hit_acid' | 'hit_ice' | 'hit_eclipse' | 'foe_death' | 'split' | 'shield_up' | 'star';
@@ -196,6 +197,14 @@ export const CUES: Record<Cue, CueDef> = {
   foe_raise: { bus: 'combat', gap: 0.2, gain: 0.44, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.26, 0.08, 0.06, 0.24), 'triangle', 130 * p, 262, t, 0.4); s.osc(s.env(o, t + 0.05, 0.14, 0.08, 0.05, 0.24), 'triangle', 154 * p, 311, t + 0.05, 0.4); } },
   foe_shed: { bus: 'combat', gap: 0.2, gain: 0.6, play: (s, o, t, p) => { s.hiss(s.env(o, t, 0.5, 0.001, 0.01, 0.16), 'bandpass', 900 * p, 260, 0.8, t, 0.2); s.osc(s.env(o, t, 0.5, 0.002, 0.01, 0.2), 'sine', 96 * p, 44, t, 0.24); s.hiss(s.env(o, t + 0.13, 0.26, 0.001, 0, 0.08), 'bandpass', 1500 * p, 600, 1.2, t + 0.13, 0.1); } },
   foe_steal: { bus: 'ui', gap: 0.2, gain: 0.5, play: (s, o, t) => { for (const [d, n] of [[0, 88], [0.07, 83], [0.14, 76]] as const) s.note(o, 'bell', n, t + d, 0.32, 0.12); s.hiss(s.env(o, t + 0.05, 0.2, 0.02, 0, 0.14), 'bandpass', 2600, 900, 1.4, t + 0.05, 0.18); } },
+  land_warn: { bus: 'combat', gap: 0.5, gain: 0.4, play: (s, o, t) => { for (let i = 0; i < 3; i++) s.osc(s.env(o, t + i * 0.16, 0.3, 0.02, 0.03, 0.1), 'sine', 70 + i * 16, 110 + i * 22, t + i * 0.16, 0.14); s.hiss(s.env(o, t, 0.16, 0.2, 0.1, 0.3), 'lowpass', 300, 900, 0.8, t, 0.55); } },
+  land_vent: { bus: 'combat', gap: 0.2, gain: 0.66, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.6, 0.003, 0.03, 0.36), 'sine', 110 * p, 34, t, 0.42); s.hiss(s.env(o, t, 0.5, 0.004, 0.08, 0.5), 'lowpass', 2600, 260, 0.8, t, 0.6); s.hiss(s.env(o, t + 0.1, 0.2, 0.01, 0.1, 0.4), 'highpass', 2200, 3800, 0.7, t + 0.1, 0.5); } },
+  land_gate: { bus: 'combat', gap: 0.12, gain: 0.32, play: (s, o, t, p) => { s.osc(s.env(o, t, 0.24, 0.02, 0.01, 0.16), 'sine', 340 * p, 760, t, 0.18); s.osc(s.env(o, t + 0.09, 0.2, 0.01, 0.01, 0.18), 'triangle', 820 * p, 410, t + 0.09, 0.2); } },
+  land_tide: { bus: 'ui', gap: 1, gain: 0.6, play: (s, o, t) => { s.hiss(s.env(o, t, 0.5, 0.7, 0.3, 1), 'lowpass', 420, 1300, 0.7, t, 2); s.hiss(s.env(o, t + 0.5, 0.2, 0.4, 0.1, 0.8), 'highpass', 2600, 1500, 0.7, t + 0.5, 1.3); } },
+  land_wind: { bus: 'ui', gap: 0.6, gain: 0.5, play: (s, o, t) => { s.hiss(s.env(o, t, 0.5, 0.35, 0.1, 0.7), 'bandpass', 500, 1500, 2.4, t, 1.1); s.hiss(s.env(o, t + 0.3, 0.3, 0.3, 0.1, 0.6), 'bandpass', 1300, 620, 3, t + 0.3, 1); } },
+  land_root: { bus: 'combat', gap: 0.3, gain: 0.6, play: (s, o, t) => { for (let i = 0; i < 4; i++) s.hiss(s.env(o, t + i * 0.07, 0.4, 0.002, 0, 0.09), 'bandpass', 500 + i * 160, 240, 2, t + i * 0.07, 0.1); s.osc(s.env(o, t, 0.5, 0.01, 0.06, 0.3), 'sine', 84, 52, t, 0.4); } },
+  land_bolt: { bus: 'ui', gap: 0.2, gain: 0.8, play: (s, o, t) => { s.hiss(s.env(o, t, 0.7, 0.001, 0.02, 0.18), 'highpass', 3000, 700, 1, t, 0.2); s.osc(s.env(o, t, 0.6, 0.002, 0.05, 0.7), 'sine', 96, 30, t, 0.75); s.hiss(s.env(o, t + 0.05, 0.35, 0.02, 0.1, 0.8), 'lowpass', 900, 140, 0.8, t + 0.05, 0.9); } },
+  land_rock: { bus: 'ui', gap: 0.2, gain: 0.8, play: (s, o, t) => { s.osc(s.env(o, t, 0.7, 0.002, 0.03, 0.4), 'sine', 88, 30, t, 0.45); s.hiss(s.env(o, t, 0.5, 0.002, 0.03, 0.3), 'bandpass', 700, 200, 0.8, t, 0.34); for (let i = 0; i < 3; i++) s.hiss(s.env(o, t + 0.16 + i * 0.09, 0.22, 0.001, 0, 0.07), 'bandpass', 1200 - i * 200, 500, 1.4, t + 0.16 + i * 0.09, 0.08); } },
   cast_time: { bus: 'combat', gap: 0.3, gain: 0.44, play: (s, o, t) => { for (let i = 0; i < 6; i++) s.osc(s.env(o, t + i * 0.055, 0.2, 0.001, 0, 0.04), 'square', 1500 - (i % 2) * 340, 1400 - (i % 2) * 340, t + i * 0.055, 0.03); s.note(o, 'bell', 76, t + 0.3, 0.5, 0.18); } },
   cast_devour: { bus: 'combat', gap: 0.2, gain: 0.62, play: (s, o, t) => { s.osc(s.env(o, t, 0.5, 0.12, 0.02, 0.1), 'sine', 220, 52, t, 0.24); s.hiss(s.env(o, t + 0.2, 0.4, 0.002, 0, 0.1), 'lowpass', 1400, 300, 1.2, t + 0.2, 0.12); } },
   cast_hole: { bus: 'combat', gap: 0.4, gain: 0.6, play: (s, o, t) => { s.osc(s.env(o, t, 0.5, 0.3, 0.3, 0.9), 'sine', 46, 72, t, 1.5); s.hiss(s.env(o, t, 0.24, 0.4, 0.2, 0.7), 'bandpass', 240, 900, 2, t, 1.3); } },
@@ -225,6 +234,8 @@ export const CUE_IDS = Object.keys(CUES) as Cue[];
 export const attackCue = (unit: UnitId): Cue => `atk_${unit.replace('crab_', '')}` as Cue;
 
 export const comboCue = (id: ComboId): Cue => `combo_${id}`;
+/** Regions borrow a track until they have their own. */
+const STAND_IN: Record<string, string> = { mangrove: 'reef', wreck: 'abyss', volcano: 'dunes', storm: 'frost' };
 const SPLASHES: Record<string, Cue> = { hexer: 'hit_acid', frost: 'hit_ice', eclipse: 'hit_eclipse', miner: 'hit_mine', netter: 'hit_net', lava: 'hit_lava', bubble: 'hit_pop' };
 export const splashCue = (form: string): Cue => SPLASHES[form.slice(5).split('_')[0]!] ?? 'hit_shell';
 
@@ -336,7 +347,7 @@ export class GameAudio {
     if (hidden) void this.ctx.suspend(); else void this.ctx.resume();
   }
 
-  music(id: string | null): void { this.wanted = id; this.seq?.play(id); }
+  music(id: string | null): void { id = id && !TRACKS[id] ? STAND_IN[id] ?? 'reef' : id; this.wanted = id; this.seq?.play(id); }
 
   /** Biome bed: filtered surf or wind that breathes slowly. */
   ambience(id: string | null): void {
@@ -348,7 +359,7 @@ export class GameAudio {
     let b = 0;
     for (let i = 0; i < d.length; i++) { b = b * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = b * 6 * Math.min(1, i / 2000, (d.length - i) / 2000); }
     src.buffer = buf; src.loop = true;
-    const cfg = { reef: [700, 0.5, 0.11], dunes: [380, 0.34, 0.07], frost: [1300, 0.3, 0.09], abyss: [210, 0.7, 0.05], lobby: [800, 0.5, 0.1] }[id] ?? [700, 0.4, 0.1];
+    const cfg = { reef: [700, 0.5, 0.11], dunes: [380, 0.34, 0.07], frost: [1300, 0.3, 0.09], abyss: [210, 0.7, 0.05], mangrove: [520, 0.42, 0.08], wreck: [300, 0.6, 0.06], volcano: [160, 0.75, 0.09], storm: [1500, 0.55, 0.13], lobby: [800, 0.5, 0.1] }[id] ?? [700, 0.4, 0.1];
     const f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
     f.type = 'lowpass'; f.frequency.value = cfg[0]!; g.gain.value = cfg[1]! * 0.6; lfo.frequency.value = cfg[2]!; lg.gain.value = cfg[1]! * 0.35;
     lfo.connect(lg).connect(g.gain); src.connect(f).connect(g).connect(this.mix.ambience); src.start(); lfo.start();

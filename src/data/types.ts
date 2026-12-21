@@ -11,7 +11,7 @@ export const ENEMY_IDS = [
   'foe_magma', 'foe_hive', 'foe_phalanx', 'foe_twin', 'foe_roller', 'foe_necro', 'foe_anchor', 'foe_parasite', 'foe_rusher', 'foe_colossus',
 ] as const;
 export type EnemyId = (typeof ENEMY_IDS)[number];
-export const BOSS_IDS = ['boss_reef_warden', 'boss_dune_crusher', 'boss_frost_matron', 'boss_abyss_regent'] as const;
+export const BOSS_IDS = ['boss_reef_warden', 'boss_dune_crusher', 'boss_frost_matron', 'boss_abyss_regent', 'boss_root_mother', 'boss_ghost_captain', 'boss_magma_titan', 'boss_storm_king'] as const;
 export type BossId = (typeof BOSS_IDS)[number];
 export type FoeId = EnemyId | BossId;
 
@@ -22,8 +22,10 @@ export const RARITIES: readonly Rarity[] = ['common', 'rare', 'epic', 'mythic'];
 /** What a crab is for, used by the squad filter, the pre-battle warnings and the missions. */
 export type Role = 'single' | 'area' | 'control' | 'support' | 'income';
 export const ROLES: readonly Role[] = ['single', 'area', 'control', 'support', 'income'];
-export type Biome = 'reef' | 'dunes' | 'frost' | 'abyss';
-export const BIOMES: readonly Biome[] = ['reef', 'dunes', 'frost', 'abyss'];
+export const BIOMES = ['reef', 'dunes', 'frost', 'abyss', 'mangrove', 'wreck', 'volcano', 'storm'] as const;
+export type Biome = (typeof BIOMES)[number];
+/** Where the wind blows to. */
+export type Wind = 'e' | 'w' | 'n' | 's';
 export type TargetMode = 'first' | 'strong' | 'last' | 'close';
 export const TARGET_MODES: readonly TargetMode[] = ['first', 'strong', 'last', 'close'];
 export type Point = readonly [number, number];
@@ -180,7 +182,12 @@ export interface EnemyDef {
 export interface AddGroup { foe: EnemyId; count: number; spacing: number; entry?: number }
 export interface BossPhase {
   at: number;
-  kind: 'armor' | 'summon' | 'jam' | 'ward' | 'enrage';
+  /**
+   * armor/summon/jam/ward/enrage speak for themselves; sprout: a root that heals the boss until it is cut (`amount` its health);
+   * call: weakened foes (`amount` their health) out of the last gate; hurl: a rock where most crabs stand; soar: over the road
+   * for `amount` of its length; bolt: lightning on the dearest crabs.
+   */
+  kind: 'armor' | 'summon' | 'jam' | 'ward' | 'enrage' | 'sprout' | 'call' | 'hurl' | 'soar' | 'bolt';
   telegraph: number;
   dur: number;
   amount: number;
@@ -211,6 +218,16 @@ export interface MapDef {
   biome: Biome;
   routes: Point[][];
   props: PropDef[];
+  /** For each route, the corners after which the road goes on behind a gate instead of on foot. */
+  gates?: number[][];
+  /** The roads while the water is up, where it changes them. */
+  high?: Point[][];
+  /** `flow` says wave by wave, over and over, whether the water is low (l) or high (h). `mud` floods: x, y, radius. */
+  tide?: { flow: string; mud: (readonly [number, number, number])[] };
+  vents?: Point[];
+  pads?: Point[];
+  /** Where the wind blows to, wave by wave, over and over. */
+  wind?: string;
 }
 
 export interface StageDef {
@@ -235,7 +252,7 @@ export const WAVE_MODS = ['shell', 'rage', 'horde', 'elite', 'slick', 'regen', '
 export type WaveMod = (typeof WAVE_MODS)[number];
 
 export interface SpawnEvent { t: number; foe: FoeId; entry: number; hp: number; index: number; big?: boolean }
-export interface WavePlan { token: string; tier: number; spawns: SpawnEvent[]; income: number; boss: BossId | null; bossHp: number; mods: WaveMod[] }
+export interface WavePlan { token: string; tier: number; spawns: SpawnEvent[]; income: number; boss: BossId | null; bossHp: number; mods: WaveMod[]; /** The water and the wind this wave walks in, on maps that have them. */ tide?: 'low' | 'high'; wind?: Wind }
 
 /** Everything a battle needs; a battle never looks at the save file. */
 export interface BattleConfig {

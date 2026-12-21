@@ -52,7 +52,7 @@ export interface CompileOptions {
 }
 
 export function parseToken(token: string): { recipe: string; tier: number } | { boss: BossId } {
-  const boss = /^BOSS([1-4])$/.exec(token);
+  const boss = /^BOSS([1-8])$/.exec(token);
   if (boss) return { boss: BOSS_IDS[Number(boss[1]) - 1]! };
   const m = /^([A-Z])@([1-6])$/.exec(token);
   if (!m) throw new Error(`Unknown wave token: ${token}`);

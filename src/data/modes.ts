@@ -1,5 +1,5 @@
 import { BOSSES } from './enemies';
-import { MAPS, pathsOf } from './maps';
+import { MAPS, pathsOf, weatherOf } from './maps';
 import { applyMods, pickMods } from './mods';
 import { DIFFICULTY, ECONOMY, HORN_STAGE, PLACE, levelCapAt } from './rules';
 import { stageById, wavesOf } from './stages';
@@ -28,7 +28,7 @@ export const CHALLENGES: readonly ChallengeDef[] = [
 ];
 
 const plan = (tokens: string[], stageHp: number, incomeBase: number, mapId: string, extra: Partial<CompileOptions> = {}): WavePlan[] =>
-  tokens.map((t, index) => compileWave(t, { stageHp, incomeBase, index, routes: pathsOf(mapId).length, ...extra }));
+  tokens.map((t, index) => compileWave(t, { stageHp, incomeBase, index, routes: pathsOf(mapId).length, ...extra })).map((w, i) => ({ ...w, ...weatherOf(mapId, i) }));
 
 const shared = (o: Pick<BuildOptions, 'runId' | 'seed' | 'stars'>) => ({
   runId: o.runId, seed: o.seed, stars: o.stars ?? {}, difficulty: 'normal' as Difficulty, maxTowers: PLACE.maxTowers as number, bossAdds: true, bossAddRounds: 99, waveDelay: ECONOMY.waveDelay as number | null,

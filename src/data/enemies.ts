@@ -80,7 +80,56 @@ export const BOSSES: Record<BossId, BossDef> = {
       { at: 0.4, kind: 'jam', telegraph: 1, dur: 3, amount: 0.2, radius: 100, maxTargets: 4, label: 'Sóng nhiễu: cua gần trùm đánh chậm 20%' },
       { at: 0.15, kind: 'enrage', telegraph: 1, dur: 0, amount: 0.2, label: 'Vỡ giáp: hết giáp, đi nhanh hơn 20%' },
     ],
-    intro: 'Trùm cuối. Quái đi kèm vào từ cửa còn lại.', counter: 'Giữ hỏa lực lớn cho lúc giáp vỡ ở 15% máu.',
+    intro: 'Vua của Vực Sâu. Quái đi kèm vào từ cửa còn lại.', counter: 'Giữ hỏa lực lớn cho lúc giáp vỡ ở 15% máu.',
+  },
+  boss_root_mother: {
+    id: 'boss_root_mother', name: 'Mẹ Rừng', hp: 17000, speed: 15, armor: 0.2, leak: 20,
+    opening: [{ foe: 'foe_inker', count: 2, spacing: 1.6 }, { foe: 'foe_burrower', count: 6, spacing: 1.1 }],
+    adds: [
+      { at: 18, groups: [{ foe: 'foe_shielder', count: 5, spacing: 1 }] },
+      { at: 36, groups: [{ foe: 'foe_burrower', count: 6, spacing: 1.1 }] },
+      { at: 54, groups: [{ foe: 'foe_shielder', count: 6, spacing: 1 }] },
+    ],
+    phases: [0.75, 0.5, 0.25].map((at) => ({ at, kind: 'sprout' as const, telegraph: 1, dur: 0, amount: 900, label: 'Cắm rễ: rễ còn sống thì trùm hồi máu' })),
+    intro: 'Ba lần cắm rễ cạnh đường. Rễ còn sống thì trùm hồi máu. Nước lên thì nó đi nhanh hơn.', counter: 'Phá rễ ngay: mỗi rễ có 900 máu và đứng yên.',
+  },
+  boss_ghost_captain: {
+    id: 'boss_ghost_captain', name: 'Thuyền Trưởng Ma', hp: 20000, speed: 17, armor: 0.15, leak: 20,
+    opening: [{ foe: 'foe_ghost', count: 6, spacing: 0.9 }],
+    adds: [
+      { at: 16, groups: [{ foe: 'foe_thief', count: 2, spacing: 1.2 }, { foe: 'foe_leaper', count: 5, spacing: 0.8 }] },
+      { at: 32, groups: [{ foe: 'foe_ghost', count: 5, spacing: 0.9 }] },
+      { at: 48, groups: [{ foe: 'foe_ghost', count: 6, spacing: 0.9 }] },
+    ],
+    phases: [0.6, 0.3].map((at) => ({ at, kind: 'call' as const, telegraph: 1.2, dur: 0, amount: 510, group: { foe: 'foe_colossus' as const, count: 3, spacing: 0 }, label: 'Gọi 3 Khổng Tượng yếu ra từ cổng sau' })),
+    intro: 'Cứ 20 giây hóa ma 3 giây. Qua cổng xoáy thì cua quanh cửa ra đánh chậm.', counter: 'Axit và lửa vẫn đau lúc nó là ma. Chừa cua canh cổng sau cho lũ Khổng Tượng.',
+  },
+  boss_magma_titan: {
+    id: 'boss_magma_titan', name: 'Người Khổng Lồ Than', hp: 25000, speed: 14, armor: 0.4, leak: 20,
+    opening: [{ foe: 'foe_magma', count: 6, spacing: 1 }],
+    adds: [
+      { at: 18, groups: [{ foe: 'foe_phalanx', count: 10, spacing: 0.4 }] },
+      { at: 36, groups: [{ foe: 'foe_magma', count: 6, spacing: 1 }] },
+      { at: 54, groups: [{ foe: 'foe_hive', count: 2, spacing: 2.5 }] },
+    ],
+    phases: [0.7, 0.4].map((at) => ({ at, kind: 'hurl' as const, telegraph: 1.5, dur: 2.5, amount: 1, radius: 70, label: 'Ném đá vào chỗ đông cua nhất' })),
+    intro: 'Giáp 40%, nhưng đi qua miệng phun thì giáp mềm hẳn trong 6 giây.', counter: 'Dồn hỏa lực quanh miệng phun. Đừng xếp cua quá sát nhau.',
+  },
+  boss_storm_king: {
+    id: 'boss_storm_king', name: 'Vua Bão', hp: 28000, speed: 14, armor: 0.25, leak: 20,
+    opening: [{ foe: 'foe_anchor', count: 2, spacing: 1.4 }, { foe: 'foe_glider', count: 10, spacing: 0.5 }],
+    adds: [
+      { at: 20, groups: [{ foe: 'foe_rusher', count: 6, spacing: 0.8 }] },
+      { at: 40, groups: [{ foe: 'foe_glider', count: 10, spacing: 0.5 }] },
+      { at: 60, groups: [{ foe: 'foe_twin', count: 4, spacing: 0.4 }, { foe: 'foe_roller', count: 3, spacing: 1.4 }] },
+      { at: 80, groups: [{ foe: 'foe_glider', count: 12, spacing: 0.5 }] },
+    ],
+    phases: [
+      { at: 0.66, kind: 'soar', telegraph: 1.2, dur: 0, amount: 0.22, label: 'Bay lên: càng, pháo, bẫy không với tới' },
+      { at: 0.5, kind: 'soar', telegraph: 1.2, dur: 0, amount: 0.18, label: 'Lại bay lên' },
+      { at: 0.33, kind: 'armor', telegraph: 1, dur: 4, amount: 0.15, label: 'Nổi giận: gọi sét xuống cua mạnh nhất' },
+    ],
+    intro: 'Trùm cuối. Đổi gió, rồi bay, rồi gọi sét.', counter: 'Cần cua đánh được địch bay lẫn địch đi bộ, đặt rải dọc đường.',
   },
 };
 

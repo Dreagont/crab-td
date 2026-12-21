@@ -20,7 +20,7 @@ export function syncEchoes(b: Battle, t: Tower): void {
   const s = b.statsOf(t), e = s.echo;
   if (!e) return;
   const old = t.echoes;
-  t.echoes = modelsNear(b, t.x, t.y, s.range, e.count, t.star >= 3 ? t.picks : []).map((m) => {
+  t.echoes = modelsNear(b, t.x, t.y, b.spread(t.x, t.y, s.range), e.count, t.star >= 3 ? t.picks : []).map((m) => {
     const c = old.find((o) => o.unit === m.unit) ?? b.shade(m.unit, t);
     if (c.branch !== m.branch) { c.windup = 0; c.beams = []; c.shots = 0; }
     c.level = m.level; c.branch = m.branch; c.star = t.star >= 5 ? 3 : 1; c.model = m.id;

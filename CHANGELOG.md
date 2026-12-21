@@ -41,6 +41,18 @@ Bản mở rộng "Biển Sâu", làm theo `05-PROMPT-CLAUDE-TD-EXPANSION.md`, t
 - Cua bị quấy phá tối đa 3 giây liền, rồi được yên 5 giây. Riêng Ký Sinh bám được 5 giây.
 - Bot đo cân bằng biết đánh địch bay và ưu tiên thứ đội chưa cản được.
 
+### Mốc 5: 4 vùng mới, màn 21 tới 40, 4 trùm
+
+- Rừng Ngập Mặn: nước lên xuống theo đợt, có màn đổi cả đường đi. Cua đứng trong bùn đánh chậm 25% lúc nước lên. Đợt khác mực nước thì không gọi chồng được.
+- Nghĩa Địa Tàu: cổng dịch chuyển, đường tự cắt nhau, một màn có hai tổ chung máu.
+- Miệng Lửa: miệng phun nổ mỗi 25 giây, báo trước 3 giây, đốt địch đi bộ và làm cua đứng sát ngừng 2,5 giây.
+- Đảo Bão: gió làm địch nhanh hoặc chậm 15% theo hướng đi. Bệ cao cho cua thêm 20% tầm.
+- Bốn trùm: Mẹ Rừng cắm rễ hồi máu, Thuyền Trưởng Ma hóa hồn và gọi Khổng Tượng, Người Khổng Lồ Than mềm giáp khi qua miệng phun, Vua Bão đổi gió, bay và gọi sét.
+- Triều và gió của hai đợt tới luôn hiện trong bảng đợt. Lần đầu vào vùng có thẻ giới thiệu ngắn.
+- Ô đội hình thứ sáu mở sau màn 21, phím 1 tới 6. Tặng Cua Quăng Lưới sau màn 22.
+- Bản đồ chiến dịch chia hai nửa 1-20 và 21-40, tự cuộn tới vùng đang chơi. Cảnh kết chuyển sang màn 40. Thêm 4 thành tựu.
+- Bot hiểu bệ cao, bùn, miệng phun và đường đổi theo triều. Số đo và phần còn quá dễ ghi trong `CHECKPOINT.md`.
+
 ## 1.0.0
 
 Game mới, thay game công thành Crab Siege. Bản cũ nằm nguyên trong `archive/crab-siege-v1/`.

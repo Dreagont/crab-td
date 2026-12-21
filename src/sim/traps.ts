@@ -1,6 +1,7 @@
 import { SKILL } from '../data/stars';
 import { payload, strike } from './attacks';
 import type { Battle, Tower } from './battle';
+import { aloft } from './foe';
 
 /** A mine lying on the road. It stays there between waves and goes when its crab is sold. */
 export interface Trap { id: number; towerId: number; x: number; y: number; big: boolean; born: number }
@@ -42,12 +43,12 @@ function blow(b: Battle, trap: Trap, boost: number): void {
   if (!t) return;
   const s = b.statsOf(t), p = payload(b, t, s), r = s.radius ?? 0;
   b.emit({ type: 'splash', x: trap.x, y: trap.y, r, form: p.form });
-  b.near4(trap.x, trap.y, r, s.maxTargets).filter((f) => !f.fly && f.leap <= 0).forEach((f, i) => strike(b, f, p, boost * (i === 0 ? 1 : s.secondary), i === 0));
+  b.near4(trap.x, trap.y, r, s.maxTargets).filter((f) => !aloft(f) && f.leap <= 0).forEach((f, i) => strike(b, f, p, boost * (i === 0 ? 1 : s.secondary), i === 0));
   if (t.star < 5) return;
   for (const o of b.traps.filter((o) => Math.hypot(o.x - trap.x, o.y - trap.y) <= SKILL.minerChain.radius)) blow(b, o, 1 + SKILL.minerChain.bonus);
 }
 
 export function trapStep(b: Battle): void {
   if (!b.traps.length || !b.foes.length) return;
-  for (const trap of [...b.traps]) if (b.within(trap.x, trap.y, TRIGGER).some((f) => !f.fly && f.leap <= 0)) blow(b, trap, 1);
+  for (const trap of [...b.traps]) if (b.within(trap.x, trap.y, TRIGGER).some((f) => !aloft(f) && f.leap <= 0)) blow(b, trap, 1);
 }

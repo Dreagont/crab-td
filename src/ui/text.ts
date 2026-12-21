@@ -1,5 +1,5 @@
 import { DEVOUR, LEVEL_UNLOCK, PLACE } from '../data/rules';
-import type { FoeId, LevelStats, Role, TargetMode, UnitId, WaveMod, WavePlan } from '../data/types';
+import type { Biome, FoeId, LevelStats, Role, TargetMode, UnitId, WaveMod, WavePlan, Wind } from '../data/types';
 import { COMBOS, COMBO_IDS } from '../data/combos';
 import { UNITS, areaDps, singleDps } from '../data/units';
 import type { BattleStats, Issue } from '../sim/battle';
@@ -13,12 +13,27 @@ const ISSUES: Record<Issue, string> = {
   over: 'Trận đã kết thúc', squad: 'Cua này không có trong đội', bounds: 'Ra ngoài bãi rồi', path: 'Không đặt lên đường đi', end: 'Quá gần cửa vào hoặc tổ', prop: 'Vướng đá',
   overlap: 'Sát cua khác quá', cap: 'Đã đủ số cua trên sân', copies: 'Đã đủ số bản của cua này', cash: 'Chưa đủ Xu Cát', missing: 'Không tìm thấy cua', max: 'Đã cấp tối đa',
   locked: 'Cấp này chưa mở', branch: 'Cần chọn nhánh', horn_off: 'Còi Sóng chưa mở', horn_wait: 'Còi chưa hồi xong', horn_used: 'Hết lượt còi trong trận này', horn_path: 'Chạm gần đường đi',
-  horn_empty: 'Chưa có địch trong vùng sóng', no_wave: 'Hết đợt rồi', spawning: 'Đợt này còn đang ra quân', two_waves: 'Tối đa 2 đợt cùng lúc',
+  horn_empty: 'Chưa có địch trong vùng sóng', no_wave: 'Hết đợt rồi', spawning: 'Đợt này còn đang ra quân', two_waves: 'Tối đa 2 đợt cùng lúc', tide: 'Nước sắp đổi: đợi sạch đợt này',
 };
 export const issueText = (i: Issue): string => ISSUES[i];
 export const lockText = (level: number): string => `Cấp ${level} mở từ màn ${LEVEL_UNLOCK[level] ?? 1}`;
 export const copyText = (u: UnitId): string => `Tối đa ${UNITS[u].maxCopies}/sân`;
 export const CAP_TEXT = `Tối đa ${PLACE.maxTowers} cua`;
+
+/** What a region does, told once when the player first walks in. */
+export const LAND_TEXT: Partial<Record<Biome, { name: string; art: string; text: string; tip: string }>> = {
+  mangrove: { name: 'Thủy triều', art: 'prop_mangrove_root', text: 'Nước lên rồi rút theo từng đợt. Khi nước lên, cua đứng trong vùng bùn đánh chậm 25%, và có màn đường đi cũng đổi.', tip: 'Bảng đợt tới ghi sẵn nước lên hay rút.' },
+  wreck: { name: 'Cổng xoáy', art: 'prop_portal_gate', text: 'Địch bước vào cổng này thì ra ở cổng cùng màu. Lửa, độc, làm chậm trên người vẫn còn nguyên.', tip: 'Chia cua giữ cả trước lẫn sau cổng.' },
+  volcano: { name: 'Miệng phun', art: 'prop_lava_vent', text: 'Cứ 25 giây mỗi miệng phun nổ một lần, báo trước 3 giây. Địch trong vòng mất 150 máu, cua trong vòng ngừng đánh 2,5 giây.', tip: 'Vòng đứt quanh miệng phun là chỗ sẽ nổ.' },
+  storm: { name: 'Gió và bệ cao', art: 'prop_high_pad', text: 'Cua đứng trên bệ cao có tầm xa hơn 20%. Mỗi đợt gió thổi một hướng: địch đi xuôi gió nhanh hơn 15%, đi ngược thì chậm 15%.', tip: 'Mũi tên đỏ trên đường là đoạn gió đẩy, xanh là đoạn gió cản.' },
+};
+const WIND_TEXT: Record<Wind, { name: string; arrow: string }> = { e: { name: 'Gió sang phải', arrow: '→' }, w: { name: 'Gió sang trái', arrow: '←' }, n: { name: 'Gió lên trên', arrow: '↑' }, s: { name: 'Gió xuống dưới', arrow: '↓' } };
+export const windText = (w: Wind): { name: string; arrow: string } => WIND_TEXT[w];
+/** The water and the wind of a wave, short enough for the preview row. */
+export const weatherTags = (w: Pick<WavePlan, 'tide' | 'wind'>): { short: string; long: string; cls: string }[] => [
+  ...(w.tide ? [w.tide === 'high' ? { short: 'Nước lên', long: 'Nước lên: cua trong bùn đánh chậm 25%', cls: 'high' } : { short: 'Nước rút', long: 'Nước rút: bùn khô, cua đánh bình thường', cls: 'low' }] : []),
+  ...(w.wind ? [{ short: `Gió ${WIND_TEXT[w.wind].arrow}`, long: `${WIND_TEXT[w.wind].name}: địch xuôi gió nhanh 15%, ngược gió chậm 15%`, cls: 'wind' }] : []),
+];
 
 export const TARGET_TEXT: Record<TargetMode, { name: string; hint: string }> = {
   first: { name: 'Đầu đàn', hint: 'Con gần tổ nhất theo đường đi' },

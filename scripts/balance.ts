@@ -13,6 +13,7 @@ import { POLICIES, playOut, type Policy, type RunReport } from '../src/bot/bot';
 import { CHALLENGES, campaignConfig, challengeConfig, endlessConfig, type BuildOptions } from '../src/data/modes';
 import { slotsAt } from '../src/data/rules';
 import { STAGE_COUNT } from '../src/data/stages';
+import { COMMONS } from '../src/data/units';
 import { UNIT_IDS, type Branch, type Difficulty, type UnitId } from '../src/data/types';
 import { Battle } from '../src/sim/battle';
 
@@ -21,9 +22,11 @@ const C4: UnitId[] = ['crab_brawler', 'crab_artillery', 'crab_guard', 'crab_hexe
 const MIXED: UnitId[] = ['crab_brawler', 'crab_artillery', 'crab_guard', 'crab_hexer', 'crab_frost'];
 /** What a player owns without a single summon. */
 export const freeSquad = (stage: number): UnitId[] => {
-  const own: UnitId[] = ['crab_brawler', ...(stage >= 2 ? (['crab_artillery', 'crab_guard'] as UnitId[]) : []), ...(stage >= 4 ? (['crab_hexer'] as UnitId[]) : []), ...(stage >= 7 ? (['crab_miner'] as UnitId[]) : stage >= 3 ? (['crab_spitter'] as UnitId[]) : [])];
+  const own: UnitId[] = ['crab_brawler', ...(stage >= 2 ? (['crab_artillery', 'crab_guard'] as UnitId[]) : []), ...(stage >= 4 ? (['crab_hexer'] as UnitId[]) : []), ...(stage >= 7 ? (['crab_miner'] as UnitId[]) : stage >= 3 ? (['crab_spitter'] as UnitId[]) : []), ...(stage >= 12 ? (['crab_drummer'] as UnitId[]) : [])];
   return own.slice(0, slotsAt(stage));
 };
+
+const picks = <T>(from: readonly T[], n: number): T[][] => (n === 0 ? [[]] : from.flatMap((x, i) => picks(from.slice(i + 1), n - 1).map((rest) => [x, ...rest])));
 
 interface Job { suite: string; row: string; mode: 'campaign' | 'challenge' | 'endless'; difficulty?: Difficulty; star?: number; ref: number; policy: Policy; seed: number; squad: UnitId[]; horn?: boolean; branches?: Partial<Record<UnitId, Branch>>; focus?: UnitId }
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -36,7 +39,7 @@ function jobs(): Job[] {
   const add = (j: Omit<Job, 'seed'>, n = seeds) => { for (let seed = 0; seed < n; seed++) out.push({ ...j, seed }); };
   const few = Math.max(4, Math.round(seeds / 4));
   for (const suite of suites) {
-    if (suite === 'campaign') for (const s of stages) add({ suite, row: `${s}`, mode: 'campaign', ref: s, policy: 'active', squad: freeSquad(s) });
+    if (suite === 'campaign') for (const s of stages) add({ suite, row: `${s}`, mode: 'campaign', ref: s, policy: 'active', squad: freeSquad(s), ...(s > 20 ? { star: 2 } : {}) });
     if (suite === 'policies') for (const s of stages) for (const p of POLICIES) if (p !== 'active') add({ suite, row: `${s}|${p}`, mode: 'campaign', ref: s, policy: p, squad: freeSquad(s) });
     if (suite === 'nohorn') for (const s of stages) if (s >= 3) add({ suite, row: `${s}`, mode: 'campaign', ref: s, policy: 'active', squad: freeSquad(s), horn: false });
     if (suite === 'bosses') for (const s of [5, 10, 15, 20]) {
@@ -58,6 +61,8 @@ function jobs(): Job[] {
     if (suite === 'challenges') for (const c of CHALLENGES) add({ suite, row: `${c.id}`, mode: 'challenge', ref: c.id, policy: 'active', squad: C4 }, few);
     // One crab at a time next to the four a player always has, with the fifth place for it, and the same squad without it to compare.
     if (suite === 'crabs') for (const s of arg('stages') ? stages : [8, 11, 14, 17, 19]) for (const u of [null, ...UNIT_IDS.filter((x) => !C4.includes(x))]) add({ suite, row: `${s}|${u ?? 'chỉ C4'}`, mode: 'campaign', ref: s, policy: 'active', squad: u ? [...C4, u] : C4, ...(u ? { focus: u } : {}) }, few);
+    // Every six Commons a player could bring, to see that no stage hangs on one crab or one line-up.
+    if (suite === 'commons') for (const s of arg('stages') ? stages : [21, 25, 30, 35, 40]) for (const squad of picks(COMMONS, slotsAt(s))) add({ suite, row: `${s}|${squad.map((u) => u.slice(5, 9)).join(' ')}`, mode: 'campaign', ref: s, policy: 'active', star: s > 20 ? 2 : 1, squad }, few);
     if (suite === 'endless') add({ suite, row: 'C4', mode: 'endless', ref: 0, policy: 'active', squad: C4 }, few);
   }
   return out;

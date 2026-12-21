@@ -75,7 +75,7 @@ function helpers(page, ctx, name, ok) {
     bot: (o = {}, speed = 40) => page.evaluate(([o, speed]) => window.__crab.autoplay(o, speed), [o, speed]),
     overflow: () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
     /** Starts the chosen campaign stage from the lobby map. */
-    enter: async (id) => { await g.tab('Chiến dịch'); await page.locator(`.node[aria-label^="Màn ${id},"]`).click(); await page.locator('.stagecard .cta.big').click(); const yes = page.getByRole('button', { name: 'Vào trận mới' }); if (await yes.isVisible().catch(() => false)) await yes.click(); await g.until((id) => window.__crab.app.battle?.battle.config.ref === id, id); },
+    enter: async (id) => { await g.tab('Chiến dịch'); await page.locator('.shore button').nth(id > 20 ? 1 : 0).click(); await page.locator(`.node[aria-label^="Màn ${id},"]`).click(); await page.locator('.stagecard .cta.big').click(); const yes = page.getByRole('button', { name: 'Vào trận mới' }); if (await yes.isVisible().catch(() => false)) await yes.click(); await g.until((id) => window.__crab.app.battle?.battle.config.ref === id, id); },
     /** Lets the bot finish the battle on screen, retrying through the result screen if it loses. */
     win: async (o = {}, speed = 40, tries = 6) => {
       // The card for a new foe waits for a person to read it; the group about foes covers it.
@@ -271,14 +271,15 @@ async function late(g) {
   const { page, ok } = g;
   await march(g, 14, LAST);
   let s = await g.state();
-  ok('có cảnh kết', await page.locator('.sheet.ending').isVisible());
-  await g.shot('08-ket-thuc');
+  ok('màn 20 không còn là màn cuối: chưa có cảnh kết', (await page.locator('.sheet.ending').count()) === 0);
   await page.getByRole('button', { name: 'Về sảnh' }).click();
   s = await g.state();
   ok('đủ 20 màn', s.stars.slice(0, LAST).every((x) => x > 0), `${s.stars.reduce((a, b) => a + b, 0)} sao`);
   await g.shot('09-ban-do-day-du');
+  ok('bản đồ tự lật sang nửa sau, màn 21 đã mở', await page.locator('.node[aria-label^="Màn 21,"]').isEnabled());
 
   await page.locator('.mode .hard').click();
+  await page.locator('.shore button').first().click();
   await page.locator('.node[aria-label^="Màn 1,"]').click();
   ok('thẻ màn Khó liệt kê biến thể', (await page.locator('.modlist li').count()) >= 1);
   await page.locator('.stagecard .cta.big').click();
@@ -525,6 +526,7 @@ async function edges(g) {
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('crab_siege.profile', '{"stage":9,"coins":77}'); });
   await g.open();
   for (let i = 0; i < 5; i++) {
+    await g.until(() => window.__crab.app.battle);
     await page.evaluate(() => window.__crab.app.battle.setSpeed(2));
     await page.locator('.start').click();
     await page.keyboard.press('p');
@@ -657,6 +659,34 @@ async function foes(g) {
   ok('hai mươi địch cùng trên sân, trận vẫn chạy', drawn === 21 && (await g.state()).battle.time > 2);
 }
 
+// ---- Stages 21 to 40 ----------------------------------------------------------------------------
+async function regions(g) {
+  const { page, ok } = g, squad = ['crab_brawler', 'crab_artillery', 'crab_guard', 'crab_hexer', 'crab_spitter', 'crab_drummer'];
+  const save = (won) => ({ ...V1, version: 2, stars: Array.from({ length: 40 }, (_, i) => (i < won ? 1 : 0)), hard: [], veteran: [], owned: squad, squad, levels: Object.fromEntries(squad.map((u) => [u, 5])), shards: {}, tickets: 0, pearls: 0, pity: { rare: 0, mythic: 0 }, pulls: 0 });
+  for (const [id, biome, name] of [[21, 'mangrove', 'triều'], [26, 'wreck', 'cổng'], [31, 'volcano', 'miệng phun'], [36, 'storm', 'gió']]) {
+    await withSave(g, save(id - 1));
+    await g.enter(id);
+    ok(`màn ${id}: lần đầu vào vùng thì có thẻ giới thiệu ${name}`, await page.locator('.sheet.meet').isVisible());
+    await g.shot(`vung-${biome}-the`);
+    await page.locator('.sheet.meet button').last().click();
+    if (biome === 'mangrove' || biome === 'storm') ok(`màn ${id}: thấy triều hoặc gió của đợt này và đợt tới`, await page.locator('.sky span').isVisible() && (await page.locator('.waverow em').count()) === 2);
+    await page.evaluate(() => window.__crab.app.setSettings({ meet: false }));
+    await g.bot({ seed: 1 }, 20);
+    await g.until(() => window.__crab.app.battle.battle.nextWave >= 4 || window.__crab.app.battle.battle.phase === 'over');
+    await g.shot(`vung-${biome}`);
+    ok(`màn ${id}: ô thứ sáu ${id > 21 ? 'đã mở' : 'chưa mở'}`, (await page.locator('.cards [data-unit]').count()) === (id > 21 ? 6 : 5));
+    const tries = await g.win({}, 60);
+    ok(`thắng màn ${id}`, tries, `${tries} lượt`);
+  }
+  await withSave(g, save(39));
+  await g.enter(40);
+  await page.locator('.sheet.meet button').last().click();
+  const tries = await g.win({}, 60, 10);
+  ok('hạ Vua Bão ở màn 40', tries, `${tries} lượt`);
+  ok('có cảnh kết', await page.locator('.sheet.ending').isVisible());
+  await g.shot('ket-thuc');
+}
+
 async function oldsaves(g) {
   const { page, ok } = g;
   await withSave(g, { ...V1, achievements: [], stars: stars(2), veteran: [], owned: ['crab_brawler', 'crab_artillery', 'crab_guard'], squad: ['crab_guard', 'crab_brawler'], shards: {}, tickets: 4, pearls: 210, pity: { rare: 3, mythic: 3 }, pulls: 3 });
@@ -695,6 +725,7 @@ await Promise.all([
     await group('sizes', { about: 'sáu cỡ cửa sổ' }, sizes);
     await group('gacha', { about: 'bản lưu cũ, lên sao, cua mong muốn, gọi 10, vào Khó' }, gacha);
     await group('foes', { about: 'địch mới ở Khó: nhắc trước trận, thẻ gặp lần đầu, đủ 20 con trên sân' }, foes);
+    await group('regions', { about: 'bốn vùng mới: triều, cổng, miệng phun, gió, và màn cuối' }, regions);
     await group('oldsaves', { about: 'hai bản lưu cũ khác: mới chơi và đã xong 20 màn' }, oldsaves);
     await group('edges', { about: 'chơi lại liên tục, đổi cỡ, bản lưu cũ, phòng trưng bày' }, edges);
   })(),

@@ -13,6 +13,8 @@ const REST: Pose = { lift: 0, alpha: 1, spin: 0, lean: 0, kx: 1, ky: 1, walks: t
 /** How high above its shadow a foe is: fliers all the time, leapers during a jump. */
 export function liftOf(f: Foe, now: number, calm: boolean): number {
   if (f.fly) return (f.boss ? 44 : 30) + (calm ? 0 : Math.sin(now * 3.2 + f.id) * 3);
+  if (f.type === 'boss_storm_king' && !f.glide) return 14 + (calm ? 0 : Math.sin(now * 2.4) * 4);
+  if (f.glide) return 14 + 58 * Math.sin(Math.min(1, Math.max(0, f.glide.k)) * Math.PI) ** 0.5;
   if (f.leap > 0) return Math.sin((1 - f.leap / LEAP.time) * Math.PI) * 48;
   return f.type === 'foe_ghost' ? 5 + (calm ? 0 : Math.sin(now * 2.6 + f.id) * 2.5) : 0;
 }
@@ -20,7 +22,10 @@ export function liftOf(f: Foe, now: number, calm: boolean): number {
 export function poseOf(f: Foe, now: number, calm: boolean): Pose {
   const wave = (speed: number) => (calm ? 0 : Math.sin(now * speed + f.id));
   const base = f.reborn ? { ...REST, alpha: 0.88 } : REST;
+  if (f.part === 'root') return { ...base, walks: false, kx: 1 + wave(2.4) * 0.03, ky: 1 - wave(2.4) * 0.03 };
   switch (f.type) {
+    case 'boss_ghost_captain': return f.faint ? { ...base, walks: false, alpha: 0.36, ky: 1 + wave(5) * 0.03 } : base;
+    case 'boss_storm_king': return { ...base, walks: false, lean: wave(1.8) * 0.05 + (f.glide ? 0.12 * f.facing : 0), ky: 1 + wave(f.glide ? 9 : 4) * 0.035 };
     case 'foe_glider': return { ...base, walks: false, lean: wave(3.2) * 0.07, ky: 1 + wave(11) * 0.05 };
     case 'foe_ghost': return { ...base, walks: false, alpha: f.faint ? 0.34 : 0.95, ky: 1 + wave(5) * 0.04, kx: 1 - wave(5) * 0.03 };
     case 'foe_roller': return { ...base, walks: false, spin: calm ? 0 : (f.dist / 22) * f.facing };
@@ -127,5 +132,12 @@ export function drawJam(g: G, fx: Fx, t: Tower, bite: (x: number, y: number) => 
     else { g.fillStyle = '#1b1430'; for (let i = 0; i < 5; i++) { const a = i * 1.3 + t.id; g.beginPath(); g.arc(t.x + Math.cos(a) * 11, t.y - 16 + Math.sin(a) * 8, 7 - i * 0.6, 0, TAU); g.fill(); } }
   } else if (t.jamHow === 'cling') { g.globalAlpha = k; bite(t.x + 10, t.y - 18 + (calm ? 0 : Math.sin(now * 16) * 1.5)); }
   else if (t.jamHow === 'ember') for (let i = 0; i < 3; i++) { const u = calm ? 0.4 : (now * 0.8 + i * 0.33) % 1; g.globalAlpha = 0.55 * (1 - u) * k; g.fillStyle = '#4a4048'; g.beginPath(); g.arc(t.x + (i - 1) * 14, t.y - 6 - u * 26, 9 + u * 6, 0, TAU); g.fill(); }
+  else if (t.jamHow === 'vent') for (let i = 0; i < 4; i++) { const u = calm ? 0.4 : (now * 1.1 + i * 0.25) % 1; g.globalAlpha = 0.9 * (1 - u) * k; g.fillStyle = i % 2 ? '#ffb347' : '#ff6a2a'; g.beginPath(); g.arc(t.x + (i - 1.5) * 12, t.y + 4 - u * 34, 4.5 * (1 - u) + 1, 0, TAU); g.fill(); }
+  else if (t.jamHow === 'stun') for (let i = 0; i < 3; i++) {
+    const a = (calm ? 0 : now * 4) + (i * TAU) / 3, x = t.x + Math.cos(a) * 22, y = t.y - 40 + Math.sin(a) * 7;
+    g.globalAlpha = k; g.fillStyle = '#ffe37a'; g.strokeStyle = '#3a2408'; g.lineWidth = 1.6; g.beginPath();
+    for (let j = 0; j < 10; j++) { const c = -Math.PI / 2 + (j * Math.PI) / 5, r = j % 2 ? 2.6 : 6; g.lineTo(x + Math.cos(c) * r, y + Math.sin(c) * r); }
+    g.closePath(); g.stroke(); g.fill();
+  }
   g.globalAlpha = 1;
 }

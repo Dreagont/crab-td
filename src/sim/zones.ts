@@ -2,7 +2,7 @@ import { COMBAT, CONTROL, TICK } from '../data/rules';
 import type { UnitId } from '../data/types';
 import type { Battle } from './battle';
 import { react } from './combo';
-import type { Foe } from './foe';
+import { aloft, type Foe } from './foe';
 import { addDot, spares } from './status';
 
 const EPS = 1e-9;
@@ -26,7 +26,7 @@ function drag(b: Battle, f: Foe, z: Zone): void {
 export function zoneStep(b: Battle): void {
   if (!b.zones.length) return;
   for (const f of b.foes) {
-    if (!f.alive || f.fly) continue;
+    if (!f.alive || aloft(f)) continue;
     const best = new Map<UnitId, Zone>();
     for (const z of b.zones) {
       if ((f.x - z.x) ** 2 + (f.y - z.y) ** 2 > z.r * z.r) continue;

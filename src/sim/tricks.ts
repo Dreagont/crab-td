@@ -11,8 +11,8 @@ export interface Grave { type: EnemyId; by: number; twin: boolean; route: number
 /** What a coal beetle leaves behind: glows for a moment, then chokes the crabs around it. */
 export interface Ember { x: number; y: number; left: number }
 
-/** Living ordinary foes near `f`, never itself and never a boss. */
-export const companions = (b: Battle, f: Foe, r: number): Foe[] => b.foes.filter((o) => o !== f && o.alive && !o.boss && b.gap(f, o) <= r);
+/** Living ordinary foes near `f`, never itself, a boss or a piece of one. */
+export const companions = (b: Battle, f: Foe, r: number): Foe[] => b.foes.filter((o) => o !== f && o.alive && !o.boss && !o.part && b.gap(f, o) <= r);
 export const stuck = (f: Foe): boolean => f.rootLeft > 0 || f.held > 0;
 
 /** Who lends what to whom right now. None of it adds up: two totems push no harder than one. */

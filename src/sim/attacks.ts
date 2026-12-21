@@ -5,7 +5,7 @@ import { broad } from '../data/counters';
 import { formOf } from '../data/units';
 import type { Battle, Tower } from './battle';
 import { onBlow, conducts, react } from './combo';
-import type { Foe } from './foe';
+import { aloft, type Foe } from './foe';
 import { broodStep } from './minions';
 import { riteStep } from './rites';
 import { afterHit, beforeFire, enclose, quell, unitOf } from './skills';
@@ -37,7 +37,7 @@ export const payload = (b: Battle, t: Tower, s: LevelStats, damage = s.damage): 
 };
 
 /** Whether this kind of attack can touch this foe at all. */
-export const canHit = (kind: AttackKind, f: Foe): boolean => !f.fly || !GROUND_KINDS.includes(kind);
+export const canHit = (kind: AttackKind, f: Foe): boolean => !aloft(f) || !GROUND_KINDS.includes(kind);
 
 /** Lower is better. Ties go to the foe closest to the nest, then the oldest. */
 function rank(b: Battle, t: Tower, f: Foe): number {

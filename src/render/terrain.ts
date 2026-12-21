@@ -2,6 +2,7 @@ import { PLACE } from '../data/rules';
 import type { Biome, MapDef } from '../data/types';
 import type { Path } from '../sim/path';
 import { TILE_OF, ctxOf, makeCanvas, type Assets, type Canvas } from './assets';
+import { paintMud } from './lands';
 
 export interface View {
   /** Backing-store pixels per world unit. */
@@ -30,12 +31,16 @@ const LOOK: Record<Biome, { ground: string; edge: string; rim: string; shade: st
   dunes: { ground: '#e5a24c', edge: '#6f4426', rim: '#ffd493', shade: '#c08a55', shadeAlpha: 0.34, light: '#d9fff4', chevron: '#5c3a22' },
   frost: { ground: '#bfe6f3', edge: '#3b6f9c', rim: '#ffffff', shade: '#86b4d8', shadeAlpha: 0.22, light: '#f2fffb', chevron: '#2f6592' },
   abyss: { ground: '#3d5a84', edge: '#131c3c', rim: '#8d9bd6', shade: '#1d2450', shadeAlpha: 0.16, light: '#7fe9e0', chevron: '#c6cdfb' },
+  mangrove: { ground: '#c09662', edge: '#4a2a18', rim: '#e6bd86', shade: '#7a4726', shadeAlpha: 0.1, light: '#d9fff4', chevron: '#ffd9a6' },
+  wreck: { ground: '#c9bda8', edge: '#3a2618', rim: '#e2c79a', shade: '#6b4a2c', shadeAlpha: 0.1, light: '#d9fff4', chevron: '#ffe3b0' },
+  volcano: { ground: '#a58a86', edge: '#2c1f26', rim: '#d8b9b0', shade: '#3a3138', shadeAlpha: 0.18, light: '#ffd9a0', chevron: '#ffc48f' },
+  storm: { ground: '#b7cf95', edge: '#27384e', rim: '#cfe0ee', shade: '#3f5a78', shadeAlpha: 0.12, light: '#f2fffb', chevron: '#dcecff' },
 };
 export const lookOf = (b: Biome) => LOOK[b];
 
 export function tracePath(g: CanvasRenderingContext2D, p: Path): void {
   g.beginPath();
-  p.points.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
+  for (const leg of p.legs) leg.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
 }
 
 /** Static ground: scene, road and road edges, drawn once per map and window size. */
@@ -46,7 +51,8 @@ export class Terrain {
   private lastWater = -1;
   readonly biome: Biome;
 
-  constructor(readonly map: MapDef, readonly paths: Path[], assets: Assets, readonly view: View) {
+  /** `rest` are roads the map has but nobody walks right now: the water covers them. */
+  constructor(readonly map: MapDef, readonly paths: readonly Path[], assets: Assets, readonly view: View, private readonly rest: readonly Path[] = []) {
     this.biome = map.biome;
     this.canvas = makeCanvas(view.w, view.h);
     const g = ctxOf(this.canvas), look = LOOK[map.biome];
@@ -57,7 +63,19 @@ export class Terrain {
     this.wet = makeCanvas(320, Math.max(2, Math.round((320 * view.h) / view.w)));
     if (img && map.biome !== 'abyss') this.water = waterMask(this.canvas, this.wet.width, this.wet.height);
     g.setTransform(view.scale, 0, 0, view.scale, -view.x * view.scale, -view.y * view.scale);
+    paintMud(g, map);
+    this.sunken(g);
     this.road(g, assets);
+  }
+
+  /** A road left to the water: its shape still shows, so the way it takes at the next tide is no surprise. */
+  private sunken(g: CanvasRenderingContext2D): void {
+    if (!this.rest.length) return;
+    const line = (width: number, style: string, alpha: number) => { g.globalAlpha = alpha; g.strokeStyle = style; g.lineWidth = width; for (const p of this.rest) { tracePath(g, p); g.stroke(); } };
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    line(PLACE.pathHalf * 2 + 4, '#d9fff2', 0.4); line(PLACE.pathHalf * 2, '#3b8d86', 0.72);
+    g.setLineDash([2, 18]); line(5, '#d9fff2', 0.5); g.setLineDash([]);
+    g.globalAlpha = 1;
   }
 
   /**

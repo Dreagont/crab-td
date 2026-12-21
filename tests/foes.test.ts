@@ -328,7 +328,7 @@ describe('waves of the new foes', () => {
     expect(count('S@3')).toEqual({ foe_totem: 2, foe_scout: 12, foe_elite: 1 });
     expect(count('W@4')).toEqual({ foe_twin: 6, foe_roller: 3 });
     expect(count('Z@5')).toEqual({ foe_colossus: 2, foe_shielder: 7, foe_glider: 8 });
-    expect(() => parseToken('BOSS5')).toThrow();
+    expect(() => parseToken('BOSS9')).toThrow();
   });
   it('Bầy Bay adds six gliders with the toughness of the wave', () => {
     const base = compileWave('A@2', { stageHp: 2, incomeBase: 0, index: 0, routes: 1 }), w = applyMods(base, ['flock']);

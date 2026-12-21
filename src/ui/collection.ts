@@ -41,7 +41,7 @@ export class Collection {
     return [h('section.squadview', null,
       h('div.slots', { style: { '--slots': String(SLOT_STAGE.length) } }, SLOT_STAGE.map((stage, i) => {
         const u = p.squad[i];
-        return u ? h('button.slot', { class: UNITS[u].rarity, title: 'Bỏ khỏi đội', 'aria-label': `Bỏ ${UNITS[u].name} khỏi đội`, onclick: () => this.toggle(u) }, app.art.portrait(`${u}_base`, 92, { skin: p.worn[u] ?? null }), h('span', null, UNITS[u].name)) : h('div.slot.empty', null, i < slots ? h('span', null, 'Ô trống') : [icon('lock'), h('span', null, `Màn ${stage}`)]);
+        return u ? h('button.slot', { class: UNITS[u].rarity, title: 'Bỏ khỏi đội', 'aria-label': `Bỏ ${UNITS[u].name} khỏi đội`, onclick: () => this.toggle(u) }, app.art.portrait(`${u}_base`, 92, { skin: p.worn[u] ?? null }), h('span', null, UNITS[u].name.replace('Cua ', ''))) : h('div.slot.empty', null, i < slots ? h('span', null, 'Ô trống') : [icon('lock'), h('span', null, `Màn ${stage}`)]);
       })),
       this.teams(),
       h('div.filters', null,

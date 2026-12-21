@@ -1,10 +1,11 @@
 import { felt } from '../data/counters';
 import { BOSSES, ENEMIES, isBossId } from '../data/enemies';
-import { HIVE, HORN, PLACE } from '../data/rules';
+import { FLOOD, HIVE, HORN, PLACE, VENT } from '../data/rules';
 import { GROUND_KINDS, type Branch, type EnemyId, type FoeId, type LevelStats, type UnitId } from '../data/types';
 import { UNITS, costTo, echoOf, formOf, isSupport, statsOf } from '../data/units';
 import type { Battle, Tower } from '../sim/battle';
 import { modelsNear } from '../sim/echo';
+import { inMud } from '../sim/lands';
 import { Rng } from '../sim/rng';
 
 export type Policy = 'active' | 'spam' | 'single' | 'random';
@@ -46,28 +47,34 @@ export class Bot {
       if (b.spotIssue(x, y)) continue;
       this.spots.push({ x, y, cover: new Map(), sky: new Map() });
     }
+    for (const [x, y] of b.map.pads ?? []) this.spots.push({ x, y, cover: new Map(), sky: new Map() });
     this.spamUnit = b.squad[this.rng.int(b.squad.length)]!;
   }
 
-  /** Length of road under a circle; shared road on two-entry maps counts for both entries. */
+  /** Share of its time a crab gets to use on this ground: high water and open vents take some of it. */
+  private calm(s: Spot): number {
+    const m = this.b.map, high = m.tide ? [...m.tide.flow].filter((c) => c === 'h').length / m.tide.flow.length : 0;
+    return (high && inMud(this.b, s.x, s.y) ? 1 - FLOOD.slow * high : 1) * (m.vents?.some(([x, y]) => Math.hypot(s.x - x, s.y - y) <= VENT.radius) ? 1 - VENT.stun / VENT.every : 1);
+  }
+  /** Length of road under a circle; shared road on maps with several entries counts for each, and so do roads that only run at some tides. */
   private cover(s: Spot, range: number): number {
-    const key = Math.round(range / 5) * 5;
+    const key = Math.round(this.b.spread(s.x, s.y, range) / 5) * 5;
     let v = s.cover.get(key);
     if (v === undefined) {
-      v = this.b.paths.reduce((sum, p) => sum + p.coverage(s.x, s.y, key, 15), 0) / this.b.paths.length;
+      v = (this.b.roads.reduce((sum, p) => sum + p.coverage(s.x, s.y, key, 15), 0) / this.b.roads.length) * this.calm(s);
       s.cover.set(key, v);
     }
     return v;
   }
 
   /** Road a crab works on from a spot: all of it for those that reach everywhere. */
-  private road(at: Spot, s: LevelStats, fly = false): number { const roads = fly ? this.b.air : this.b.paths; return s.everywhere ? roads.reduce((n, p) => n + p.length, 0) / roads.length : fly ? this.sky(at, s.range) : this.cover(at, s.range); }
+  private road(at: Spot, s: LevelStats, fly = false): number { const roads = fly ? this.b.air : this.b.roads; return s.everywhere ? roads.reduce((n, p) => n + p.length, 0) / roads.length : fly ? this.sky(at, s.range) : this.cover(at, s.range); }
 
   /** The same for the straight lines fliers take. */
   private sky(s: Spot, range: number): number {
-    const key = Math.round(range / 5) * 5;
+    const key = Math.round(this.b.spread(s.x, s.y, range) / 5) * 5;
     let v = s.sky.get(key);
-    if (v === undefined) { v = this.b.air.reduce((sum, p) => sum + p.coverage(s.x, s.y, key, 15), 0) / this.b.air.length; s.sky.set(key, v); }
+    if (v === undefined) { v = (this.b.air.reduce((sum, p) => sum + p.coverage(s.x, s.y, key, 15), 0) / this.b.air.length) * this.calm(s); s.sky.set(key, v); }
     return v;
   }
 
@@ -130,7 +137,7 @@ export class Bot {
   /** What one crab adds while the next waves walk past it: its own damage, and what it makes the others do. */
   private worth(unit: UnitId, s: LevelStats, at: Spot, th: Threat, t?: Tower): number {
     const b = this.b;
-    if (s.echo) return modelsNear(b, at.x, at.y, s.range, s.echo.count, t?.picks).reduce((sum, m) => { const q = echoOf(m.unit, m.level, m.branch, 1, s.echo!.share, s.echo!.effects); return sum + this.damageOf(q, at, th, 0); }, 0);
+    if (s.echo) return modelsNear(b, at.x, at.y, b.spread(at.x, at.y, s.range), s.echo.count, t?.picks).reduce((sum, m) => { const q = echoOf(m.unit, m.level, m.branch, 1, s.echo!.share, s.echo!.effects); return sum + this.damageOf(q, at, th, 0); }, 0);
     const cover = this.road(at, s), peers = b.towers.filter((o) => o !== t), rivals = peers.filter((o) => o.unit === unit).length;
     let value = this.damageOf(s, at, th, rivals);
     const share = cover / th.speed, plain = th.boss ? 0.7 : 1;
@@ -147,7 +154,7 @@ export class Bot {
     if (s.wet && !peers.some((o) => b.statsOf(o).wet) && b.squad.some((u) => u === 'crab_storm' || u === 'crab_frost')) value *= 1.08;
     const lent = s.aura ?? (s.surge ? { haste: (s.surge.haste * s.surge.dur) / s.surge.every } : null);
     if (lent) for (const o of peers) {
-      if (isSupport(o.unit) || Math.hypot(o.x - at.x, o.y - at.y) > s.range) continue;
+      if (isSupport(o.unit) || Math.hypot(o.x - at.x, o.y - at.y) > b.spread(at.x, at.y, s.range)) continue;
       const q = b.statsOf(o), own = this.damageOf(q, this.standOf(o), th, 0), had = this.lentTo(o, t);
       value += own * (Math.max(0, (lent.haste ?? 0) - had.haste) + Math.max(0, Math.max(lent.damage ?? 0, lent.whole ?? 0) - had.damage) + Math.max(0, (lent.range ?? 0) - had.range) * 1.2);
     }
@@ -159,7 +166,7 @@ export class Bot {
     for (const g of this.b.towers) {
       if (g === skip || g === o) continue;
       const s = this.b.statsOf(g);
-      if (!s.aura || Math.hypot(o.x - g.x, o.y - g.y) > s.range) continue;
+      if (!s.aura || Math.hypot(o.x - g.x, o.y - g.y) > this.b.spread(g.x, g.y, s.range)) continue;
       got.haste = Math.max(got.haste, s.aura.haste ?? 0); got.damage = Math.max(got.damage, s.aura.damage ?? 0); got.range = Math.max(got.range, s.aura.range ?? 0);
     }
     return got;

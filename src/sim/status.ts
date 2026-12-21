@@ -86,7 +86,7 @@ export function speedOf(f: Foe): number {
   if (f.rootLeft > 0 || f.held > 0) return 0;
   if (f.leap > 0) return LEAP.dist / LEAP.time;
   const floor = f.boss ? COMBAT.bossSlowFloor : COMBAT.creepSlowFloor;
-  return f.speed * Math.max(floor, 1 - f.slowPct) * (f.rage && f.hp < f.maxHp * 0.5 ? 1 + f.rage : 1) * (f.type === 'foe_rusher' && f.hp < f.maxHp * RUSH.below ? 1 + RUSH.speed : 1) * (1 + f.urge) * f.roll;
+  return f.speed * Math.max(floor, 1 - f.slowPct) * (f.rage && f.hp < f.maxHp * 0.5 ? 1 + f.rage : 1) * (f.type === 'foe_rusher' && f.hp < f.maxHp * RUSH.below ? 1 + RUSH.speed : 1) * (1 + f.urge) * (1 + f.gale) * f.roll;
 }
 
 /** Damage over time: of each kind only the strongest effect on a foe counts, whoever put it there. */

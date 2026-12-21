@@ -1,15 +1,17 @@
 import { BOSSES, ENEMIES, isBossId } from '../data/enemies';
-import { MAPS, pathsOf } from '../data/maps';
+import { MAPS, allPathsOf, highPathsOf, pathsOf } from '../data/maps';
 import { MOD } from '../data/mods';
 import type { ComboId } from '../data/combos';
 import { SKILL } from '../data/stars';
-import { CARRIER, COMBAT, DEVOUR, ECONOMY, FROSTLING, GHOST, HORN, JAM, PLACE, SPLIT, THIEF, TICK } from '../data/rules';
-import type { BattleConfig, BossPhase, Branch, EnemyId, FoeId, LevelStats, Point, TargetMode, UnitId, WaveMod, WavePlan } from '../data/types';
+import { CARRIER, COMBAT, DEVOUR, ECONOMY, FROSTLING, GHOST, HORN, JAM, PLACE, SPLIT, THIEF, TICK, VENT } from '../data/rules';
+import type { BattleConfig, BossPhase, Branch, EnemyId, FoeId, LevelStats, Point, TargetMode, UnitId, WaveMod, WavePlan, Wind } from '../data/types';
 import { UNITS, costTo, formOf, statsOf } from '../data/units';
 import { acquire, projectileStep, towerStep, type Projectile } from './attacks';
 import { echoStats, syncEchoes } from './echo';
 import { makeFoe, type DotKind, type Foe } from './foe';
-import { bossThresholds, foeStep } from './foeskills';
+import { bossGone, bossThresholds, glideStep } from './bosses';
+import { foeStep } from './foeskills';
+import { bogged, gateStep, gust, heightOf, padNear, ventsOf, type Vent } from './lands';
 import { addMinion, minionStep, type Minion } from './minions';
 import { Path, type PathPos } from './path';
 import { Rng } from './rng';
@@ -29,10 +31,11 @@ export type { Ember, Grave } from './tricks';
 export type { Minion } from './minions';
 export type { Beam, Tide } from './steady';
 export type { Boost } from './support';
+export type { Vent } from './lands';
 
 const EPS = 1e-9;
 
-export type Jam = 'wave' | 'ink' | 'cling' | 'ember';
+export type Jam = 'wave' | 'ink' | 'cling' | 'ember' | 'vent' | 'stun';
 export interface Tower {
   id: number; unit: UnitId; x: number; y: number; level: number; branch: Branch | null; star: number; spent: number; target: TargetMode;
   cooldown: number; windup: number; targetId: number; pause: number; shots: number; rampId: number; rampHits: number;
@@ -51,7 +54,7 @@ export interface Tower {
 }
 /** Where a loss of hit points came from. `form` is empty for damage that should not show a hit. */
 export interface Blow { key: string; towerId: number; form: string; primary: boolean; via: 'hit' | 'zone' | 'horn' | 'combo' | 'pop' | DotKind; /** Nothing softens or adds to it. */ sure?: boolean; /** Struck a whole patch, not just this foe. */ area?: boolean }
-export interface BossCast { phase: BossPhase; stage: 'warn' | 'active'; left: number; x: number; y: number }
+export interface BossCast { phase: BossPhase; stage: 'warn' | 'active'; left: number; x: number; y: number; /** The crabs a bolt is meant for. */ aims?: number[] }
 export interface BossState { foeId: number; type: FoeId; spawnedAt: number; fired: boolean[]; casts: BossCast[]; addsLeft: { at: number; i: number }[] }
 interface Pending { at: number; foe: FoeId; entry: number; hp: number; wave: number; child: boolean }
 interface ActiveWave { index: number; plan: WavePlan; cursor: number; started: number; leaked: boolean }
@@ -115,7 +118,13 @@ export type BattleEvent =
   | { type: 'wave_start'; index: number; bonus: number }
   | { type: 'wave_clear'; index: number; income: number }
   | { type: 'boss_spawn'; foe: FoeId }
-  | { type: 'boss_warn' | 'boss_phase'; phase: BossPhase; x: number; y: number }
+  | { type: 'boss_warn'; phase: BossPhase; x: number; y: number; aims: { x: number; y: number }[] }
+  | { type: 'boss_phase'; phase: BossPhase; x: number; y: number }
+  | { type: 'vent'; stage: 'warn' | 'on'; x: number; y: number }
+  | { type: 'gate'; foeId: number; x: number; y: number; tx: number; ty: number }
+  | { type: 'sprout' | 'melt' | 'land'; foeId: number; x: number; y: number }
+  | { type: 'tide'; high: boolean }
+  | { type: 'wind'; wind: Wind }
   | { type: 'boss_death'; x: number; y: number; foe: FoeId }
   | { type: 'grant'; unit: UnitId }
   | { type: 'unlock'; feature: 'horn' | 'branch' }
@@ -123,7 +132,7 @@ export type BattleEvent =
 
 export type Issue =
   | 'over' | 'squad' | 'bounds' | 'path' | 'end' | 'prop' | 'overlap' | 'cap' | 'copies' | 'cash'
-  | 'missing' | 'max' | 'locked' | 'branch' | 'horn_off' | 'horn_wait' | 'horn_used' | 'horn_path' | 'horn_empty' | 'no_wave' | 'spawning' | 'two_waves';
+  | 'missing' | 'max' | 'locked' | 'branch' | 'horn_off' | 'horn_wait' | 'horn_used' | 'horn_path' | 'horn_empty' | 'no_wave' | 'spawning' | 'two_waves' | 'tide';
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; issue: Issue };
 const no = (issue: Issue): { ok: false; issue: Issue } => ({ ok: false, issue });
 
@@ -149,9 +158,16 @@ export const EVERYWHERE = 1400;
 
 export class Battle {
   readonly map;
-  readonly paths: Path[];
+  /** The roads as they run right now. They only ever change between waves, when nobody walks on them. */
+  paths: Path[];
+  /** Every road the map can have: nobody may build on one that is only under water for now. */
+  readonly roads: readonly Path[];
   /** The straight way through the air above each road. */
-  readonly air: Path[];
+  air: Path[];
+  /** High water, the wind, and the cracks that blow up. Between waves they are those of the wave to come. */
+  flood = false;
+  wind: Wind | null = null;
+  vents: Vent[] = [];
   readonly squad: UnitId[];
   tick = 0;
   time = 0;
@@ -196,14 +212,39 @@ export class Battle {
 
   constructor(readonly config: BattleConfig) {
     this.map = MAPS[config.mapId]!;
+    this.roads = allPathsOf(config.mapId);
     this.paths = pathsOf(config.mapId);
-    this.air = this.paths.map((p) => new Path([p.points[0]!, p.points.at(-1)!]));
+    this.air = airOver(this.paths);
     this.squad = [...config.squad];
     this.cash = config.cash;
     this.nestHp = config.nestHp;
     this.horn.open = config.horn;
     this.rng = new Rng(config.seed);
+    this.vents = ventsOf(this);
+    this.forecast();
   }
+
+  /** Turns the water and the wind to what the next wave will walk in. */
+  private forecast(): void {
+    const next = this.config.waves[this.nextWave];
+    if (!next) return;
+    this.wind = next.wind ?? null;
+    if (this.map.vents) this.vents = ventsOf(this);
+    const high = next.tide === 'high';
+    if (high === this.flood) return;
+    this.flood = high;
+    const roads = (high ? highPathsOf : pathsOf)(this.config.mapId);
+    if (roads !== this.paths) {
+      this.paths = roads; this.air = airOver(roads);
+      // Whatever lay on a road that is gone goes with it.
+      const dry = (o: { x: number; y: number }) => roads.some((p) => p.nearest(o.x, o.y).distance < 2);
+      this.traps = this.traps.filter(dry);
+      this.minions = this.minions.filter(dry);
+    }
+    this.touch();
+    this.emit({ type: 'tide', high });
+  }
+  setWind(wind: Wind): void { this.wind = wind; this.emit({ type: 'wind', wind }); }
 
   emit(e: BattleEvent): void { if (this.record) this.events.push(e); }
   /** Every nest on the map, each once: routes may share one or lead to their own. */
@@ -217,13 +258,14 @@ export class Battle {
   spotIssue(x: number, y: number, ignore?: number): Issue | null {
     const b = PLACE.bounds;
     if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) return 'bounds';
-    for (const p of this.paths) {
-      for (const end of [p.points[0]!, p.points[p.points.length - 1]!]) {
+    for (const p of this.roads) {
+      for (const end of [p.points[0]!, p.points[p.points.length - 1]!, ...p.jumps.flatMap((j) => [j.from, j.to])]) {
         if (Math.hypot(x - end[0], y - end[1]) < PLACE.endRadius + PLACE.footprint) return 'end';
       }
       if (p.nearest(x, y).distance < PLACE.pathHalf + PLACE.footprint + PLACE.pathGap) return 'path';
     }
     for (const r of this.map.props) if (r.blocks && Math.hypot(x - r.x, y - r.y) < r.r + PLACE.footprint) return 'prop';
+    for (const v of this.map.vents ?? []) if (Math.hypot(x - v[0], y - v[1]) < VENT.body + PLACE.footprint) return 'prop';
     for (const t of this.towers) if (t.id !== ignore && Math.hypot(x - t.x, y - t.y) < PLACE.spacing) return 'overlap';
     return null;
   }
@@ -237,8 +279,11 @@ export class Battle {
     return null;
   }
 
+  /** Where a crab dropped here ends up: on the grid, or in the middle of the high ground next to it. */
+  standAt(x: number, y: number): readonly [number, number] { return padNear(this, x, y) ?? [snap(x), snap(y)]; }
+
   place(unit: UnitId, rawX: number, rawY: number): Result<{ tower: Tower }> {
-    const x = snap(rawX), y = snap(rawY);
+    const [x, y] = this.standAt(rawX, rawY);
     const issue = this.buyIssue(unit) ?? this.spotIssue(x, y);
     if (issue) return no(issue);
     const cost = costTo(unit, 0);
@@ -374,6 +419,7 @@ export class Battle {
     if (this.active.length >= ECONOMY.maxActiveWaves) return 'two_waves';
     const last = this.active[this.active.length - 1];
     if (last && last.cursor < last.plan.spawns.length) return 'spawning';
+    if (last && last.plan.tide !== this.config.waves[this.nextWave]!.tide) return 'tide';
     return null;
   }
 
@@ -396,6 +442,7 @@ export class Battle {
     const index = this.nextWave++;
     this.cash += bonus;
     this.stats.earlyBonus += bonus;
+    this.wind = this.config.waves[index]!.wind ?? null;
     this.active.push({ index, plan: this.config.waves[index]!, cursor: 0, started: this.time, leaked: false });
     this.touch();
     this.phase = 'wave';
@@ -506,6 +553,8 @@ export class Battle {
     for (const f of this.foes) {
       const path = this.track(f);
       f.prevDist = f.dist;
+      if (f.glide) { glideStep(this, f); continue; }
+      if (this.wind || f.gale) f.gale = gust(this.wind, f.tx, f.ty);
       f.dist += speedOf(f) * TICK;
       if (f.dist >= path.length && this.sendBack(f, path)) continue;
       if (f.dist >= path.length) {
@@ -520,6 +569,7 @@ export class Battle {
         if (this.nestHp <= 0) return;
         continue;
       }
+      if (path.jumps.length) gateStep(this, f);
       this.settle(f);
     }
     this.sweep();
@@ -556,7 +606,7 @@ export class Battle {
   track(f: Foe): Path { return (f.fly ? this.air : this.paths)[f.route]!; }
   speedOf(f: Foe): number { return speedOf(f); }
   remaining(f: Foe): number { return this.track(f).length - f.dist; }
-  armorOf(f: Foe, pen = 0): number { return Math.max(0, Math.min(COMBAT.armorCap, f.armor + f.wall + f.buffPts - f.breakPts - pen)); }
+  armorOf(f: Foe, pen = 0): number { return f.meltLeft > 0 ? 0 : Math.max(0, Math.min(COMBAT.armorCap, f.armor + f.wall + f.buffPts - f.breakPts - pen)); }
 
   private indexFoes(): void {
     for (const c of this.grid) c.length = 0;
@@ -587,14 +637,16 @@ export class Battle {
 
   statsOf(t: Tower): LevelStats { return t.host ? echoStats(this, t) : statsOf(t.unit, t.level, t.branch, t.star); }
   /** Night waves shorten every crab's reach while any of them is on the field. */
-  reach(t: Tower, s: LevelStats = this.statsOf(t)): number { return s.everywhere ? EVERYWHERE : this.dim(s.range * (1 + this.boostOf(t).range)); }
+  reach(t: Tower, s: LevelStats = this.statsOf(t)): number { return s.everywhere ? EVERYWHERE : this.dim(s.range * (1 + this.boostOf(t).range + heightOf(this, t.x, t.y))); }
+  /** Reach of something that helps other crabs, from where it would stand. Only the ground adds to it. */
+  spread(x: number, y: number, range: number): number { return range * (1 + heightOf(this, x, y)); }
   dim(range: number): number { return this.dark ? range * (1 - MOD.night) : range; }
   /** What the supports around a crab lend it. Worked out again only after something changed. */
   boostOf(t: Tower): Boost { return (this.boosts ??= boostsOf(this)).get(t.host || t.id) ?? NO_BOOST; }
   /** Call when crabs, the nest or the light changed. */
   touch(): void { this.boosts = null; this.moved = true; }
   /** Attack speed multiplier, before jams. */
-  rateOf(t: Tower): number { return 1 + t.haste + t.frenzy + Math.max(this.boostOf(t).haste, t.surgeLeft > 0 ? t.surge : 0); }
+  rateOf(t: Tower): number { return (1 + t.haste + t.frenzy + Math.max(this.boostOf(t).haste, t.surgeLeft > 0 ? t.surge : 0)) * (1 - bogged(this, t.x, t.y)); }
   /** Damage multiplier from the supports around it and from the foes it has swallowed. */
   powerOf(t: Tower): number { return 1 + this.boostOf(t).damage + t.fed * DEVOUR.bonus; }
   private get dark(): boolean { return this.active.some((w) => w.plan.mods.includes('night')); }
@@ -669,10 +721,14 @@ export class Battle {
       if (this.boss?.foeId === f.id) { this.stats.bossTime = this.time - this.boss.spawnedAt; this.boss = null; }
       this.stats.bosses.push(f.type);
       this.emit({ type: 'boss_death', x: f.x, y: f.y, foe: f.type });
+      bossGone(this);
     }
     this.emit({ type: 'death', foeId: f.id, foe: f.type, x: f.x, y: f.y, facing: f.facing });
     onFall(this, f, gone);
   }
+
+  /** Falls apart without anybody having killed it. */
+  wither(f: Foe): void { f.alive = false; f.hp = 0; this.emit({ type: 'death', foeId: f.id, foe: f.type, x: f.x, y: f.y, facing: f.facing }); }
 
   /** The parent is marked dead before any child exists, so it can never burst twice. */
   private burst(f: Foe, child: EnemyId, count: number, hp: number): void {
@@ -708,6 +764,7 @@ export class Battle {
     this.touch();
     this.zones = [];
     this.tides = [];
+    this.forecast();
     this.countdown = this.config.waveDelay;
   }
 
@@ -747,6 +804,7 @@ export class Battle {
     const b = new Battle(config);
     b.squad.splice(0, b.squad.length, ...cp.squad);
     b.nextWave = cp.nextWave; b.cash = cp.cash; b.nestHp = cp.nestHp;
+    b.forecast(); b.events = [];
     b.horn = { open: cp.hornOpen, cooldown: cp.hornCooldown, uses: cp.hornUses, pending: null };
     b.tick = Math.round(cp.time / TICK); b.time = b.tick * TICK;
     b.stats = { ...emptyStats(), ...structuredClone(cp.stats) };
@@ -765,4 +823,5 @@ export class Battle {
   }
 }
 
+const airOver = (paths: readonly Path[]): Path[] => paths.map((p) => new Path([p.points[0]!, p.points.at(-1)!]));
 export const snap = (v: number): number => Math.round(v / PLACE.snap) * PLACE.snap;

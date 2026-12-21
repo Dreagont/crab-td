@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { MAPS } from '../src/data/maps';
 import { BIOMES, BOSS_IDS, ENEMY_IDS, UNIT_IDS } from '../src/data/types';
 import { TILE_OF } from '../src/render/assets';
+import { propsOf } from '../src/render/lands';
 import { GENERATORS, readManifest } from '../src/render/manifest';
 
 const ROOT = 'public/assets/td', errors: string[] = [], notes: string[] = [];
@@ -42,7 +43,7 @@ const wanted: [string, string[]][] = [
   ['địch', ENEMY_IDS.map((e) => `${e}_idle`)],
   ['trùm', BOSS_IDS.map((b) => `${b}_idle`)],
   ['nền đường', BIOMES.map((b) => TILE_OF[b])],
-  ['vật trang trí', [...new Set(Object.values(MAPS).flatMap((x) => x.props.map((p) => p.id)))]],
+  ['vật trang trí', [...new Set(Object.values(MAPS).flatMap(propsOf))]],
 ];
 for (const [name, ids] of wanted) {
   const gone = ids.filter((id) => !m.assets.has(id) && !m.assets.has(`prop_${id}`));

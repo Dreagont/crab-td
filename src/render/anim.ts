@@ -6,6 +6,7 @@ export const FOE_SIZE: Record<FoeId, number> = {
   foe_glider: 56, foe_burrower: 60, foe_shielder: 62, foe_inker: 62, foe_sponge: 68, foe_thief: 56, foe_leaper: 56, foe_ghost: 64, foe_totem: 70, foe_frostling: 60,
   foe_magma: 64, foe_hive: 88, foe_phalanx: 56, foe_twin: 56, foe_roller: 62, foe_necro: 70, foe_anchor: 72, foe_parasite: 44, foe_rusher: 60, foe_colossus: 116,
   boss_reef_warden: 132, boss_dune_crusher: 138, boss_frost_matron: 134, boss_abyss_regent: 144,
+  boss_root_mother: 142, boss_ghost_captain: 146, boss_magma_titan: 148, boss_storm_king: 158,
 };
 /** The leading foe of an Elite wave stands out by size alone. */
 const BIG = 1.4;

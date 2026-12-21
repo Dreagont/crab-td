@@ -4,7 +4,7 @@ import type { LevelStats } from '../data/types';
 import { formOf } from '../data/units';
 import { payload, strike } from './attacks';
 import type { Battle, Tower } from './battle';
-import type { Foe } from './foe';
+import { aloft, type Foe } from './foe';
 
 const EPS = 1e-9;
 
@@ -60,7 +60,7 @@ export function minionStep(b: Battle): void {
     if (m.walkLeft > 0) { m.walkLeft -= TICK; continue; }
     if (b.phase !== 'wave') m.hp = Math.min(m.maxHp, m.hp + m.maxHp * TICK);
     const near = b.near4(m.x, m.y, MINION.reach + 10, 99);
-    if (near.some((f) => f.boss && !f.fly && Math.hypot(f.x - m.x, f.y - m.y) <= MINION.reach)) { fall(b, m, t); continue; }
+    if (near.some((f) => f.boss && !aloft(f) && Math.hypot(f.x - m.x, f.y - m.y) <= MINION.reach)) { fall(b, m, t); continue; }
     const holds = (f: Foe) => !f.boss && !f.fly && f.leap <= 0 && (f.held <= 0 || f.heldBy === m.id);
     m.foes = near.filter((f) => m.foes.includes(f.id) && holds(f)).map((f) => f.id);
     for (const f of near) {

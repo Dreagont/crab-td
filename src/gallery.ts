@@ -14,6 +14,7 @@ import { newProfile } from './meta/profile';
 import { Assets, TILE_OF } from './render/assets';
 import { Fx } from './render/fx';
 import { GENERATORS } from './render/manifest';
+import { propsOf } from './render/lands';
 import { NO_OVERLAY, Renderer } from './render/renderer';
 import { Battle } from './sim/battle';
 import { ArtView } from './ui/art';
@@ -58,7 +59,7 @@ function fields(): HTMLElement {
     battle = new Battle(campaignConfig(stage, { runId: 'gallery', seed: 7, squad, highest: 20 }));
     bot = new Bot(battle, { policy: 'active', seed: 7 });
     renderer.setBattle(battle); acc = 0;
-    const need = assets.battleSources(battle.map.biome, squad, [...new Set(battle.config.waves.flatMap((w) => w.spawns.map((s) => s.foe)))], battle.map.props.map((p) => p.id));
+    const need = assets.battleSources(battle.map.biome, squad, [...new Set(battle.config.waves.flatMap((w) => w.spawns.map((s) => s.foe)))], propsOf(battle.map));
     void assets.load([...need.first, ...need.later]);
   };
   new IntersectionObserver(([e]) => { seen = !!e?.isIntersecting; }).observe(canvas);

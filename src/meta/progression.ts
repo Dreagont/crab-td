@@ -68,7 +68,7 @@ function obtain(p: Profile, unit: UnitId): Gain {
 // ---- Achievements and missions ------------------------------------------------------------------
 
 export const ACHIEVEMENTS: readonly { id: string; name: string; text: string; done: (p: Readonly<Profile>) => boolean }[] = [
-  ...[1, 5, 10, 15, 20].map((n) => ({ id: `win${n}`, name: ['Mở Bờ', 'Phá Cổng', 'Qua Cồn Cát', 'Vượt Biển Băng', 'Giữ Ngai'][[1, 5, 10, 15, 20].indexOf(n)]!, text: `Thắng màn ${n}`, done: (p: Readonly<Profile>) => p.stars[n - 1]! > 0 })),
+  ...([[1, 'Mở Bờ'], [5, 'Phá Cổng'], [10, 'Qua Cồn Cát'], [15, 'Vượt Biển Băng'], [20, 'Giữ Ngai'], [25, 'Nhổ Rễ'], [30, 'Trục Vớt'], [35, 'Tắt Lửa'], [40, 'Lặng Bão']] as const).map(([n, name]) => ({ id: `win${n}`, name, text: `Thắng màn ${n}`, done: (p: Readonly<Profile>) => p.stars[n - 1]! > 0 })),
   { id: 'branches', name: 'Đủ Hai Mai', text: 'Thử cả 2 nhánh của 4 cua đầu tiên', done: (p) => COMMONS.slice(0, 4).every((u) => p.branches.includes(`${u}_a`) && p.branches.includes(`${u}_b`)) },
   { id: 'star3', name: 'Vỏ Sáng', text: 'Đưa một cua lên 3★', done: (p) => UNIT_IDS.some((u) => starOf(p, u) >= 3) },
   { id: 'star5', name: 'Năm Sao', text: 'Đưa một cua lên 5★', done: (p) => UNIT_IDS.some((u) => starOf(p, u) >= 5) },

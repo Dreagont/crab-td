@@ -3,7 +3,7 @@ import { SKILL } from '../data/stars';
 import type { LevelStats } from '../data/types';
 import { acquire } from './attacks';
 import type { Battle, Tower } from './battle';
-import type { Foe } from './foe';
+import { aloft, type Foe } from './foe';
 import { freeze } from './status';
 import { reached } from './support';
 
@@ -48,7 +48,7 @@ function devour(b: Battle, t: Tower, s: LevelStats): boolean {
 }
 function openHole(b: Battle, t: Tower, s: LevelStats): boolean {
   const f = acquire(b, t, b.reach(t, s)), k = s.hole!;
-  if (!f || f.fly) return false;
+  if (!f || aloft(f)) return false;
   // Where the road runs through it, for everyone who has to be dragged along that road.
   const along = b.paths.map((p) => { const n = p.nearest(f.x, f.y); return n.distance <= k.radius ? n.along : -1; });
   b.addZone({ towerId: t.id, unit: t.unit, key: b.keyOf(t), kind: 'hole', x: f.x, y: f.y, r: k.radius, dps: k.dps * b.powerOf(t), left: k.dur, along });

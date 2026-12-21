@@ -1,7 +1,7 @@
-import { BOSSES } from '../data/enemies';
 import { MEDIC, REGEN, TICK, WARDER } from '../data/rules';
 import type { Battle } from './battle';
-import type { Foe } from './foe';
+import { bossStep } from './bosses';
+import { ventStep } from './lands';
 import { fade } from './status';
 import { afterlife, bonds, companions, trickStep } from './tricks';
 
@@ -38,47 +38,5 @@ export function foeStep(b: Battle): void {
   for (const w of b.wards) w.left -= TICK;
   if (b.wards.length) b.wards = b.wards.filter((w) => w.left > EPS);
   bossStep(b);
-}
-
-function bossStep(b: Battle): void {
-  const s = b.boss;
-  if (!s) return;
-  const f = b.foe(s.foeId);
-  if (!f || !f.alive) return;
-  const def = BOSSES[s.type as keyof typeof BOSSES];
-  s.addsLeft = s.addsLeft.filter((a) => {
-    if (a.at > b.time + EPS) return true;
-    let t = b.time;
-    for (const g of def.adds[a.i]!.groups) t = b.queueGroup(g, t, f.wave) + 0.8;
-    return false;
-  });
-  // One warning at a time, so two thresholds crossed by one hit still read clearly.
-  const c = s.casts[0];
-  if (!c) return;
-  if (c.stage === 'warn') { c.x = f.x; c.y = f.y; }
-  c.left -= TICK;
-  if (c.left > EPS) return;
-  if (c.stage === 'active') { s.casts.shift(); if (s.casts[0]) b.emit({ type: 'boss_warn', phase: s.casts[0].phase, x: f.x, y: f.y }); return; }
-  const p = c.phase;
-  if (p.kind === 'armor') { f.buffPts = p.amount; f.buffLeft = p.dur; }
-  else if (p.kind === 'summon' && p.group && b.config.bossAdds) b.queueGroup(p.group, b.time, f.wave);
-  else if (p.kind === 'jam') {
-    const hit = b.towers.map((t) => ({ t, d: Math.hypot(t.x - f.x, t.y - f.y) })).filter((o) => o.d <= p.radius!).sort((x, y) => x.d - y.d || x.t.id - y.t.id).slice(0, p.maxTargets);
-    for (const { t } of hit) b.jam(t, p.amount, p.dur);
-  } else if (p.kind === 'ward') b.wards.push({ x: c.x, y: c.y, r: p.radius!, left: p.dur, amount: p.amount });
-  else if (p.kind === 'enrage') { f.armor = 0; f.speed *= 1 + p.amount; }
-  b.emit({ type: 'boss_phase', phase: p, x: c.x, y: c.y });
-  c.stage = 'active';
-  c.left = Math.max(p.dur, 0.2);
-}
-
-export function bossThresholds(b: Battle, f: Foe): void {
-  const s = b.boss;
-  if (!s || s.foeId !== f.id) return;
-  BOSSES[s.type as keyof typeof BOSSES].phases.forEach((phase, i) => {
-    if (s.fired[i] || f.hp > f.maxHp * phase.at + EPS) return;
-    s.fired[i] = true;
-    s.casts.push({ phase, stage: 'warn', left: phase.telegraph, x: f.x, y: f.y });
-    if (s.casts.length === 1) b.emit({ type: 'boss_warn', phase, x: f.x, y: f.y });
-  });
+  ventStep(b);
 }

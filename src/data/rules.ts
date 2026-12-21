@@ -63,11 +63,21 @@ export const ANCHOR = { radius: 60 } as const;
 export const CLING = { reach: 62, pct: 0.35, dur: 5 } as const;
 export const RUSH = { below: 0.4, speed: 1 } as const;
 export const COLOSSUS = { every: 0.25, armor: 0.1, speed: 0.15 } as const;
+/** What the four far regions do. Crabs in flooded mud attack slower; vents hurt foes and stun crabs alike; pads lengthen range; wind helps or hinders. */
+export const FLOOD = { slow: 0.25 } as const;
+export const VENT = { every: 25, warn: 3, radius: 60, damage: 150, stun: 2.5, body: 18 } as const;
+export const PAD = { range: 0.2, snap: 28 } as const;
+export const WIND = { push: 0.15, along: 0.7 } as const;
+/** The four bosses of those regions. Roots: how far ahead and beside the road they grow, and how much of its health each gives back a second. */
+export const MOTHER = { ahead: 70, beside: 34, clear: 160, mend: 0.006, tide: 0.1 } as const;
+export const CAPTAIN = { every: 20, dur: 3, apart: 46, radius: 110, jam: 0.3, jamDur: 3 } as const;
+export const TITAN = { near: 56, melt: 6 } as const;
+export const KING = { fly: 0.66, rage: 0.33, shift: 15, every: 10, warn: 1.2, stun: 2, targets: 2, land: 190, glide: 2.2 } as const;
 export const SPLIT = { at: 0.5, children: 2, hpShare: 0.5 } as const;
 export const CARRIER = { children: 2 } as const;
 
 /** What the campaign has opened so far, keyed by the highest unlocked stage. The stage that has to be reachable before a given squad slot opens. */
-export const SLOT_STAGE: readonly number[] = [1, 1, 2, 3, 4];
+export const SLOT_STAGE: readonly number[] = [1, 1, 2, 3, 4, 22];
 export const slotsAt = (stage: number): number => SLOT_STAGE.filter((s) => s <= stage).length;
 export const levelCapAt = (stage: number): number => (stage >= 11 ? 5 : stage >= 6 ? 4 : stage >= 4 ? 3 : 2);
 export const LEVEL_UNLOCK: Record<number, number> = { 3: 4, 4: 6, 5: 11 };

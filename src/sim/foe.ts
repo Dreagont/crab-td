@@ -50,8 +50,17 @@ export interface Foe {
   roll: number; urge: number; wall: number; anchored: boolean;
   /** Seconds left of a jump, the crab its trick is aimed at, and whether it is a ghost right now. */
   leap: number; aimAt: number; faint: boolean;
+  /** A piece of a boss that stands on its own: a root that feeds it. */
+  part: 'root' | null;
+  /** What the wind adds to its pace, and seconds its shell stays soft after an open vent. */
+  gale: number; meltLeft: number;
+  /** Flying straight from one point of its road to a later one: `k` is how far along, `was` the same a tick ago. */
+  glide: { ax: number; ay: number; bx: number; by: number; from: number; to: number; k: number; was: number } | null;
   dots: Dot[]; sinceHit: number; skillT: number; warn: number; alive: boolean; age: number; dotShown: number;
 }
+
+/** Off the ground right now, so nothing that works along the ground can touch it. */
+export const aloft = (f: Foe): boolean => f.fly || !!f.glide;
 
 export function makeFoe(id: number, type: FoeId, at: { route: number; dist: number; x: number; y: number; tx: number; ty: number }, hp: number, wave: number, lane: number, child: boolean, mods: readonly WaveMod[], big: boolean): Foe {
   const boss = isBossId(type), kind = boss ? null : ENEMIES[type], def = boss ? BOSSES[type] : kind!, has = (m: WaveMod) => !boss && mods.includes(m);
@@ -62,7 +71,7 @@ export function makeFoe(id: number, type: FoeId, at: { route: number; dist: numb
     rootLeft: 0, freezeLeft: 0, held: 0, heldBy: 0, holeId: 0, hush: 0, rootEcho: 0, pushFree: 0, plates: (kind?.plates ?? 0) + (has('shell') ? MOD.shell : 0),
     grip: has('slick') ? MOD.slick : 1, rage: has('rage') ? MOD.rage.speed : 0, mend: has('regen') ? MOD.regen : 0, chill: 0, frozenBy: 0,
     wetLeft: 0, soak: 0, hot: 0, markPct: 0, markLeft: 0, markBy: 0, bubble: null, combos: {}, fly: !!def.fly,
-    under: type === 'foe_burrower', shown: 0, immune: kind?.immune ?? [], soft: kind?.soft ?? 1, reborn: false, twin: 0, count: 0, roll: 1, urge: 0, wall: 0, anchored: false, leap: 0, aimAt: 0, faint: false,
+    under: type === 'foe_burrower', shown: 0, immune: kind?.immune ?? [], soft: kind?.soft ?? 1, reborn: false, twin: 0, count: 0, roll: 1, urge: 0, wall: 0, anchored: false, leap: 0, aimAt: 0, faint: false, part: null, gale: 0, meltLeft: 0, glide: null,
     dots: [], sinceHit: 99, skillT: 0, warn: 0, alive: true, age: 0, dotShown: 0,
   };
 }

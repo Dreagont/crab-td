@@ -18,7 +18,7 @@ export function boostsOf(b: Battle): Map<number, Boost> {
     if (isSupport(t.unit)) continue;
     const got = { ...NO_BOOST };
     for (const { t: g, s } of givers) {
-      if (!near(g, t, b.dim(s.range))) continue;
+      if (!near(g, t, b.dim(b.spread(g.x, g.y, s.range)))) continue;
       const a = s.aura!;
       got.haste = Math.max(got.haste, a.haste ?? 0);
       got.damage = Math.max(got.damage, a.damage ?? 0, whole ? a.whole ?? 0 : 0);
@@ -40,7 +40,7 @@ export function reached(b: Battle, x: number, y: number, r: number, self?: Tower
 export function priceOf(b: Battle, t: Tower): number {
   const full = costTo(t.unit, t.level + 1);
   let off = 0;
-  for (const o of b.towers) { const s = b.statsOf(o); if (s.discount && near(o, t, s.range)) off = Math.max(off, s.discount); }
+  for (const o of b.towers) { const s = b.statsOf(o); if (s.discount && near(o, t, b.spread(o.x, o.y, s.range))) off = Math.max(off, s.discount); }
   return off ? Math.round(full * (1 - off)) : full;
 }
 

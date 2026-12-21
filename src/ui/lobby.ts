@@ -28,21 +28,31 @@ export class Lobby {
   private readonly main = h('main');
   private readonly nav = h('nav.tabs', { 'aria-label': 'Khu vực' });
   private readonly money = h('div.money');
-  private stage: number;
+  private stage = 1;
+  /** Which half of the map is on screen: stages 1 to 20, or 21 to 40. */
+  private shore = 0;
   private difficulty: Difficulty = 'normal';
   private readonly collection: Collection;
   private readonly summoning: Summon;
   private alive = true;
 
+  private pick(id: number): void { this.stage = id; this.shore = id > 20 ? 1 : 0; }
+  /** Small screens cannot show every region, so the map opens at the one the chosen stage is in. */
+  private reveal(): void {
+    const at = this.main.querySelector('.node[aria-pressed=true]')?.closest('.world')?.getBoundingClientRect(), card = this.main.querySelector('.stagecard')?.getBoundingClientRect(), top = this.main.getBoundingClientRect().top;
+    if (at && card && at.bottom > card.top) this.main.scrollTop += at.top - top - 8;
+  }
+
   constructor(private readonly app: App, private page: Page) {
-    this.stage = highestStage(app.profile);
+    this.pick(highestStage(app.profile));
     this.collection = new Collection(app, () => this.render());
     this.summoning = new Summon(app, () => this.render());
     this.root = h('div.lobby', { style: { '--cove': app.art.sceneUrl('lobby_cove') } }, h('header.lobbytop', null, h('h1', null, 'Crab TD', h('small', null, 'Molt & Defend')), this.money), this.nav, this.main);
     this.render();
+    if (page === 'map') requestAnimationFrame(() => this.reveal());
   }
   destroy(): void { this.alive = false; }
-  go(page: Page): void { this.page = page; this.main.scrollTop = 0; this.render(); this.nav.querySelector<HTMLElement>('[aria-current]')?.focus({ preventScroll: true }); }
+  go(page: Page): void { this.page = page; this.main.scrollTop = 0; this.render(); this.nav.querySelector<HTMLElement>('[aria-current]')?.focus({ preventScroll: true }); if (page === 'map') this.reveal(); }
 
   render(): void {
     if (!this.alive) return;
@@ -76,10 +86,10 @@ export class Lobby {
       const open = isOpen.stage(p, id, d), stars = board[id - 1]!, boss = id % 5 === 0;
       return h('button.node', {
         class: `${open ? (stars ? 'cleared' : 'open') : 'locked'} ${boss ? 'boss' : ''}`, 'aria-pressed': String(this.stage === id), disabled: !open,
-        'aria-label': `Màn ${id}, ${MAPS[stageById(id).mapId]!.name}${open ? `, ${stars} sao` : ', chưa mở'}`, onclick: () => { this.stage = id; this.render(); },
+        'aria-label': `Màn ${id}, ${MAPS[stageById(id).mapId]!.name}${open ? `, ${stars} sao` : ', chưa mở'}`, onclick: () => { this.pick(id); this.render(); },
       }, h('b', null, open ? String(id) : icon('lock')), h('span.pips', null, [1, 2, 3].map((i) => h('i', { class: stars >= i ? 'on' : '' }))));
     };
-    const worlds = h('div.worlds', null, WORLDS.map((w) => {
+    const worlds = h('div.worlds', null, WORLDS.filter((w) => (w.stages[0] > 20 ? 1 : 0) === this.shore).map((w) => {
       const open = top >= w.stages[0]!;
       return h('section.world', { class: `${w.biome} ${open ? '' : 'shut'}`, style: open ? { '--scene': app.art.sceneUrl(`arena_${w.biome}`) } : {} },
         h('h2', null, w.name, h('small', null, open ? `${w.stages.reduce((n, s) => n + board[s - 1]!, 0)}/15 sao` : `Mở sau màn ${w.stages[0]! - 1}`)), h('div.nodes', null, w.stages.map(node)));
@@ -88,9 +98,10 @@ export class Lobby {
       h('button.cta', { onclick: () => app.resume(run) }, 'Vào tiếp'), h('button.btn', { 'data-back': '1', onclick: () => this.dropRun() }, 'Bỏ trận')) : null;
     const levels = h('div.seg.mode', { role: 'group', 'aria-label': 'Độ khó' }, DIFFICULTIES.map((x) => {
       const far = this.reach(x), before = DIFFICULTIES[DIFFICULTIES.indexOf(x) - 1];
-      return h('button', { class: x, 'aria-pressed': String(d === x), disabled: !far, title: far ? '' : `Thắng một màn ở ${DIFFICULTY[before!].name} để mở`, onclick: () => { this.difficulty = x; if (!isOpen.stage(p, this.stage, x)) this.stage = far; this.render(); } }, far ? null : icon('lock'), DIFFICULTY[x].name);
+      return h('button', { class: x, 'aria-pressed': String(d === x), disabled: !far, title: far ? '' : `Thắng một màn ở ${DIFFICULTY[before!].name} để mở`, onclick: () => { this.difficulty = x; this.pick(isOpen.stage(p, this.stage, x) ? this.stage : far); this.render(); } }, far ? null : icon('lock'), DIFFICULTY[x].name);
     }));
-    return [h('section.mapview', null, resume, this.missions(), levels, worlds, this.stageCard(this.stage, d))];
+    const shores = h('div.seg.shore', { role: 'group', 'aria-label': 'Chặng' }, [[1, 20], [21, 40]].map(([a, z], i) => h('button', { 'aria-label': `Màn ${a} tới ${z}`, 'aria-pressed': String(this.shore === i), onclick: () => { this.shore = i; this.render(); } }, `${a}–${z}`)));
+    return [h('section.mapview', null, resume, this.missions(), h('div.picks', null, levels, shores), worlds, this.stageCard(this.stage, d))];
   }
   private missions(): HTMLElement | null {
     const p = this.app.profile;

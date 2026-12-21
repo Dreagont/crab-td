@@ -39,7 +39,7 @@ describe('waves', () => {
     }
   });
   it('rejects tokens outside the tables', () => {
-    for (const bad of ['m@1', 'M@7', 'A@7', 'A@0', 'BOSS5', '']) expect(() => parseToken(bad)).toThrow();
+    for (const bad of ['m@1', 'M@7', 'A@7', 'A@0', 'BOSS9', '']) expect(() => parseToken(bad)).toThrow();
   });
   it('endless: wave 1 is A@1, wave 13 starts the hard cycle at tier 3, bosses every ten waves', () => {
     expect(endlessWave(1)).toMatchObject({ token: 'A@1', hpMul: 1, boss: null });
