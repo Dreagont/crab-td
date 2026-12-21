@@ -24,6 +24,7 @@ Mở http://localhost:5173. Bản lưu mới vào thẳng màn 1.
 |---|---|
 | `npm run build` | Kiểm kiểu rồi build ra `dist/` |
 | `npm run preview` | Chạy `dist/` ở http://localhost:4173 |
+| `npm run deploy` | Test, build rồi đưa lên https://dreagont.github.io/crab-td/ (nhánh `gh-pages`) |
 | `npm test` | Unit test: luật trận, dữ liệu, bản lưu, thưởng, manifest |
 | `npm run validate:data` | Kiểm mọi bảng dữ liệu, ghi bảng tính 20 màn vào `artifacts/worksheet.md` |
 | `npm run assets:check` | So gói hình với những gì game cần |
