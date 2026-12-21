@@ -1,0 +1,73 @@
+import type { Point } from '../data/types';
+
+export interface PathPos { x: number; y: number; tx: number; ty: number; seg: number }
+const dist = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** A route turned into a dense polyline with rounded corners. Drawing and simulation share it. */
+export class Path {
+  readonly points: Point[];
+  private readonly acc: number[];
+  readonly length: number;
+
+  constructor(route: readonly Point[], cornerRadius = 26) {
+    this.points = roundCorners(route, cornerRadius);
+    this.acc = [0];
+    for (let i = 1; i < this.points.length; i++) this.acc.push(this.acc[i - 1]! + dist(this.points[i - 1]!, this.points[i]!));
+    this.length = this.acc[this.acc.length - 1]!;
+  }
+
+  private segment(d: number): number {
+    let lo = 0, hi = this.acc.length - 2;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (this.acc[mid]! <= d) lo = mid; else hi = mid - 1; }
+    return lo;
+  }
+
+  /** Position and unit tangent at a distance from the entry. */
+  at(d: number, out: PathPos = { x: 0, y: 0, tx: 1, ty: 0, seg: 0 }): PathPos {
+    const c = Math.max(0, Math.min(this.length, d));
+    const i = this.segment(c), a = this.points[i]!, b = this.points[i + 1]!;
+    const len = this.acc[i + 1]! - this.acc[i]!;
+    const t = len > 0 ? (c - this.acc[i]!) / len : 0;
+    out.x = a[0] + (b[0] - a[0]) * t; out.y = a[1] + (b[1] - a[1]) * t;
+    out.tx = len > 0 ? (b[0] - a[0]) / len : 1; out.ty = len > 0 ? (b[1] - a[1]) / len : 0;
+    out.seg = i;
+    return out;
+  }
+
+  /** Closest point on the route: how far away it is, and how far along. */
+  nearest(x: number, y: number): { distance: number; along: number; x: number; y: number } {
+    let best = { distance: Infinity, along: 0, x: 0, y: 0 };
+    for (let i = 0; i < this.points.length - 1; i++) {
+      const a = this.points[i]!, b = this.points[i + 1]!;
+      const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+      const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2));
+      const px = a[0] + dx * t, py = a[1] + dy * t, d = Math.hypot(x - px, y - py);
+      if (d < best.distance) best = { distance: d, along: this.acc[i]! + Math.sqrt(l2) * t, x: px, y: py };
+    }
+    return best;
+  }
+
+  /** Length of route that lies inside a circle. */
+  coverage(x: number, y: number, range: number, step = 10): number {
+    let n = 0;
+    const p: PathPos = { x: 0, y: 0, tx: 1, ty: 0, seg: 0 };
+    for (let d = step / 2; d < this.length; d += step) { this.at(d, p); if (Math.hypot(p.x - x, p.y - y) <= range) n++; }
+    return n * step;
+  }
+}
+
+function roundCorners(route: readonly Point[], radius: number): Point[] {
+  const out: Point[] = [route[0]!];
+  for (let i = 1; i < route.length - 1; i++) {
+    const a = route[i - 1]!, b = route[i]!, c = route[i + 1]!;
+    const la = dist(a, b), lc = dist(b, c), r = Math.min(radius, la / 2, lc / 2);
+    const p: Point = [b[0] + ((a[0] - b[0]) / la) * r, b[1] + ((a[1] - b[1]) / la) * r];
+    const q: Point = [b[0] + ((c[0] - b[0]) / lc) * r, b[1] + ((c[1] - b[1]) / lc) * r];
+    for (let k = 0; k <= 8; k++) {
+      const t = k / 8, u = 1 - t;
+      out.push([u * u * p[0] + 2 * u * t * b[0] + t * t * q[0], u * u * p[1] + 2 * u * t * b[1] + t * t * q[1]]);
+    }
+  }
+  out.push(route[route.length - 1]!);
+  return out;
+}

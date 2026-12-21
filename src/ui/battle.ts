@@ -1,0 +1,676 @@
+import { attackCue, type Cue } from '../audio/audio';
+import { BOSSES, ENEMIES, foeName, isBossId } from '../data/enemies';
+import { HORN, LEVEL_UNLOCK, PLACE, TICK } from '../data/rules';
+import { TARGET_MODES, type Branch, type FoeId, type UnitId } from '../data/types';
+import { UNITS, areaDps, costTo, formName, formOf, singleDps, statsOf } from '../data/units';
+import type { SavedRun } from '../meta/profile';
+import { noteBranch } from '../meta/progression';
+import type { Level } from '../render/fx';
+import { Renderer, type Overlay } from '../render/renderer';
+import type { Insets } from '../render/terrain';
+import { snap, type Battle, type BattleEvent, type Tower } from '../sim/battle';
+import type { App } from './app';
+import { h, setText, setVar, toggle } from './dom';
+import { icon } from './icons';
+import { resultScreen } from './result';
+import { settingsForm } from './settings';
+import { CAP_TEXT, TARGET_TEXT, copyText, dec, effectTags, issueText, lockText, num, waveFoes } from './text';
+
+type Tool = { kind: 'none' } | { kind: 'place'; unit: UnitId; x: number; y: number; shown: boolean; pinned: boolean } | { kind: 'horn'; x: number; y: number; shown: boolean; pinned: boolean };
+type Anim = { id: number; last: number; acc: number };
+const NONE: Tool = { kind: 'none' };
+
+export class BattleScreen {
+  readonly root: HTMLElement;
+  readonly renderer: Renderer;
+  speed = 1;
+  paused = false;
+  /** Set by the debug driver; called once before every simulation step. */
+  driver: (() => void) | null = null;
+  readonly frames: number[] = [];
+
+  private tool: Tool = NONE;
+  private selected = 0;
+  private previewBranch: Branch | null = null;
+  private readonly off = new AbortController();
+  private readonly watch: ResizeObserver;
+  private loop: Anim = { id: 0, last: 0, acc: 0 };
+  private ended = false;
+  private timers: number[] = [];
+  private mouse: { x: number; y: number } | null = null;
+  private shift = false;
+  private coachStep = 0;
+  private coachSeen = false;
+  private slowFor = 0;
+  private level: Level = 'medium';
+  private keys = { cards: '', panel: '', waves: '', coach: -1 };
+  private readonly layoutKey: string;
+
+  private readonly canvas = h('canvas.arena', { tabindex: '0', role: 'application', 'aria-label': 'Bãi chiến. Chọn cua bằng phím 1 đến 5, di chuyển bằng phím mũi tên, Enter để đặt.' });
+  private readonly hp = h('b'); private readonly cash = h('b'); private readonly wave = h('b'); private readonly waveNote = h('small');
+  private readonly hpBox = h('div.stat.hp', { title: 'Máu tổ' }, icon('heart'), this.hp);
+  private readonly cashBox = h('div.stat.sand', { title: 'Xu Cát' }, icon('sand_coin'), this.cash);
+  private readonly speedBtn = h('button.sq', { onclick: () => this.setSpeed(this.speed === 1 ? 2 : 1), title: 'Tốc độ (F)' });
+  private readonly pauseBtn = h('button.sq', { 'aria-label': 'Tạm dừng (P)', title: 'Tạm dừng (P)', onclick: () => this.pause() }, icon('pause'));
+  private readonly top = h('header.top', null, this.hpBox, this.cashBox, h('div.wavebox', null, this.wave, this.waveNote), h('div.spacer'), this.speedBtn, this.pauseBtn);
+  private readonly bossName = h('b'); private readonly bossNote = h('span'); private readonly bossBar = h('i');
+  private readonly bossBox = h('div.bossbar', { hidden: true }, icon('skull'), h('div', null, h('div.line', null, this.bossName, this.bossNote), h('div.bar', null, this.bossBar)));
+  private readonly banner = h('div.banner', { role: 'status', 'aria-live': 'polite' });
+  private readonly hint = h('div.hint', { role: 'status', 'aria-live': 'polite' });
+  private readonly confirmOk = h('button.cta', { onclick: () => this.confirmTool() });
+  private readonly confirmBox = h('div.confirm', { hidden: true }, this.confirmOk, h('button.sq', { 'aria-label': 'Hủy', 'data-back': '1', onclick: () => this.cancel() }, icon('close')));
+  private readonly coach = h('div.coach', { hidden: true });
+  private readonly intro = h('div.intro', { hidden: true });
+  private readonly cards = h('div.cards');
+  private readonly panel = h('div.panel', { hidden: true });
+  private readonly waves = h('button.waves', { title: 'Xem chi tiết hai đợt tới', onclick: () => this.showWaves() });
+  private readonly hornText = h('span'); private readonly hornCount = h('b');
+  private readonly horn = h('button.horn', { onclick: () => this.toggleHorn(), title: 'Còi Sóng (H)' }, icon('shell_horn'), this.hornText, this.hornCount);
+  private readonly startText = h('span'); private readonly startNote = h('small');
+  private readonly start = h('button.cta.start', { onclick: () => this.callWave() }, this.startText, this.startNote);
+  private readonly dock = h('aside.dock', null, this.cards, this.panel, this.waves, h('div.actions', null, this.horn, this.start));
+  private readonly badge: HTMLElement | null;
+
+  constructor(private readonly app: App, readonly battle: Battle, private readonly run: Omit<SavedRun, 'cp'>, resumed: boolean) {
+    this.layoutKey = `${run.mode}:${run.ref}`;
+    this.badge = resumed ? h('div.badge', null, `Tiếp tục từ đợt ${battle.nextWave + 1}`) : null;
+    this.root = h('main.battle', { 'data-biome': battle.map.biome, 'aria-label': battle.config.title }, this.canvas, this.top, this.bossBox, this.badge, this.banner, this.hint, this.intro, this.coach, this.confirmBox, this.dock);
+    this.renderer = new Renderer(this.canvas, app.assets);
+    this.renderer.setBattle(battle);
+    this.renderer.showAreas = new URLSearchParams(location.search).has('areas');
+    this.watch = new ResizeObserver(() => this.layout());
+    this.listen();
+    this.applySettings();
+    this.setSpeed(1, true);
+  }
+
+  begin(): void {
+    const { app, battle: b } = this, foes = [...new Set(b.config.waves.flatMap((w) => w.spawns.map((s) => s.foe)))];
+    const need = app.assets.battleSources(b.map.biome, [...b.squad, ...b.config.grants.map((g) => g.unit)], foes, b.map.props.map((p) => p.id));
+    // The field stays covered until its own art is in. A slow or broken pack never blocks play: placeholders take over.
+    const show = () => this.root.classList.remove('loading');
+    this.root.classList.add('loading');
+    this.later(5, show);
+    void app.assets.load(need.first).then(() => { show(); return app.assets.load(need.later); });
+    this.watch.observe(this.root); this.watch.observe(this.dock);
+    this.layout();
+    this.refresh();
+    app.audio.music(b.map.biome); app.audio.ambience(b.map.biome);
+    this.say(b.config.title, 'title', 2.2);
+    if (this.badge) this.later(6, () => this.badge!.remove());
+    this.loop = { id: requestAnimationFrame(this.frame), last: performance.now(), acc: 0 };
+    const old = app.profile.layouts[this.layoutKey];
+    if (b.nextWave === 0 && old?.length && b.config.mode !== 'sandbox' && !b.config.tutorial) this.offerLayout(old);
+  }
+
+  destroy(): void {
+    this.off.abort();
+    cancelAnimationFrame(this.loop.id);
+    this.loop.id = -1;
+    this.timers.forEach((t) => window.clearTimeout(t));
+    this.watch.disconnect();
+    this.renderer.dispose();
+  }
+  private later(seconds: number, fn: () => void): void { this.timers.push(window.setTimeout(fn, seconds * 1000)); }
+
+  applySettings(): void {
+    const s = this.app.settings;
+    this.level = s.quality === 'auto' ? (this.level === 'high' ? 'medium' : this.level) : s.quality;
+    this.renderer.look = { level: this.level, shake: s.shake, reduced: s.reducedMotion, numbers: s.numbers, worn: this.app.profile.worn };
+    this.layout();
+  }
+
+  // ---- Loop -----------------------------------------------------------------------------------
+
+  private readonly frame = (now: number): void => {
+    if (this.loop.id === -1) return;
+    this.loop.id = requestAnimationFrame(this.frame);
+    const raw = (now - this.loop.last) / 1000, dt = Math.min(0.1, Math.max(0, raw));
+    this.loop.last = now;
+    const running = !this.paused && !this.ended;
+    if (running) {
+      this.loop.acc += dt * this.speed;
+      // A long stall is dropped, not replayed: coming back never fast-forwards the battle.
+      let left = Math.ceil(0.1 * 30 * this.speed) + 1;
+      while (this.loop.acc >= TICK && left-- > 0 && this.battle.phase !== 'over') { this.loop.acc -= TICK; this.driver?.(); this.battle.step(); }
+      if (left <= 0) this.loop.acc = 0;
+    }
+    this.pump();
+    this.watchSpeed(raw);
+    this.renderer.frame(running ? Math.min(1, this.loop.acc / TICK) : 1, this.paused ? 0 : dt * Math.min(2, this.speed), this.overlay());
+    this.refresh();
+  };
+
+  private pump(): void { for (const e of this.battle.drain()) { this.renderer.handle(e); this.react(e); } }
+
+  /** Drops one quality step only after five seconds of sustained slow frames, and never climbs back mid-battle. */
+  private watchSpeed(raw: number): void {
+    if (this.frames.length >= 600) this.frames.shift();
+    this.frames.push(raw * 1000);
+    if (this.app.settings.quality !== 'auto' || this.paused || raw > 0.5) { this.slowFor = 0; return; }
+    this.slowFor = raw > 1 / 42 ? this.slowFor + raw : Math.max(0, this.slowFor - raw * 2);
+    if (this.slowFor > 5 && this.level !== 'low') { this.level = this.level === 'high' ? 'medium' : 'low'; this.slowFor = 0; this.applySettings(); }
+  }
+
+  private overlay(): Overlay {
+    const b = this.battle, t = this.tool, sel = this.selected ? b.tower(this.selected) : undefined;
+    let nextRange = 0;
+    if (sel && sel.level < Math.min(5, b.config.maxLevel) && (sel.level !== 2 || this.previewBranch)) nextRange = statsOf(sel.unit, sel.level + 1, sel.level === 2 ? this.previewBranch : sel.branch).range;
+    let horn: Overlay['horn'] = null;
+    if (t.kind === 'horn' && t.shown) { const at = b.hornIssue(t.x, t.y); horn = { x: at.x, y: at.y, ok: !at.issue }; }
+    return {
+      ghost: t.kind === 'place' && t.shown ? { unit: t.unit, x: t.x, y: t.y, ok: !b.spotIssue(t.x, t.y), range: statsOf(t.unit, 0, null).range } : null,
+      selected: this.selected, nextRange, horn, hints: b.phase === 'build',
+    };
+  }
+
+  // ---- Reactions to the simulation ----------------------------------------------------------------
+
+  private react(e: BattleEvent): void {
+    const a = this.app.audio, b = this.battle, log = this.app.log;
+    const cue = (c: Cue, x?: number) => a.cue(c, x);
+    switch (e.type) {
+      case 'place': cue('place', e.tower.x); break;
+      case 'upgrade': cue('upgrade'); break;
+      case 'molt': cue('molt_start'); this.later(0.3 / this.speed, () => cue('molt_finish')); break;
+      case 'sell': cue('sell'); break;
+      case 'fire': cue(attackCue(e.form.replace(/_(base|a|b)$/, '') as UnitId), e.x); break;
+      case 'splash': cue(e.form.includes('hexer') ? 'hit_acid' : e.form.includes('frost') ? 'hit_ice' : e.form.includes('eclipse') ? 'hit_eclipse' : 'hit_shell', e.x); break;
+      case 'hit': if (e.primary && e.form.includes('hexer')) cue('hit_acid', e.x); else if (e.primary && e.form.includes('frost')) cue('hit_ice', e.x); break;
+      case 'death': if (!isBossId(e.foe)) cue('foe_death', e.x); break;
+      case 'split': cue('split', e.x); break;
+      case 'warder': if (e.stage === 'on') cue('shield_up', e.x); break;
+      case 'leak': cue('leak'); log.add('leak', { foe: e.foe, wave: b.nextWave }); this.flash(this.hpBox); break;
+      case 'horn_cast': cue('horn', e.x); log.add('horn', { wave: b.nextWave }); break;
+      case 'spawn': if (e.first) this.meet(e.foe); break;
+      case 'wave_start':
+        cue('wave_start'); log.add('wave', { wave: e.index + 1, bonus: e.bonus });
+        this.say(`Đợt ${e.index + 1}${e.bonus ? `, thưởng +${e.bonus}` : ''}`, '', 1.4);
+        break;
+      case 'wave_clear': cue('wave_clear'); this.say(`Sạch đợt ${e.index + 1}: +${e.income} Xu Cát`, 'good', 1.8); this.saveRun(); break;
+      case 'boss_spawn': cue('boss_warning'); a.music('boss'); this.say(`Trùm: ${foeName(e.foe)}`, 'danger', 2.6); break;
+      case 'boss_warn': cue('boss_warning'); this.say(e.phase.label, 'danger', 2.4); break;
+      case 'boss_phase': cue('boss_phase'); break;
+      case 'boss_death': cue('boss_death'); a.music(b.map.biome); this.say(`Hạ được ${foeName(e.foe)}!`, 'good', 2.4); break;
+      case 'grant': this.say(`${UNITS[e.unit].name} vào đội!`, 'good', 3); cue('summon_reveal_common'); void this.app.assets.load(this.app.assets.sourcesOf([`${e.unit}_base_idle`])); this.saveRun(); break;
+      case 'unlock': this.say('Còi Sóng đã mở: cứu nguy khi địch dồn cụm', 'good', 3.4); cue('summon_reveal_common'); this.saveRun(); break;
+      case 'end': this.end(e.outcome); break;
+      default: break;
+    }
+  }
+
+  private saveRun(): void {
+    if (this.run.mode === 'sandbox') return;
+    const cp = this.battle.checkpoint();
+    if (cp) this.app.patch({ run: { ...this.run, cp } });
+  }
+  private saveLayout(): void {
+    if (this.run.mode === 'sandbox' || !this.battle.towers.length) return;
+    this.app.patch({ layouts: { ...this.app.profile.layouts, [this.layoutKey]: this.battle.towers.map(({ unit, x, y }) => ({ unit, x, y })) } });
+  }
+
+  private end(outcome: 'win' | 'lose'): void {
+    if (this.ended) return;
+    this.cancel(); this.select(0);
+    this.saveLayout();
+    const rewards = this.app.finish(this.battle);
+    this.app.audio.music(null);
+    this.app.audio.cue(outcome === 'win' ? 'victory' : 'defeat');
+    this.later(outcome === 'win' ? 0.9 : 0.5, () => { this.ended = true; resultScreen(this.app, this.battle, rewards); });
+  }
+
+  /** First meeting with a foe type: a short, non-blocking card. */
+  private meet(foe: FoeId): void {
+    const { app } = this;
+    if (app.profile.seen.includes(foe)) return;
+    app.patch({ seen: [...app.profile.seen, foe] });
+    const d = isBossId(foe) ? BOSSES[foe] : ENEMIES[foe];
+    this.intro.replaceChildren(app.art.picture(`${foe}_idle`, 62), h('div', null, h('b', null, d.name), h('p', null, d.intro), h('p.tip', null, d.counter)), h('button.sq', { 'aria-label': 'Đóng', 'data-back': '1', onclick: () => { this.intro.hidden = true; } }, icon('close')));
+    this.intro.hidden = false;
+    this.later(7, () => { this.intro.hidden = true; });
+  }
+
+  private sayTimer = 0;
+  private say(text: string, kind: string, seconds: number): void {
+    this.banner.className = `banner show ${kind}`;
+    setText(this.banner, text);
+    window.clearTimeout(this.sayTimer);
+    this.sayTimer = window.setTimeout(() => this.banner.classList.remove('show'), seconds * 1000);
+    this.timers.push(this.sayTimer);
+  }
+  private hintTimer = 0;
+  private tell(text: string, bad = false): void {
+    this.hint.className = `hint show ${bad ? 'bad' : ''}`;
+    setText(this.hint, text);
+    if (bad) this.app.audio.cue('ui_error');
+    window.clearTimeout(this.hintTimer);
+    this.hintTimer = window.setTimeout(() => this.hint.classList.remove('show'), 2200);
+    this.timers.push(this.hintTimer);
+  }
+  private flash(el: HTMLElement): void { el.classList.remove('deny'); void el.offsetWidth; el.classList.add('deny'); }
+
+  // ---- Actions --------------------------------------------------------------------------------
+
+  private get live(): boolean { return !this.ended && this.battle.phase !== 'over' && !this.app.hasDialog; }
+  setSpeed(v: number, quiet = false): void {
+    this.speed = v;
+    this.speedBtn.replaceChildren(icon('speed'), h('b', null, `${v}×`));
+    this.speedBtn.setAttribute('aria-label', `Tốc độ ${v} lần. Nhấn để đổi`);
+    toggle(this.speedBtn, 'on', v > 1);
+    if (!quiet) this.refresh();
+  }
+
+  callWave(): void {
+    if (!this.live) return;
+    const r = this.battle.callWave();
+    if (!r.ok) this.tell(issueText(r.issue), true);
+    this.pump();
+  }
+
+  pick(unit: UnitId, fromKeyboard = false): void {
+    if (!this.live) return;
+    if (this.tool.kind === 'place' && this.tool.unit === unit) { this.cancel(); return; }
+    const issue = this.battle.buyIssue(unit);
+    if (issue) { this.tell(issue === 'cash' ? `Thiếu ${num(Math.ceil(costTo(unit, 0) - this.battle.cash))} Xu Cát` : issue === 'copies' ? copyText(unit) : issue === 'cap' ? CAP_TEXT : issueText(issue), true); return; }
+    this.select(0);
+    const at = this.mouse && !fromKeyboard ? this.mouse : this.mouse ?? this.suggest(unit);
+    this.tool = { kind: 'place', unit, x: snap(at.x), y: snap(at.y), shown: fromKeyboard || !!this.mouse, pinned: false };
+    this.app.audio.cue('select');
+    if (fromKeyboard) this.canvas.focus({ preventScroll: true });
+    this.refresh();
+  }
+  private toggleHorn(): void {
+    if (!this.live) return;
+    if (this.tool.kind === 'horn') { this.cancel(); return; }
+    const b = this.battle, lead = b.foes.reduce<(typeof b.foes)[number] | null>((m, f) => (!m || b.remaining(f) < b.remaining(m) ? f : m), null);
+    if (!b.horn.open) { this.tell(issueText('horn_off'), true); return; }
+    if (b.horn.uses <= 0) { this.tell(issueText('horn_used'), true); return; }
+    if (b.horn.cooldown > 0) { this.tell(`Còi hồi sau ${Math.ceil(b.horn.cooldown)} giây${b.nextWave === 0 ? ' kể từ đợt 1' : ''}`, true); return; }
+    if (!lead) { this.tell(issueText('horn_empty'), true); return; }
+    this.select(0);
+    const at = this.mouse ?? lead;
+    this.tool = { kind: 'horn', x: at.x, y: at.y, shown: true, pinned: !this.mouse };
+    this.refresh();
+  }
+  cancel(): void { this.tool = NONE; this.refresh(); }
+  select(id: number): void {
+    if (this.selected === id) return;
+    this.selected = id; this.previewBranch = null;
+    if (id) { this.tool = NONE; this.app.audio.cue('select'); }
+    this.refresh();
+  }
+
+  private confirmTool(): void {
+    const t = this.tool, b = this.battle;
+    if (!this.live) return;
+    if (t.kind === 'place') {
+      const r = b.place(t.unit, t.x, t.y);
+      if (!r.ok) { this.tell(issueText(r.issue), true); return; }
+      this.app.log.add('place', { unit: t.unit, x: t.x, y: t.y, wave: b.nextWave });
+      const preset = this.app.profile.presets[t.unit];
+      if (preset) b.setTarget(r.tower.id, preset);
+      if (this.shift && !b.buyIssue(t.unit)) this.tool = { ...t, pinned: false }; else this.tool = NONE;
+    } else if (t.kind === 'horn') {
+      const r = b.blowHorn(t.x, t.y);
+      if (!r.ok) { this.tell(issueText(r.issue), true); return; }
+      this.tool = NONE;
+    }
+    this.pump(); this.refresh();
+  }
+
+  buyUpgrade(t: Tower, branch?: Branch): void {
+    if (!this.live) return;
+    const b = this.battle, app = this.app, issue = b.upgradeIssue(t.id, branch);
+    if (issue) { this.tell(issue === 'cash' ? `Thiếu ${num(Math.ceil(costTo(t.unit, t.level + 1) - b.cash))} Xu Cát` : issueText(issue), true); return; }
+    const go = () => {
+      const r = b.upgrade(t.id, branch);
+      if (!r.ok) { this.tell(issueText(r.issue), true); return; }
+      app.log.add(branch ? 'branch' : 'upgrade', { unit: t.unit, level: t.level, ...(branch ? { branch } : {}), wave: b.nextWave });
+      this.previewBranch = null;
+      if (branch && b.config.mode !== 'sandbox') {
+        const n = noteBranch(app.profile, formOf(t.unit, branch));
+        if (n.profile !== app.profile) app.commit(n.profile);
+        if (n.achievements.length) app.toast('Thành tựu: Đủ Hai Mai, +2 vé', 'good');
+      }
+      this.pump(); this.refresh();
+    };
+    if (branch && !app.profile.tips.includes('branch')) {
+      this.hold(() => app.confirm('Lột xác', `${UNITS[t.unit].name} sẽ thành ${formName(t.unit, branch)} tới hết trận. Muốn đổi nhánh thì phải bán và đặt lại.`, 'Lột xác', () => { app.patch({ tips: [...app.profile.tips, 'branch'] }); go(); }, false, () => this.release()));
+    } else go();
+  }
+  private sell(t: Tower): void {
+    if (!this.live) return;
+    const r = this.battle.sell(t.id);
+    if (r.ok) { this.app.log.add('sell', { unit: t.unit, level: t.level, refund: r.refund }); this.selected = 0; }
+    this.pump(); this.refresh();
+  }
+
+  /** Stops the clock behind a dialog without showing the pause menu. */
+  private held = false;
+  private hold(open: () => void): void { this.held = !this.paused; this.paused = true; open(); }
+  private release(): void { if (this.held) { this.held = false; this.paused = false; this.loop.last = performance.now(); } }
+
+  private menu: { close: () => void } | null = null;
+  pause(): void {
+    if (this.ended || this.menu || this.battle.phase === 'over') return;
+    this.paused = true; this.held = false;
+    const { app } = this, mode = this.run.mode;
+    const resume = () => { this.menu = null; this.paused = false; this.loop.last = performance.now(); };
+    const leaveText = mode === 'endless' ? `Kết thúc chuyến đi và nhận ngọc cho ${this.battle.cleared} đợt đã sạch.` : mode === 'sandbox' ? 'Sân thử không lưu gì.' : 'Trận được giữ lại từ đầu đợt gần nhất, vào lại được ở sảnh.';
+    this.menu = app.dialog({
+      title: 'Tạm dừng', cls: 'pause',
+      body: [h('p.fine', null, this.battle.config.title), settingsForm(app, true)],
+      buttons: [
+        { label: 'Tiếp tục', kind: 'cta' },
+        { label: 'Chơi lại', act: () => this.ask('Chơi lại từ đầu?', 'Tiến trình trận này sẽ mất.', 'Chơi lại', () => this.restart()) },
+        { label: 'Về sảnh', act: () => this.ask('Rời trận?', leaveText, 'Rời trận', () => this.quit()) },
+      ],
+      onClose: resume,
+    });
+  }
+  /** A second question on top of the pause menu; the battle stays stopped whatever the answer is. */
+  private ask(title: string, text: string, yes: string, act: () => void): void {
+    this.paused = true;
+    this.app.confirm(title, text, yes, act, true, () => this.pause());
+  }
+  private restart(): void { this.app.log.add('retry', { mode: this.run.mode, ref: this.run.ref, wave: this.battle.nextWave }); this.saveLayout(); this.app.play(this.run.mode, this.run.ref, this.run.mode === 'sandbox' ? this.run.squad[0] : undefined); }
+  private quit(): void {
+    this.app.log.add('quit', { mode: this.run.mode, ref: this.run.ref, wave: this.battle.nextWave });
+    this.saveLayout();
+    if (this.run.mode === 'endless') {
+      const r = this.app.finish(this.battle);
+      this.app.showLobby('endless');
+      if (r) this.app.toast(`Viễn Chinh: ${this.battle.cleared} đợt, +${r.endlessPearls} ngọc`, 'good');
+    } else this.app.showLobby(this.run.mode === 'challenge' ? 'challenges' : this.run.mode === 'sandbox' ? 'squad' : 'map');
+  }
+
+  private offerLayout(old: { unit: UnitId; x: number; y: number }[]): void {
+    const b = this.battle, fit: typeof old = [];
+    let cash = b.cash;
+    for (const t of old) { const c = costTo(t.unit, 0); if (b.squad.includes(t.unit) && c <= cash && fit.filter((f) => f.unit === t.unit).length < UNITS[t.unit].maxCopies) { fit.push(t); cash -= c; } }
+    if (!fit.length) return;
+    const box = h('div.replay', null, h('span', null, `Đặt lại ${fit.length} cua ở chỗ cũ: ${num(b.cash - cash)} Xu Cát`),
+      h('button.btn', { onclick: () => { box.remove(); for (const t of fit) b.place(t.unit, t.x, t.y); this.pump(); this.refresh(); } }, 'Đặt lại'),
+      h('button.sq', { 'aria-label': 'Bỏ qua', 'data-back': '1', onclick: () => box.remove() }, icon('close')));
+    this.root.append(box);
+    this.replay = box;
+  }
+  private replay: HTMLElement | null = null;
+
+  /** A good legal spot: the one whose range covers the most road. */
+  private suggest(unit: UnitId): { x: number; y: number } {
+    const b = this.battle, range = statsOf(unit, 0, null).range;
+    let best = { x: 500, y: 300, v: -1 };
+    for (let y = 60; y <= 540; y += 20) for (let x = 60; x <= 940; x += 20) {
+      if (b.spotIssue(x, y)) continue;
+      const v = b.paths.reduce((s, p) => s + p.coverage(x, y, range, 20), 0) - Math.abs(x - 420) * 0.02;
+      if (v > best.v) best = { x, y, v };
+    }
+    return best;
+  }
+
+  // ---- Input ----------------------------------------------------------------------------------
+
+  private listen(): void {
+    const signal = this.off.signal, c = this.canvas;
+    const world = (e: PointerEvent) => { const r = c.getBoundingClientRect(); return this.renderer.toWorld(e.clientX - r.left, e.clientY - r.top); };
+    const overField = (e: PointerEvent) => document.elementFromPoint(e.clientX, e.clientY) === c;
+    let drag: { unit: UnitId; x: number; y: number; moved: boolean } | null = null;
+    const follow = (e: PointerEvent) => {
+      const p = world(e), t = this.tool;
+      if (e.pointerType === 'mouse') this.mouse = p;
+      if (t.kind === 'none') return;
+      // A finger hides what is under it, so the crab floats a little above while dragging.
+      const lift = e.pointerType === 'mouse' ? 0 : 34 / (this.renderer.toScreen(1, 0).x - this.renderer.toScreen(0, 0).x);
+      if (t.kind === 'place') this.tool = { ...t, x: snap(p.x), y: snap(p.y - lift), shown: true, pinned: false }; else this.tool = { ...t, x: p.x, y: p.y, shown: true, pinned: false };
+    };
+    c.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || (e.buttons && this.tool.kind !== 'none')) follow(e); }, { signal });
+    c.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !drag) { this.mouse = null; if (this.tool.kind !== 'none' && !this.tool.pinned) this.tool = { ...this.tool, shown: false }; } }, { signal });
+    c.addEventListener('pointerup', (e) => {
+      if (!this.live || (e.button !== 0 && e.pointerType === 'mouse')) return;
+      const p = world(e), t = this.tool, direct = e.pointerType === 'mouse' || this.app.settings.quickPlace;
+      this.shift = e.shiftKey;
+      if (t.kind === 'none') { this.tap(p.x, p.y); return; }
+      if (!t.shown || direct) follow(e);
+      if (t.kind === 'place' && !t.shown) this.tool = { ...t, x: snap(p.x), y: snap(p.y), shown: true, pinned: true };
+      if (direct) this.confirmTool();
+      else {
+        if (this.tool.kind !== 'none') this.tool = { ...this.tool, pinned: true };
+        // Tapping a new place moves the ghost there; only the button spends money.
+        this.refresh();
+      }
+    }, { signal });
+    c.addEventListener('contextmenu', (e) => { e.preventDefault(); this.cancel(); this.select(0); }, { signal });
+
+    this.cards.addEventListener('pointerdown', (e) => { const u = (e.target as Element).closest<HTMLElement>('[data-unit]')?.dataset.unit as UnitId | undefined; if (u && e.button === 0) drag = { unit: u, x: e.clientX, y: e.clientY, moved: false }; }, { signal });
+    addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 12) {
+        drag.moved = true;
+        if (!(this.tool.kind === 'place' && this.tool.unit === drag.unit)) this.pick(drag.unit);
+      }
+      if (drag.moved) follow(e);
+    }, { signal });
+    addEventListener('pointerup', (e) => {
+      const d = drag; drag = null;
+      if (!d?.moved) return;
+      this.cards.dataset.dragged = '1'; window.setTimeout(() => delete this.cards.dataset.dragged, 0);
+      if (this.tool.kind !== 'place') return;
+      if (!overField(e)) { this.cancel(); return; }
+      this.shift = e.shiftKey;
+      if (e.pointerType === 'mouse' || this.app.settings.quickPlace) this.confirmTool(); else { this.tool = { ...this.tool, pinned: true }; this.refresh(); }
+    }, { signal });
+    addEventListener('pointercancel', () => { drag = null; }, { signal });
+
+    addEventListener('keydown', (e) => this.key(e), { signal });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); }, { signal });
+  }
+
+  private tap(x: number, y: number): void {
+    const px = this.renderer.toScreen(1, 0).x - this.renderer.toScreen(0, 0).x, reach = Math.max(30, 24 / px);
+    let best: Tower | null = null, bd = reach;
+    for (const t of this.battle.towers) { const d = Math.hypot(t.x - x, t.y - 8 - y); if (d < bd) { best = t; bd = d; } }
+    this.select(best?.id ?? 0);
+  }
+
+  private key(e: KeyboardEvent): void {
+    if (this.app.hasDialog || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches?.('input, select, textarea')) return;
+    const t = this.tool, k = e.key, sel = this.selected ? this.battle.tower(this.selected) : undefined;
+    const done = () => e.preventDefault();
+    if (/^[1-9]$/.test(k)) { const u = this.battle.squad[Number(k) - 1]; if (u) { done(); this.pick(u, true); } return; }
+    if (k === 'Escape') { done(); if (t.kind !== 'none') this.cancel(); else if (this.selected) this.select(0); else this.pause(); return; }
+    if (k.startsWith('Arrow') && t.kind !== 'none') {
+      done();
+      const s = e.shiftKey ? 50 : PLACE.snap, dx = k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0, dy = k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0;
+      this.tool = { ...t, x: Math.max(30, Math.min(970, t.x + dx)), y: Math.max(30, Math.min(570, t.y + dy)), shown: true, pinned: true };
+      const bad = t.kind === 'place' ? this.battle.spotIssue(snap(this.tool.x), snap(this.tool.y)) : null;
+      if (bad) setText(this.hint, issueText(bad));
+      return;
+    }
+    if (k === 'Enter' && t.kind !== 'none') { done(); this.shift = e.shiftKey; this.confirmTool(); return; }
+    if (k === ' ') {
+      // Space always means the one big action on screen; on a focused button it stays a button press.
+      if ((e.target as Element).closest?.('button')) return;
+      done();
+      if (!e.repeat) { if (t.kind !== 'none') this.confirmTool(); else this.callWave(); }
+      return;
+    }
+    if (e.repeat) return;
+    switch (k.toLowerCase()) {
+      case 'f': this.setSpeed(this.speed === 1 ? 2 : 1); break;
+      case 'p': this.pause(); break;
+      case 'h': this.toggleHorn(); break;
+      case 't': { const l = this.battle.towers; if (l.length) this.select(l[(l.findIndex((x) => x.id === this.selected) + 1) % l.length]!.id); break; }
+      case 'u': if (sel && sel.level !== 2) this.buyUpgrade(sel, sel.branch ?? undefined); break;
+      case 'a': case 'b': if (sel && sel.level === 2) this.buyUpgrade(sel, k.toLowerCase() as Branch); break;
+      default: return;
+    }
+    done();
+  }
+
+  // ---- Layout and HUD -----------------------------------------------------------------------------
+
+  layout(): void {
+    if (!this.root.isConnected) return;
+    const r = this.root.getBoundingClientRect(), d = this.dock.getBoundingClientRect(), t = this.top.getBoundingClientRect();
+    const side = d.height > r.height * 0.7;
+    const inset: Insets = { top: t.height, right: side ? d.width : 0, bottom: side ? 0 : d.height, left: 0 };
+    setVar(this.root, '--dock-w', `${side ? d.width : 0}px`); setVar(this.root, '--dock-h', `${side ? 0 : d.height}px`); setVar(this.root, '--top-h', `${t.height}px`);
+    this.renderer.resize(r.width, r.height, inset);
+  }
+
+  private refresh(): void {
+    const b = this.battle, t = this.tool;
+    setText(this.hp, `${b.nestHp}`); toggle(this.hpBox, 'low', b.nestHp <= b.config.nestHp * 0.35);
+    setText(this.cash, num(b.cash));
+    setText(this.wave, b.config.mode === 'endless' ? `Đợt ${b.cleared}/${b.config.waves.length}` : `Đợt ${Math.max(b.nextWave, 0)}/${b.config.waves.length}`);
+    setText(this.waveNote, b.phase === 'build' ? (b.countdown === null ? 'Chờ bạn' : `Còn ${Math.ceil(b.countdown)} giây`) : `${b.foes.length} địch`);
+    this.bossHud();
+    this.drawCards(); this.drawPanel(); this.drawWaves(); this.drawActions(); this.drawCoach();
+    if (b.nextWave > 0 && this.replay) { this.replay.remove(); this.replay = null; }
+    const pinned = t.kind !== 'none' && t.pinned && t.shown;
+    if (this.confirmBox.hidden === pinned) this.confirmBox.hidden = !pinned;
+    if (pinned) {
+      const issue = t.kind === 'place' ? b.spotIssue(t.x, t.y) ?? b.buyIssue(t.unit) : b.hornIssue(t.x, t.y).issue;
+      setText(this.confirmOk, issue ? issueText(issue) : t.kind === 'place' ? `Đặt ${num(costTo(t.unit, 0))}` : 'Thổi còi');
+      this.confirmOk.disabled = !!issue;
+      const p = this.renderer.toScreen(t.x, t.y), w = this.root.clientWidth - parseFloat(this.root.style.getPropertyValue('--dock-w') || '0'), up = p.y > this.root.clientHeight * 0.5;
+      setVar(this.confirmBox, 'left', `${Math.max(96, Math.min(w - 96, p.x))}px`); setVar(this.confirmBox, 'top', `${p.y + (up ? -104 : 34)}px`);
+    }
+    toggle(this.root, 'aiming', t.kind !== 'none');
+  }
+
+  private bossHud(): void {
+    const b = this.battle, f = b.boss && b.foe(b.boss.foeId);
+    if (this.bossBox.hidden === !!f) this.bossBox.hidden = !f;
+    if (!f || !b.boss) return;
+    const c = b.boss.casts[0];
+    setText(this.bossName, foeName(b.boss.type));
+    setText(this.bossNote, c ? c.phase.label : `${num(Math.ceil(f.hp))} máu, giáp ${Math.round(b.armorOf(f) * 100)}%`);
+    toggle(this.bossBox, 'casting', !!c);
+    setVar(this.bossBar, '--p', (f.hp / f.maxHp).toFixed(3));
+  }
+
+  private drawCards(): void {
+    const b = this.battle, picked = this.tool.kind === 'place' ? this.tool.unit : '';
+    const state = b.squad.map((u) => { const i = b.buyIssue(u); return `${u}:${i ?? 'ok'}:${b.towers.filter((t) => t.unit === u).length}`; });
+    const key = `${state.join()}|${picked}`;
+    if (key === this.keys.cards) return;
+    this.keys.cards = key;
+    const had = (document.activeElement as HTMLElement | null)?.dataset.unit;
+    this.cards.replaceChildren(...b.squad.map((u, i) => {
+      const d = UNITS[u], issue = b.buyIssue(u), n = b.towers.filter((t) => t.unit === u).length;
+      const why = issue === 'cash' ? 'Thiếu xu' : issue === 'copies' || issue === 'cap' ? 'Đủ số' : '';
+      return h('button.card', {
+        class: `${d.rarity} ${issue ? 'off' : ''} ${issue === 'cash' ? 'poor' : ''} ${picked === u ? 'on' : ''}`, 'data-unit': u, 'data-quiet': '1', 'aria-pressed': String(picked === u),
+        'aria-label': `${d.name}, ${costTo(u, 0)} Xu Cát, ${d.role}${why ? `, ${why}` : ''}`, title: `${d.name}: ${d.role}`,
+        onclick: () => { if (!this.cards.dataset.dragged) this.pick(u); },
+      }, this.app.art.portrait(`${u}_base`, 76, { skin: this.app.profile.worn[u] ?? null }), h('span.key', null, String(i + 1)), h('span.name', null, d.name.replace('Cua ', '')), h('span.cost', null, icon('sand_coin'), String(costTo(u, 0))), why ? h('span.why', null, why) : h('span.count', null, `${n}/${d.maxCopies}`));
+    }), ...b.config.grants.filter((g) => !b.squad.includes(g.unit)).map((g) => h('div.card.off.soon', null, this.app.art.portrait(`${g.unit}_base`, 76), h('span.name', null, UNITS[g.unit].name.replace('Cua ', '')), h('span.why', null, icon('lock'), `Đợt ${g.wave + 1}`))));
+    if (had) this.cards.querySelector<HTMLElement>(`[data-unit="${had}"]`)?.focus({ preventScroll: true });
+  }
+
+  private drawPanel(): void {
+    const b = this.battle, t = this.selected ? b.tower(this.selected) : undefined;
+    if (!t && this.selected) this.selected = 0;
+    if (this.panel.hidden === !!t) { this.panel.hidden = !t; this.cards.hidden = !!t; this.waves.hidden = !!t; toggle(this.root, 'inspecting', !!t); }
+    if (!t) { this.keys.panel = ''; return; }
+    const next = t.level + 1, price = costTo(t.unit, next), rich = b.cash >= price;
+    const key = [t.id, t.level, t.branch, t.target, rich, this.previewBranch, Math.round(t.damage / 50), t.kills].join();
+    if (key === this.keys.panel) return;
+    const sameTower = this.keys.panel.startsWith(`${t.id},${t.level},`), top = this.panel.scrollTop, focus = (document.activeElement as HTMLElement | null)?.dataset.f;
+    this.keys.panel = key;
+    const u = UNITS[t.unit], s = statsOf(t.unit, t.level, t.branch), form = formOf(t.unit, t.branch), skin = this.app.profile.worn[t.unit] ?? null;
+    const stats = (x: typeof s, was?: typeof s) => h('dl.stats', null,
+      h('div', null, h('dt', null, '1 mục tiêu'), h('dd', null, was ? `${dec(singleDps(was))} → ${dec(singleDps(x))}` : `${dec(singleDps(x))}/giây`)),
+      x.maxTargets > 1 ? h('div', null, h('dt', null, `Đủ ${x.maxTargets} con`), h('dd', null, was ? `${dec(areaDps(was))} → ${dec(areaDps(x))}` : `${dec(areaDps(x))}/giây`)) : null,
+      h('div', null, h('dt', null, 'Tầm'), h('dd', null, was && was.range !== x.range ? `${was.range} → ${x.range}` : String(x.range))));
+    let buy: HTMLElement;
+    if (next > 5) buy = h('p.max', null, icon('star'), 'Đã cấp tối đa');
+    else if (next > b.config.maxLevel) buy = h('p.max', null, icon('lock'), b.config.mode === 'challenge' ? 'Thử thách này dừng ở cấp 2' : LEVEL_UNLOCK[next] ? lockText(next) : 'Cấp này chưa mở');
+    else if (next === 3) {
+      buy = h('div.branches', null, (['a', 'b'] as const).map((br) => {
+        const info = u.branches[br], x = statsOf(t.unit, 3, br), all = [3, 4, 5].reduce((n, l) => n + costTo(t.unit, l), 0);
+        return h('div.branch', { class: br, 'data-branch': br, onpointerenter: () => { this.previewBranch = br; }, onpointerleave: () => { this.previewBranch = null; }, onfocusin: () => { this.previewBranch = br; } },
+          this.app.art.portrait(`${t.unit}_${br}`, 70, { skin }),
+          h('div.who', null, h('b', null, icon(`branch_${br}`), info.name), h('small', null, info.role)),
+          h('p', null, effectTags(x).slice(1).join(' · ') || 'Một mục tiêu'),
+          h('p.fine', null, `${dec(singleDps(x))}/giây lên 1 con${x.maxTargets > 1 ? `, ${dec(areaDps(x))} khi đủ ${x.maxTargets}` : ''}. Tới cấp 5: ${num(all)}`),
+          h('button.cta', { disabled: !rich, 'data-f': br, 'data-quiet': '1', onclick: () => this.buyUpgrade(t, br) }, rich ? `Lột xác ${br.toUpperCase()}` : 'Thiếu xu', h('span.price', null, icon('sand_coin'), num(price))));
+      }));
+    } else {
+      buy = h('div.up', null, stats(statsOf(t.unit, next, t.branch), s),
+        h('button.cta', { disabled: !rich, 'data-f': 'up', 'data-quiet': '1', onclick: () => this.buyUpgrade(t, t.branch ?? undefined) }, rich ? `Nâng cấp ${next}` : `Cấp ${next}: thiếu xu`, h('span.price', null, icon('sand_coin'), num(price))));
+    }
+    const fork = next === 3 && b.config.maxLevel >= 3;
+    this.panel.replaceChildren(
+      h('div.head', null, this.app.art.portrait(form, 54, { skin }), h('div', null, h('b', null, formName(t.unit, t.branch)), h('small', null, `Cấp ${t.level} · ${t.branch ? u.branches[t.branch].role : u.role}`)), h('button.sq', { 'aria-label': 'Đóng', 'data-back': '1', onclick: () => this.select(0) }, icon('close'))),
+      next > 5 || next > b.config.maxLevel ? stats(s) : '',
+      buy,
+      fork ? '' : h('p.tags', null, effectTags(s).join(' · ')),
+      h('div.seg', { role: 'group', 'aria-label': 'Ưu tiên mục tiêu' }, TARGET_MODES.map((m) => h('button', { 'aria-pressed': String(t.target === m), title: TARGET_TEXT[m].hint, 'data-f': m, onclick: () => { b.setTarget(t.id, m); this.app.patch({ presets: { ...this.app.profile.presets, [t.unit]: m } }); } }, TARGET_TEXT[m].name))),
+      h('div.foot', null, h('small', null, `Đã gây ${num(t.damage)}, hạ ${t.kills}`), h('button.btn.sell', { 'data-f': 'sell', 'data-quiet': '1', title: 'Hoàn 70% tổng đã chi', onclick: () => this.sell(t) }, icon('sell'), `Bán +${num(b.refundOf(t))}`)));
+    if (sameTower) this.panel.scrollTop = top;
+    if (focus) this.panel.querySelector<HTMLElement>(`[data-f="${focus}"]`)?.focus({ preventScroll: true });
+  }
+
+  private drawWaves(): void {
+    const b = this.battle, key = String(b.nextWave);
+    if (key === this.keys.waves) return;
+    this.keys.waves = key;
+    const rows = [0, 1].map((i) => { const w = b.config.waves[b.nextWave + i]; return w ? { n: b.nextWave + i + 1, foes: waveFoes(w), income: w.income } : null; });
+    this.waves.replaceChildren(...rows.flatMap((r, i) => (r ? [h('div.waverow', { class: i ? 'then' : '' }, h('b', null, i ? `Sau: ${r.n}` : `Đợt ${r.n}`), h('span.foes', null, r.foes.map((f) => h('span.foe', { class: isBossId(f.foe) ? 'boss' : '', title: `${foeName(f.foe)} ×${f.count}` }, this.app.art.picture(`${f.foe}_idle`, 42, { alt: foeName(f.foe) }), String(f.count)))))] : i === 0 ? [h('div.waverow', null, h('b', null, 'Đợt cuối rồi'))] : [])));
+  }
+  private showWaves(): void {
+    const b = this.battle, rows = [0, 1].map((i) => b.config.waves[b.nextWave + i]).filter((w) => !!w);
+    if (!rows.length || !this.live) return;
+    this.hold(() => this.app.dialog({
+      title: 'Hai đợt tới', cls: 'wavesheet',
+      body: rows.map((w, i) => h('section', null, h('h3', null, `Đợt ${b.nextWave + i + 1}`, h('small', null, `Sạch đợt: +${w.income} Xu Cát`)), h('ul', null, waveFoes(w).map((f) => { const d = isBossId(f.foe) ? BOSSES[f.foe] : ENEMIES[f.foe]; return h('li', null, this.app.art.picture(`${f.foe}_idle`, 52), h('div', null, h('b', null, `${d.name} ×${f.count}`), h('small', null, `${d.intro} ${d.counter}`))); })))),
+      buttons: [{ label: 'Đã rõ', kind: 'cta' }], onClose: () => this.release(),
+    }));
+  }
+
+  private drawActions(): void {
+    const b = this.battle, hn = b.horn, waits = hn.cooldown > 0;
+    const can = hn.open && hn.uses > 0 && !waits;
+    if (this.horn.hidden !== !(b.config.horn || b.config.unlocks.length || hn.open)) this.horn.hidden = !this.horn.hidden;
+    toggle(this.horn, 'ready', can && b.foes.length > 0); toggle(this.horn, 'on', this.tool.kind === 'horn');
+    setText(this.hornText, !hn.open ? 'Khóa' : hn.uses <= 0 ? 'Hết lượt' : waits ? `${Math.ceil(hn.cooldown)} giây` : 'Còi Sóng');
+    setText(this.hornCount, hn.open ? `${hn.uses}` : '');
+    setVar(this.horn, '--p', (hn.open ? 1 - hn.cooldown / HORN.cooldown : 0).toFixed(2));
+    this.horn.setAttribute('aria-label', `Còi Sóng, còn ${hn.uses} lượt${waits ? `, hồi sau ${Math.ceil(hn.cooldown)} giây` : ''}`);
+    const issue = b.callIssue(), bonus = b.earlyBonus();
+    this.start.disabled = !!issue;
+    setText(this.startText, b.nextWave === 0 ? 'Bắt đầu' : issue === 'no_wave' ? 'Đợt cuối' : b.phase === 'build' ? `Gọi đợt ${b.nextWave + 1}` : 'Gọi sớm');
+    setText(this.startNote, issue === 'no_wave' ? 'Giữ tổ!' : issue === 'spawning' ? 'Đang ra quân' : issue === 'two_waves' ? 'Đủ 2 đợt' : bonus ? `+${bonus} Xu Cát` : b.nextWave === 0 && !matchMedia('(pointer: coarse)').matches ? 'Phím Space' : '');
+  }
+
+  // ---- First-battle coaching --------------------------------------------------------------------
+
+  private drawCoach(): void {
+    const b = this.battle;
+    const hide = () => { if (!this.coach.hidden) { this.coach.hidden = true; this.keys.coach = -1; this.root.dataset.coach = ''; } };
+    if (!b.config.tutorial || this.coachStep > 4) { hide(); return; }
+    const placed = b.stats.placed > 0, art = b.squad.includes('crab_artillery');
+    if (this.selected) this.coachSeen = true;
+    const done = [placed, this.coachSeen || b.nextWave > 0, b.nextWave > 0, b.stats.upgraded > 0, b.towers.some((t) => t.unit === 'crab_artillery')];
+    while (this.coachStep < 5 && done[this.coachStep]) this.coachStep++;
+    const step = this.coachStep, waiting = step === 4 && !art, key = step + (this.tool.kind === 'place' ? 10 : 0);
+    if (step > 4 || waiting || (step === 3 && b.cash < costTo('crab_brawler', 1))) { hide(); return; }
+    if (key === this.keys.coach) return;
+    this.keys.coach = key;
+    const text = [
+      this.tool.kind === 'place' ? 'Đặt sát khúc cua, chỗ vòng sáng phủ được nhiều đường nhất. Xanh là đặt được.' : 'Chọn Cua Lính, rồi đặt nó cạnh đường.',
+      'Chạm vào cua để xem vòng tầm đánh. Địch đi qua đoạn đường sáng là bị kẹp.',
+      'Bấm Bắt đầu để gọi đợt 1. Giữa các đợt cứ thong thả.',
+      'Đủ tiền rồi: chạm vào cua và nâng lên cấp 1.',
+      'Cua Pháo vừa vào đội. Nó bắn xa và nổ cả cụm, đặt thử một con.',
+    ][step]!;
+    this.coach.replaceChildren(h('b', null, `${step + 1}/5`), h('p', null, text),
+      step === 1 ? h('button.btn', { onclick: () => { this.coachSeen = true; } }, 'Đã hiểu') : '',
+      h('button.btn.skip', { 'data-back': '1', onclick: () => { this.coachStep = 9; this.app.log.add('skip_tutorial', { step }); } }, 'Bỏ qua'));
+    this.root.dataset.coach = String(step);
+    this.coach.hidden = false;
+  }
+}

@@ -1,0 +1,3485 @@
+{
+  "schemaVersion": 2,
+  "contract": "crab_td_assets_v2_budget",
+  "sources": {
+    "units_crab_brawler": {
+      "path": "sheets/units_crab_brawler.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_guard": {
+      "path": "sheets/units_crab_guard.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_artillery": {
+      "path": "sheets/units_crab_artillery.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_hexer": {
+      "path": "sheets/units_crab_hexer.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "enemies_01": {
+      "path": "sheets/enemies_01.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "bosses": {
+      "path": "sheets/bosses.png",
+      "width": 1024,
+      "height": 1024
+    },
+    "arena_reef": {
+      "path": "scenes/arena_reef.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "units_crab_frost": {
+      "path": "sheets/units_crab_frost.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_sand": {
+      "path": "sheets/units_crab_sand.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_storm": {
+      "path": "sheets/units_crab_storm.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "units_crab_eclipse": {
+      "path": "sheets/units_crab_eclipse.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "enemies_02": {
+      "path": "sheets/enemies_02.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "arena_dunes": {
+      "path": "scenes/arena_dunes.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "arena_frost": {
+      "path": "scenes/arena_frost.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "arena_abyss": {
+      "path": "scenes/arena_abyss.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "props_01": {
+      "path": "sheets/props_01.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "props_02": {
+      "path": "sheets/props_02.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "path_tiles": {
+      "path": "sheets/path_tiles.png",
+      "width": 1024,
+      "height": 1024
+    },
+    "fx": {
+      "path": "sheets/fx.png",
+      "width": 1024,
+      "height": 1024
+    },
+    "lobby_cove": {
+      "path": "scenes/lobby_cove.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "summon_shrine": {
+      "path": "scenes/summon_shrine.png",
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  "assets": {
+    "crab_brawler_base_idle": {
+      "kind": "unit",
+      "source": "units_crab_brawler",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_brawler_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.50843,
+          0.42907
+        ],
+        "muzzle": [
+          0.6958,
+          0.64526
+        ]
+      },
+      "alphaBounds": [
+        53,
+        101,
+        459,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_brawler_a_idle": {
+      "kind": "unit",
+      "source": "units_crab_brawler",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_brawler_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51848,
+          0.42441
+        ],
+        "muzzle": [
+          0.74548,
+          0.63159
+        ]
+      },
+      "alphaBounds": [
+        48,
+        94,
+        464,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_brawler_b_idle": {
+      "kind": "unit",
+      "source": "units_crab_brawler",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_brawler_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51036,
+          0.40563
+        ],
+        "muzzle": [
+          0.7698,
+          0.67588
+        ]
+      },
+      "alphaBounds": [
+        42,
+        89,
+        468,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_brawler_base_impact": {
+      "kind": "unit",
+      "source": "units_crab_brawler",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_brawler_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.48529,
+          0.42452
+        ],
+        "muzzle": [
+          0.68707,
+          0.7344
+        ]
+      },
+      "alphaBounds": [
+        43,
+        71,
+        467,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_brawler_a_impact": {
+      "kind": "unit",
+      "source": "units_crab_brawler",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_brawler_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5075,
+          0.39748
+        ],
+        "muzzle": [
+          0.74892,
+          0.70376
+        ]
+      },
+      "alphaBounds": [
+        36,
+        59,
+        476,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_brawler_b_impact": {
+      "kind": "unit",
+      "source": "units_crab_brawler",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_brawler_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.4958,
+          0.37344
+        ],
+        "muzzle": [
+          0.76424,
+          0.69773
+        ]
+      },
+      "alphaBounds": [
+        41,
+        42,
+        470,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_brawler_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_brawler_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_brawler_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_brawler_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_brawler_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_brawler_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_guard_base_idle": {
+      "kind": "unit",
+      "source": "units_crab_guard",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_guard_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.50437,
+          0.39812
+        ],
+        "muzzle": [
+          0.70435,
+          0.62333
+        ]
+      },
+      "alphaBounds": [
+        50,
+        86,
+        461,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_guard_a_idle": {
+      "kind": "unit",
+      "source": "units_crab_guard",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_guard_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.52569,
+          0.42547
+        ],
+        "muzzle": [
+          0.7671,
+          0.65968
+        ]
+      },
+      "alphaBounds": [
+        49,
+        101,
+        464,
+        421
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Branch A has wide pincer claws instead of the required joined fan shield plates; silhouette reads as sweeping damage, not shield area slow."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "crab_guard_a_idle",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_guard_b_idle": {
+      "kind": "unit",
+      "source": "units_crab_guard",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_guard_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.52058,
+          0.40366
+        ],
+        "muzzle": [
+          0.77822,
+          0.67391
+        ]
+      },
+      "alphaBounds": [
+        51,
+        76,
+        460,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_guard_base_impact": {
+      "kind": "unit",
+      "source": "units_crab_guard",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_guard_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.48905,
+          0.38186
+        ],
+        "muzzle": [
+          0.68903,
+          0.6539
+        ]
+      },
+      "alphaBounds": [
+        44,
+        51,
+        467,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_guard_a_impact": {
+      "kind": "unit",
+      "source": "units_crab_guard",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_guard_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.49489,
+          0.39312
+        ],
+        "muzzle": [
+          0.74351,
+          0.68138
+        ]
+      },
+      "alphaBounds": [
+        35,
+        54,
+        475,
+        420
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Branch A has wide pincer claws instead of the required joined fan shield plates; silhouette reads as sweeping damage, not shield area slow."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "crab_guard_a_impact",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_guard_b_impact": {
+      "kind": "unit",
+      "source": "units_crab_guard",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_guard_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.53621,
+          0.39956
+        ],
+        "muzzle": [
+          0.79564,
+          0.69682
+        ]
+      },
+      "alphaBounds": [
+        58,
+        37,
+        453,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_guard_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_guard_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_guard_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_guard_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Alias refers to a region marked for repair."
+      }
+    },
+    "crab_guard_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_guard_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_artillery_base_idle": {
+      "kind": "unit",
+      "source": "units_crab_artillery",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_artillery_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.50497,
+          0.3966
+        ],
+        "muzzle": [
+          0.65497,
+          0.24302
+        ]
+      },
+      "alphaBounds": [
+        54,
+        37,
+        458,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_artillery_a_idle": {
+      "kind": "unit",
+      "source": "units_crab_artillery",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_artillery_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.526,
+          0.39046
+        ],
+        "muzzle": [
+          0.6135,
+          0.24581
+        ]
+      },
+      "alphaBounds": [
+        41,
+        42,
+        470,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_artillery_b_idle": {
+      "kind": "unit",
+      "source": "units_crab_artillery",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_artillery_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.52015,
+          0.39157
+        ],
+        "muzzle": [
+          0.76479,
+          0.23086
+        ]
+      },
+      "alphaBounds": [
+        38,
+        38,
+        473,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_artillery_base_impact": {
+      "kind": "unit",
+      "source": "units_crab_artillery",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_artillery_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.50396,
+          0.39531
+        ],
+        "muzzle": [
+          0.65396,
+          0.2846
+        ]
+      },
+      "alphaBounds": [
+        48,
+        39,
+        463,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_artillery_a_impact": {
+      "kind": "unit",
+      "source": "units_crab_artillery",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_artillery_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.52958,
+          0.38929
+        ],
+        "muzzle": [
+          0.61708,
+          0.30893
+        ]
+      },
+      "alphaBounds": [
+        41,
+        68,
+        469,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_artillery_b_impact": {
+      "kind": "unit",
+      "source": "units_crab_artillery",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_artillery_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.52193,
+          0.37411
+        ],
+        "muzzle": [
+          0.76657,
+          0.28482
+        ]
+      },
+      "alphaBounds": [
+        38,
+        52,
+        472,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_artillery_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_artillery_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_artillery_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_artillery_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_artillery_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_artillery_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_hexer_base_idle": {
+      "kind": "unit",
+      "source": "units_crab_hexer",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_hexer_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51949,
+          0.48031
+        ],
+        "muzzle": [
+          0.68212,
+          0.71557
+        ]
+      },
+      "alphaBounds": [
+        79,
+        84,
+        432,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_hexer_a_idle": {
+      "kind": "unit",
+      "source": "units_crab_hexer",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_hexer_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.53889,
+          0.48505
+        ],
+        "muzzle": [
+          0.71889,
+          0.7219
+        ]
+      },
+      "alphaBounds": [
+        76,
+        122,
+        436,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_hexer_b_idle": {
+      "kind": "unit",
+      "source": "units_crab_hexer",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_hexer_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.53648,
+          0.47424
+        ],
+        "muzzle": [
+          0.75596,
+          0.73792
+        ]
+      },
+      "alphaBounds": [
+        78,
+        72,
+        433,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_hexer_base_impact": {
+      "kind": "unit",
+      "source": "units_crab_hexer",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_hexer_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51986,
+          0.48709
+        ],
+        "muzzle": [
+          0.69513,
+          0.71919
+        ]
+      },
+      "alphaBounds": [
+        80,
+        119,
+        431,
+        421
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Bladder opens into a flowerlike vent; check whether this is acceptable deformation or equipment discontinuity."
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_hexer_a_impact": {
+      "kind": "unit",
+      "source": "units_crab_hexer",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_hexer_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.53183,
+          0.47371
+        ],
+        "muzzle": [
+          0.7213,
+          0.74687
+        ]
+      },
+      "alphaBounds": [
+        74,
+        117,
+        436,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_hexer_b_impact": {
+      "kind": "unit",
+      "source": "units_crab_hexer",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_hexer_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51853,
+          0.42325
+        ],
+        "muzzle": [
+          0.7538,
+          0.71535
+        ]
+      },
+      "alphaBounds": [
+        68,
+        37,
+        444,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_hexer_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_hexer_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_hexer_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_hexer_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_hexer_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_hexer_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_frost_base_idle": {
+      "kind": "unit",
+      "source": "units_crab_frost",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_frost_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51519,
+          0.44336
+        ],
+        "muzzle": [
+          0.71484,
+          0.68294
+        ]
+      },
+      "alphaBounds": [
+        66,
+        94,
+        446,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_frost_a_idle": {
+      "kind": "unit",
+      "source": "units_crab_frost",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_frost_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51541,
+          0.42231
+        ],
+        "muzzle": [
+          0.73763,
+          0.64974
+        ]
+      },
+      "alphaBounds": [
+        50,
+        70,
+        461,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_frost_b_idle": {
+      "kind": "unit",
+      "source": "units_crab_frost",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_frost_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.52821,
+          0.41992
+        ],
+        "muzzle": [
+          0.77995,
+          0.69076
+        ]
+      },
+      "alphaBounds": [
+        61,
+        75,
+        450,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_frost_base_impact": {
+      "kind": "unit",
+      "source": "units_crab_frost",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_frost_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.50738,
+          0.42795
+        ],
+        "muzzle": [
+          0.70877,
+          0.72309
+        ]
+      },
+      "alphaBounds": [
+        61,
+        64,
+        451,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_frost_a_impact": {
+      "kind": "unit",
+      "source": "units_crab_frost",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_frost_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5089,
+          0.42752
+        ],
+        "muzzle": [
+          0.75716,
+          0.74002
+        ]
+      },
+      "alphaBounds": [
+        35,
+        45,
+        475,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_frost_b_impact": {
+      "kind": "unit",
+      "source": "units_crab_frost",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_frost_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51866,
+          0.40712
+        ],
+        "muzzle": [
+          0.7947,
+          0.72135
+        ]
+      },
+      "alphaBounds": [
+        50,
+        40,
+        463,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_frost_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_frost_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_frost_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_frost_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_frost_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_frost_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_sand_base_idle": {
+      "kind": "unit",
+      "source": "units_crab_sand",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_sand_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.53735,
+          0.45617
+        ],
+        "muzzle": [
+          0.73246,
+          0.68887
+        ]
+      },
+      "alphaBounds": [
+        83,
+        133,
+        428,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_sand_a_idle": {
+      "kind": "unit",
+      "source": "units_crab_sand",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_sand_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.54222,
+          0.43093
+        ],
+        "muzzle": [
+          0.77492,
+          0.66721
+        ]
+      },
+      "alphaBounds": [
+        57,
+        89,
+        453,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_sand_b_idle": {
+      "kind": "unit",
+      "source": "units_crab_sand",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_sand_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.52367,
+          0.40815
+        ],
+        "muzzle": [
+          0.78143,
+          0.71066
+        ]
+      },
+      "alphaBounds": [
+        53,
+        91,
+        457,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_sand_base_impact": {
+      "kind": "unit",
+      "source": "units_crab_sand",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_sand_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.50529,
+          0.46348
+        ],
+        "muzzle": [
+          0.7165,
+          0.75882
+        ]
+      },
+      "alphaBounds": [
+        62,
+        90,
+        450,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_sand_a_impact": {
+      "kind": "unit",
+      "source": "units_crab_sand",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_sand_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.52871,
+          0.3956
+        ],
+        "muzzle": [
+          0.77394,
+          0.70168
+        ]
+      },
+      "alphaBounds": [
+        40,
+        37,
+        472,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_sand_b_impact": {
+      "kind": "unit",
+      "source": "units_crab_sand",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_sand_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51293,
+          0.39332
+        ],
+        "muzzle": [
+          0.79395,
+          0.72447
+        ]
+      },
+      "alphaBounds": [
+        43,
+        44,
+        469,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_sand_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_sand_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_sand_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_sand_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_sand_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_sand_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_storm_base_idle": {
+      "kind": "unit",
+      "source": "units_crab_storm",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_storm_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.42969
+        ],
+        "muzzle": [
+          0.6626,
+          0.59814
+        ]
+      },
+      "alphaBounds": [
+        64,
+        40,
+        448,
+        424
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "crab_storm_base_idle",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_storm_a_idle": {
+      "kind": "unit",
+      "source": "units_crab_storm",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_storm_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.42969
+        ],
+        "muzzle": [
+          0.69043,
+          0.59814
+        ]
+      },
+      "alphaBounds": [
+        64,
+        40,
+        448,
+        424
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "crab_storm_a_idle",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_storm_b_idle": {
+      "kind": "unit",
+      "source": "units_crab_storm",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_storm_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.42969
+        ],
+        "muzzle": [
+          0.65234,
+          0.59814
+        ]
+      },
+      "alphaBounds": [
+        64,
+        40,
+        448,
+        424
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "crab_storm_b_idle",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_storm_base_impact": {
+      "kind": "unit",
+      "source": "units_crab_storm",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_storm_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.42969
+        ],
+        "muzzle": [
+          0.66553,
+          0.64209
+        ]
+      },
+      "alphaBounds": [
+        64,
+        40,
+        448,
+        424
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "crab_storm_base_impact",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_storm_a_impact": {
+      "kind": "unit",
+      "source": "units_crab_storm",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_storm_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.42969
+        ],
+        "muzzle": [
+          0.69189,
+          0.64209
+        ]
+      },
+      "alphaBounds": [
+        64,
+        40,
+        448,
+        424
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "crab_storm_a_impact",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_storm_b_impact": {
+      "kind": "unit",
+      "source": "units_crab_storm",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_storm_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.42969
+        ],
+        "muzzle": [
+          0.65234,
+          0.64209
+        ]
+      },
+      "alphaBounds": [
+        64,
+        40,
+        448,
+        424
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Visible square smoky backdrop and attached electrical light remain in alpha; repair background separation and remove baked VFX."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "crab_storm_b_impact",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_storm_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_storm_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Alias refers to a region marked for repair."
+      }
+    },
+    "crab_storm_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_storm_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Alias refers to a region marked for repair."
+      }
+    },
+    "crab_storm_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_storm_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Alias refers to a region marked for repair."
+      }
+    },
+    "crab_eclipse_base_idle": {
+      "kind": "unit",
+      "source": "units_crab_eclipse",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_eclipse_base",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.52159,
+          0.4678
+        ],
+        "muzzle": [
+          0.72091,
+          0.67388
+        ]
+      },
+      "alphaBounds": [
+        73,
+        105,
+        439,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_eclipse_a_idle": {
+      "kind": "unit",
+      "source": "units_crab_eclipse",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_eclipse_a",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51061,
+          0.44399
+        ],
+        "muzzle": [
+          0.73696,
+          0.64838
+        ]
+      },
+      "alphaBounds": [
+        56,
+        66,
+        455,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_eclipse_b_idle": {
+      "kind": "unit",
+      "source": "units_crab_eclipse",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_eclipse_b",
+      "pose": "idle",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5019,
+          0.47709
+        ],
+        "muzzle": [
+          0.7367,
+          0.68824
+        ]
+      },
+      "alphaBounds": [
+        55,
+        89,
+        456,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_eclipse_base_impact": {
+      "kind": "unit",
+      "source": "units_crab_eclipse",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_eclipse_base",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51262,
+          0.42283
+        ],
+        "muzzle": [
+          0.71532,
+          0.70661
+        ]
+      },
+      "alphaBounds": [
+        70,
+        69,
+        442,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_eclipse_a_impact": {
+      "kind": "unit",
+      "source": "units_crab_eclipse",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_eclipse_a",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.49768,
+          0.41412
+        ],
+        "muzzle": [
+          0.73754,
+          0.70635
+        ]
+      },
+      "alphaBounds": [
+        40,
+        36,
+        476,
+        420
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_eclipse_b_impact": {
+      "kind": "unit",
+      "source": "units_crab_eclipse",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "form": "crab_eclipse_b",
+      "pose": "impact",
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.51336,
+          0.44901
+        ],
+        "muzzle": [
+          0.75829,
+          0.74293
+        ]
+      },
+      "alphaBounds": [
+        61,
+        54,
+        451,
+        421
+      ],
+      "qc": {
+        "status": "Pass",
+        "scope": "Static art review only; runtime alignment and aim NotRun"
+      },
+      "anchorStatus": "manual image landmark; runtime aiming NotRun"
+    },
+    "crab_eclipse_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_eclipse_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_eclipse_a_portrait": {
+      "kind": "portrait",
+      "alias": "crab_eclipse_a_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_eclipse_b_portrait": {
+      "kind": "portrait",
+      "alias": "crab_eclipse_b_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "foe_scout_idle": {
+      "kind": "enemy",
+      "source": "enemies_01",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        36,
+        138,
+        476,
+        420
+      ]
+    },
+    "foe_swarm_idle": {
+      "kind": "enemy",
+      "source": "enemies_01",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        36,
+        113,
+        476,
+        419
+      ]
+    },
+    "foe_runner_idle": {
+      "kind": "enemy",
+      "source": "enemies_01",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        36,
+        98,
+        476,
+        420
+      ]
+    },
+    "foe_shellback_idle": {
+      "kind": "enemy",
+      "source": "enemies_01",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        36,
+        48,
+        476,
+        420
+      ]
+    },
+    "foe_carrier_idle": {
+      "kind": "enemy",
+      "source": "enemies_01",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        61,
+        37,
+        451,
+        421
+      ]
+    },
+    "foe_medic_idle": {
+      "kind": "enemy",
+      "source": "enemies_01",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        64,
+        36,
+        448,
+        421
+      ]
+    },
+    "foe_regenerator_idle": {
+      "kind": "enemy",
+      "source": "enemies_02",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        36,
+        76,
+        477,
+        420
+      ]
+    },
+    "foe_splitter_idle": {
+      "kind": "enemy",
+      "source": "enemies_02",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        36,
+        102,
+        477,
+        421
+      ]
+    },
+    "foe_warder_idle": {
+      "kind": "enemy",
+      "source": "enemies_02",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        60,
+        36,
+        452,
+        421
+      ]
+    },
+    "foe_elite_idle": {
+      "kind": "enemy",
+      "source": "enemies_02",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        52,
+        37,
+        459,
+        420
+      ]
+    },
+    "boss_reef_warden_idle": {
+      "kind": "boss",
+      "source": "bosses",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        45,
+        37,
+        466,
+        421
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Boss silhouette is close to Brawler A; strengthen coral gate ridges in a future repair."
+      }
+    },
+    "boss_dune_crusher_idle": {
+      "kind": "boss",
+      "source": "bosses",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        36,
+        55,
+        476,
+        421
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Broad hammer geometry reads well but family is close to allied crusher; strengthen enemy head and stone material."
+      }
+    },
+    "boss_frost_matron_idle": {
+      "kind": "boss",
+      "source": "bosses",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        50,
+        37,
+        462,
+        422
+      ]
+    },
+    "boss_abyss_regent_idle": {
+      "kind": "boss",
+      "source": "bosses",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "pose": "idle",
+      "facing": "right",
+      "alphaBounds": [
+        35,
+        54,
+        475,
+        421
+      ]
+    },
+    "prop_nest": {
+      "kind": "prop",
+      "source": "props_01",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        36,
+        39,
+        476,
+        421
+      ]
+    },
+    "prop_spawn_gate": {
+      "kind": "prop",
+      "source": "props_01",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        42,
+        37,
+        469,
+        420
+      ]
+    },
+    "prop_rock_reef": {
+      "kind": "prop",
+      "source": "props_01",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        34,
+        77,
+        474,
+        420
+      ]
+    },
+    "prop_rock_dunes": {
+      "kind": "prop",
+      "source": "props_01",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        36,
+        44,
+        476,
+        420
+      ]
+    },
+    "prop_rock_frost": {
+      "kind": "prop",
+      "source": "props_01",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        36,
+        39,
+        476,
+        421
+      ]
+    },
+    "prop_rock_abyss": {
+      "kind": "prop",
+      "source": "props_01",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        47,
+        37,
+        465,
+        421
+      ]
+    },
+    "prop_coral_cluster": {
+      "kind": "prop",
+      "source": "props_02",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        61,
+        36,
+        449,
+        420
+      ]
+    },
+    "prop_palm": {
+      "kind": "prop",
+      "source": "props_02",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        60,
+        36,
+        452,
+        420
+      ]
+    },
+    "prop_driftwood": {
+      "kind": "prop",
+      "source": "props_02",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        36,
+        71,
+        476,
+        420
+      ]
+    },
+    "prop_shell_pile": {
+      "kind": "prop",
+      "source": "props_02",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        50,
+        36,
+        462,
+        420
+      ]
+    },
+    "prop_ice_cluster": {
+      "kind": "prop",
+      "source": "props_02",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        44,
+        36,
+        467,
+        421
+      ]
+    },
+    "prop_ruin_pillar": {
+      "kind": "prop",
+      "source": "props_02",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "alphaBounds": [
+        90,
+        36,
+        421,
+        421
+      ]
+    },
+    "tile_path_sand": {
+      "kind": "tile",
+      "source": "path_tiles",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "3x3 repeat reveals nonmatching opposing edges / repeated patch boundaries; not approved as strictly seamless. Use a flat procedural path fill until edges are repaired."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "tile_path_sand",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "tile_path_stone": {
+      "kind": "tile",
+      "source": "path_tiles",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "3x3 repeat reveals nonmatching opposing edges / repeated patch boundaries; not approved as strictly seamless. Use a flat procedural path fill until edges are repaired."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "tile_path_stone",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "tile_path_snow": {
+      "kind": "tile",
+      "source": "path_tiles",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "3x3 repeat reveals nonmatching opposing edges / repeated patch boundaries; not approved as strictly seamless. Use a flat procedural path fill until edges are repaired."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "tile_path_snow",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "tile_path_basalt": {
+      "kind": "tile",
+      "source": "path_tiles",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "3x3 repeat reveals nonmatching opposing edges / repeated patch boundaries; not approved as strictly seamless. Use a flat procedural path fill until edges are repaired."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "tile_path_basalt",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_hit_slash": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        228,
+        228
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_hit_slash",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_hit_blunt": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        256,
+        0,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        227,
+        228
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_hit_blunt",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_muzzle_flash": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        512,
+        0,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        227,
+        228
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_muzzle_flash",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_smoke_puff": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        768,
+        0,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        228,
+        228
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_smoke_puff",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_shell_shard": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        0,
+        256,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        228,
+        227
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_shell_shard",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_water_splash": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        228,
+        228
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_water_splash",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_foam_patch": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        512,
+        256,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        228,
+        228
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_foam_patch",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_caustic_soft": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        768,
+        256,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        228,
+        227
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_caustic_soft",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_acid_splat": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        0,
+        512,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        228,
+        227
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_acid_splat",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_acid_mist": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        256,
+        512,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        228,
+        228
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_acid_mist",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_ice_shard": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        512,
+        512,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        228,
+        228
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_ice_shard",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_frost_burst": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        768,
+        512,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        228,
+        227
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_frost_burst",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_storm_cloud": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        0,
+        768,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        228,
+        228
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_storm_cloud",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_eclipse_ring": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        256,
+        768,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        227,
+        228
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_eclipse_ring",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_eclipse_ribbon": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        512,
+        768,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        28,
+        227,
+        228
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_eclipse_ribbon",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_molt_shell": {
+      "kind": "fx",
+      "source": "fx",
+      "rect": [
+        768,
+        768,
+        256,
+        256
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "alphaBounds": [
+        28,
+        34,
+        228,
+        218
+      ],
+      "qc": {
+        "status": "Fail",
+        "reason": "Pale semiopaque textured backdrop persists in the alpha channel, forming a visible rectangle on both sand and indigo. Do not ship as a clean effect; repair alpha without losing soft effect edges."
+      },
+      "fallback": {
+        "type": "labelled_placeholder",
+        "label": "fx_molt_shell",
+        "renderer": "drawAssetFallback (delivery/asset-fallback.js)"
+      }
+    },
+    "fx_slow_ring": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "slow_ring",
+      "implementationOwner": "Claude runtime",
+      "implementationStatus": "pending"
+    },
+    "fx_armor_break": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "armor_break",
+      "implementationOwner": "Claude runtime",
+      "implementationStatus": "pending"
+    },
+    "fx_lightning_branch": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "lightning_branch",
+      "implementationOwner": "Claude runtime",
+      "implementationStatus": "pending"
+    },
+    "fx_upgrade_ring": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "upgrade_ring",
+      "implementationOwner": "Claude runtime",
+      "implementationStatus": "pending"
+    },
+    "fx_coin_glint": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "coin_glint",
+      "implementationOwner": "Claude runtime",
+      "implementationStatus": "pending"
+    },
+    "fx_star_burst": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "star_burst",
+      "implementationOwner": "Claude runtime",
+      "implementationStatus": "pending"
+    },
+    "fx_boss_warning": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "boss_warning",
+      "implementationOwner": "Claude runtime",
+      "implementationStatus": "pending"
+    },
+    "fx_horn_wave": {
+      "kind": "fx",
+      "source": "procedural",
+      "generator": "horn_wave",
+      "implementationOwner": "Claude runtime",
+      "implementationStatus": "pending"
+    },
+    "arena_reef": {
+      "kind": "scene",
+      "source": "arena_reef",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    "world_card_reef": {
+      "kind": "worldcard",
+      "alias": "arena_reef",
+      "cropNormalized": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "arena_dunes": {
+      "kind": "scene",
+      "source": "arena_dunes",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    "world_card_dunes": {
+      "kind": "worldcard",
+      "alias": "arena_dunes",
+      "cropNormalized": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "arena_frost": {
+      "kind": "scene",
+      "source": "arena_frost",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    "world_card_frost": {
+      "kind": "worldcard",
+      "alias": "arena_frost",
+      "cropNormalized": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "arena_abyss": {
+      "kind": "scene",
+      "source": "arena_abyss",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    "world_card_abyss": {
+      "kind": "worldcard",
+      "alias": "arena_abyss",
+      "cropNormalized": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "lobby_cove": {
+      "kind": "scene",
+      "source": "lobby_cove",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    "summon_shrine": {
+      "kind": "scene",
+      "source": "summon_shrine",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    }
+  }
+}

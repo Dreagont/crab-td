@@ -1,0 +1,526 @@
+import { COMBAT, HORN, MEDIC, PLACE, WARDER, type SkinId } from '../data/rules';
+import type { FoeId, UnitId } from '../data/types';
+import { formOf, statsOf } from '../data/units';
+import type { Battle, BattleEvent, Foe, Projectile, Tower } from '../sim/battle';
+import type { Assets, Sprite } from './assets';
+import { CAPS, Fx, easeOut, type Level } from './fx';
+import { Terrain, fitView, lookOf, tracePath, type Insets, type View } from './terrain';
+
+const TAU = Math.PI * 2;
+const TOWER_SIZE = 82, TOWER_FOOT = 13;
+export const FOE_SIZE: Record<FoeId, number> = {
+  foe_scout: 52, foe_swarm: 37, foe_runner: 52, foe_shellback: 66, foe_carrier: 64, foe_medic: 62, foe_regenerator: 62, foe_splitter: 60, foe_warder: 66, foe_elite: 76,
+  boss_reef_warden: 132, boss_dune_crusher: 138, boss_frost_matron: 134, boss_abyss_regent: 144,
+};
+const PROP_SIZE: Record<string, number> = { coral_cluster: 58, palm: 74, driftwood: 56, shell_pile: 46, ice_cluster: 56, ruin_pillar: 66 };
+
+/** How each crab carries itself: rest, wind up, strike. Units are world units and radians. */
+interface Anim { bob: number; pace: number; lunge: number; recoil: number; squash: number; hold: number }
+const ANIM: Record<UnitId, Anim> = {
+  crab_brawler: { bob: 1.4, pace: 2.6, lunge: 9, recoil: 0, squash: 0.05, hold: 0.16 },
+  crab_guard: { bob: 1.1, pace: 1.8, lunge: 7, recoil: 0, squash: 0.06, hold: 0.2 },
+  crab_artillery: { bob: 1, pace: 1.5, lunge: 0, recoil: 8, squash: 0.06, hold: 0.22 },
+  crab_hexer: { bob: 1.6, pace: 2, lunge: 3, recoil: 2, squash: 0.05, hold: 0.2 },
+  crab_frost: { bob: 1.2, pace: 1.8, lunge: 4, recoil: 2, squash: 0.04, hold: 0.18 },
+  crab_sand: { bob: 1.3, pace: 2.8, lunge: 2, recoil: 4, squash: 0.04, hold: 0.12 },
+  crab_storm: { bob: 1.8, pace: 2.2, lunge: 0, recoil: 5, squash: 0.05, hold: 0.22 },
+  crab_eclipse: { bob: 2, pace: 1.4, lunge: 3, recoil: 4, squash: 0.05, hold: 0.28 },
+};
+const BRANCH_COLOR = { a: '#ffb545', b: '#8fd8ff' } as const;
+
+export interface Ghost { unit: UnitId; x: number; y: number; ok: boolean; range: number }
+export interface Overlay {
+  ghost: Ghost | null;
+  selected: number;
+  /** Range preview for the level the player is about to buy. */
+  nextRange: number;
+  horn: { x: number; y: number; ok: boolean } | null;
+  hints: boolean;
+}
+export const NO_OVERLAY: Overlay = { ghost: null, selected: 0, nextRange: 0, horn: null, hints: false };
+interface Look { level: Level; shake: boolean; reduced: boolean; numbers: boolean; worn: Partial<Record<UnitId, SkinId>> }
+interface Corpse { type: FoeId; x: number; y: number; facing: 1 | -1; t: number; max: number; size: number }
+
+export class Renderer {
+  view: View = { scale: 1, x: 0, y: 0, w: 1, h: 1, seenW: 1, seenH: 1 };
+  readonly fx: Fx;
+  look: Look = { level: 'medium', shake: true, reduced: false, numbers: true, worn: {} };
+  private readonly g: CanvasRenderingContext2D;
+  private battle: Battle | null = null;
+  private terrain: Terrain | null = null;
+  private corpses: Corpse[] = [];
+  private spin = new Map<number, number>();
+  private flashes = new Map<number, number>();
+  private nestHurt = 0;
+  private shakeLeft = 0;
+  private now = 0;
+  private insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  private ratio = 1;
+  private readonly unwatch: () => void;
+  /** Debug drawing of true hit areas, switched on with ?debug=1. */
+  showAreas = false;
+
+  constructor(readonly canvas: HTMLCanvasElement, private readonly assets: Assets) {
+    this.g = canvas.getContext('2d', { alpha: false })!;
+    this.fx = new Fx(assets);
+    this.unwatch = assets.onChange(() => { this.terrain = null; });
+  }
+  dispose(): void { this.unwatch(); this.battle = null; this.terrain = null; this.fx.clear(); this.assets.trim(); this.canvas.width = this.canvas.height = 1; }
+
+  setBattle(b: Battle): void { this.battle = b; this.corpses = []; this.spin.clear(); this.flashes.clear(); this.fx.clear(); this.nestHurt = 0; this.terrain = null; }
+
+  resize(cssW: number, cssH: number, insets: Insets): void {
+    // Phones with very dense screens gain nothing visible beyond this, and lose a lot of fill rate.
+    const ratio = Math.min(window.devicePixelRatio || 1, this.look.level === 'low' ? 1.25 : 2);
+    const w = Math.max(1, Math.round(cssW * ratio)), h = Math.max(1, Math.round(cssH * ratio));
+    const i: Insets = { top: insets.top * ratio, right: insets.right * ratio, bottom: insets.bottom * ratio, left: insets.left * ratio };
+    const same = this.canvas.width === w && this.canvas.height === h && (['top', 'right', 'bottom', 'left'] as const).every((k) => i[k] === this.insets[k]);
+    if (same) return;
+    this.ratio = ratio; this.insets = i;
+    if (this.canvas.width !== w) this.canvas.width = w;
+    if (this.canvas.height !== h) this.canvas.height = h;
+    const before = this.view.scale;
+    this.view = fitView(w, h, i);
+    if (Math.abs(before - this.view.scale) > 0.001) this.assets.trim();
+    this.terrain = null;
+  }
+  toWorld(cssX: number, cssY: number): { x: number; y: number } { return { x: (cssX * this.ratio) / this.view.scale + this.view.x, y: (cssY * this.ratio) / this.view.scale + this.view.y }; }
+  toScreen(x: number, y: number): { x: number; y: number } { return { x: ((x - this.view.x) * this.view.scale) / this.ratio, y: ((y - this.view.y) * this.view.scale) / this.ratio }; }
+
+  /** `alpha` is how far real time is between the last two simulation steps. */
+  frame(alpha: number, dt: number, o: Overlay): void {
+    const b = this.battle, g = this.g, v = this.view;
+    if (!b) return;
+    this.now += dt;
+    this.fx.level = this.look.level; this.fx.reduced = this.look.reduced;
+    this.fx.step(dt);
+    this.terrain ??= new Terrain(b.map, b.paths, this.assets, v);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    let sx = 0, sy = 0;
+    if (this.shakeLeft > 0) { this.shakeLeft -= dt; if (this.look.shake && !this.look.reduced) { sx = (Math.random() * 2 - 1) * 2 * this.ratio; sy = (Math.random() * 2 - 1) * 2 * this.ratio; } }
+    g.drawImage(this.terrain.canvas, sx, sy);
+    this.terrain.drawWater(g, this.now, this.look.reduced ? 0 : CAPS[this.look.level].water);
+    g.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale + sx, -v.y * v.scale + sy);
+    if (o.hints && !this.look.reduced) this.chevrons(b);
+    this.areas(b, o);
+    this.fx.drawUnder(g);
+    this.bodies(b, alpha, dt);
+    this.shots(b, alpha);
+    this.fx.drawOver(g);
+    this.bossMarks(b);
+    this.overheads(b, alpha);
+    if (this.look.numbers) this.fx.drawTexts(g);
+    if (o.ghost) this.ghost(b, o.ghost);
+    if (o.horn) this.hornAim(o.horn);
+    if (this.showAreas) this.debug(b);
+  }
+
+  // ---- Ground ---------------------------------------------------------------------------------
+
+  private chevrons(b: Battle): void {
+    const g = this.g, look = lookOf(b.map.biome), shift = (this.now * 26) % 60;
+    g.strokeStyle = look.chevron; g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const p of b.paths) for (let d = shift + 40; d < p.length - 30; d += 60) {
+      const q = p.at(d);
+      g.globalAlpha = 0.3 * Math.min(1, (d - 30) / 60, (p.length - d) / 60);
+      g.beginPath(); g.moveTo(q.x - q.tx * 5 - q.ty * 8, q.y - q.ty * 5 + q.tx * 8); g.lineTo(q.x + q.tx * 4, q.y + q.ty * 4); g.lineTo(q.x - q.tx * 5 + q.ty * 8, q.y - q.ty * 5 - q.tx * 8); g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+
+  private areas(b: Battle, o: Overlay): void {
+    const g = this.g;
+    for (const w of b.wards) {
+      g.globalAlpha = 0.2; g.fillStyle = '#9fe6ff'; g.beginPath(); g.arc(w.x, w.y, w.r, 0, TAU); g.fill();
+      g.globalAlpha = 0.8; g.strokeStyle = '#e6fbff'; g.lineWidth = 2.5; g.setLineDash([8, 6]); g.stroke(); g.setLineDash([]);
+    }
+    const t = o.selected ? b.tower(o.selected) : undefined;
+    if (t) {
+      const s = statsOf(t.unit, t.level, t.branch);
+      this.rangeCircle(b, t.x, t.y, s.range, '#ffffff', 0.14);
+      if (o.nextRange > s.range) { g.globalAlpha = 0.9; g.strokeStyle = '#ffd98a'; g.lineWidth = 2; g.setLineDash([7, 6]); g.beginPath(); g.arc(t.x, t.y, o.nextRange, 0, TAU); g.stroke(); g.setLineDash([]); }
+      g.globalAlpha = 1; g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.beginPath(); g.ellipse(t.x, t.y + 5, 29, 21, 0, 0, TAU); g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+
+  /** True Euclidean range, with the covered stretch of road lit up. */
+  private rangeCircle(b: Battle, x: number, y: number, r: number, color: string, fill: number): void {
+    const g = this.g;
+    g.save();
+    g.globalAlpha = fill; g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    g.globalAlpha = 0.9; g.strokeStyle = color; g.lineWidth = 2.5; g.stroke();
+    g.clip();
+    g.globalAlpha = 0.6; g.strokeStyle = '#fff3b8'; g.lineWidth = PLACE.pathHalf * 2 - 2; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const p of b.paths) { tracePath(g, p); g.stroke(); }
+    g.restore();
+  }
+
+  // ---- Bodies ---------------------------------------------------------------------------------
+
+  private sprite(id: string, size: number, o: { flip?: boolean; skin?: SkinId | null; white?: boolean } = {}): Sprite { return this.assets.sprite(id, size * this.view.scale, o); }
+  /** Draws with the pivot on (x, y); extra scaling is applied around the feet. */
+  private put(s: Sprite, x: number, y: number, kx = 1, ky = 1, rot = 0): void {
+    const g = this.g, k = 1 / this.view.scale;
+    if (rot || kx !== 1 || ky !== 1) {
+      g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(k * kx, k * ky); g.drawImage(s.image, -s.px, -s.py); g.restore();
+    } else g.drawImage(s.image, x - s.px * k, y - s.py * k, s.w * k, s.h * k);
+  }
+  private shadow(x: number, y: number, rx: number, alpha = 0.26): void {
+    const g = this.g; g.globalAlpha = alpha; g.fillStyle = '#10182c'; g.beginPath(); g.ellipse(x, y, rx, rx * 0.36, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
+  }
+
+  private bodies(b: Battle, alpha: number, dt: number): void {
+    const list: { y: number; draw: () => void }[] = [];
+    for (const p of b.map.props) {
+      const size = (p.blocks ? 92 : PROP_SIZE[p.id] ?? 56) * p.scale;
+      list.push({ y: p.y + 8, draw: () => { this.shadow(p.x, p.y + 8, size * 0.38, 0.2); this.put(this.sprite(`prop_${p.id}`, size, { flip: p.flip }), p.x, p.y + 12); } });
+    }
+    for (const p of b.paths) {
+      const a = p.points[0]!;
+      list.push({ y: a[1] - 2, draw: () => { this.shadow(a[0], a[1] + 4, 44, 0.24); this.put(this.sprite('prop_spawn_gate', 112), a[0], a[1] + 14); } });
+    }
+    const end = b.paths[0]!.points.at(-1)!;
+    this.nestHurt = Math.max(0, this.nestHurt - dt);
+    list.push({ y: end[1] + 20, draw: () => {
+      const k = this.nestHurt > 0 && !this.look.reduced ? Math.sin(this.nestHurt * 60) * 3 * this.nestHurt : 0;
+      this.shadow(end[0] + 4, end[1] + 14, 48, 0.26);
+      this.put(this.sprite('prop_nest', 124), end[0] + 8 + k, end[1] + 22, 1 + this.nestHurt * 0.05, 1 - this.nestHurt * 0.08);
+    } });
+    for (const t of b.towers) list.push({ y: t.y + TOWER_FOOT, draw: () => this.tower(b, t, alpha) });
+    for (const f of b.foes) {
+      const p = this.footOf(b, f, alpha);
+      list.push({ y: p.y + f.lane * 0.1, draw: () => this.foeBody(f, p, dt) });
+    }
+    for (const w of b.wards) list.push({ y: w.y + 10, draw: () => { const k = Math.min(1, w.left * 3); this.shadow(w.x, w.y + 8, 26); this.put(this.sprite('prop_ice_cluster', 70), w.x, w.y + 12, 1, k); } });
+    for (const c of this.corpses) { c.t += dt; list.push({ y: c.y + 9, draw: () => this.corpse(c) }); }
+    if (this.corpses.some((c) => c.t >= c.max)) this.corpses = this.corpses.filter((c) => c.t < c.max);
+    list.sort((p, q) => p.y - q.y);
+    for (const e of list) e.draw();
+    if (this.flashes.size) for (const [id, left] of this.flashes) if (left - dt <= 0) this.flashes.delete(id); else this.flashes.set(id, left - dt);
+  }
+
+  private footOf(b: Battle, f: Foe, alpha: number): { x: number; y: number } {
+    const path = b.paths[f.route]!, p = path.at(f.prevDist + (f.dist - f.prevDist) * alpha);
+    return { x: p.x - p.ty * f.lane, y: p.y + p.tx * f.lane + 9 };
+  }
+
+  private tower(b: Battle, t: Tower, alpha: number): void {
+    const a = ANIM[t.unit], s = statsOf(t.unit, t.level, t.branch), time = b.time + alpha / 30;
+    const flip = t.aimX < -0.12, molt = time - t.moltAt;
+    let form = formOf(t.unit, t.branch), pose = 'idle', ox = 0, oy = 0, kx = 1, ky = 1, white = false;
+    const sinceFire = time - t.firedAt;
+    const breath = this.look.reduced ? 0 : Math.sin(this.now * a.pace + t.id * 1.7);
+    oy += breath * a.bob * 0.5; ky += breath * 0.012; kx -= breath * 0.008;
+    if (t.windup > 0) {
+      const k = easeOut(1 - Math.max(0, t.windup - alpha / 30) / s.windup);
+      ox -= t.aimX * 4 * k; oy -= t.aimY * 2 * k; ky -= a.squash * k; kx += a.squash * 0.7 * k;
+    } else if (sinceFire >= 0 && sinceFire < a.hold + 0.16) {
+      pose = sinceFire < a.hold ? 'impact' : 'idle';
+      const k = (1 - sinceFire / (a.hold + 0.16)) ** 2;
+      ox += t.aimX * (a.lunge - a.recoil) * k; oy += t.aimY * (a.lunge - a.recoil) * 0.7 * k;
+      kx += a.squash * 0.5 * k; ky -= a.squash * 0.6 * k;
+    }
+    if (molt >= 0 && molt < COMBAT.moltTime) {
+      pose = 'idle';
+      if (molt < 0.15) { form = formOf(t.unit, null); ox += this.look.reduced ? 0 : Math.sin(molt * 190) * 2; }
+      else if (molt < 0.3) { form = formOf(t.unit, null); white = !this.look.reduced; kx = 1 + (molt - 0.15) * 0.8; ky = kx; }
+      else { const k = (molt - 0.3) / 0.35; const e = 0.7 + 0.3 * easeOut(k) + Math.sin(k * Math.PI) * 0.12; kx *= e; ky *= e; }
+    }
+    const size = TOWER_SIZE * (1 + t.level * 0.022), x = t.x + ox, y = t.y + TOWER_FOOT + oy;
+    this.shadow(t.x, t.y + TOWER_FOOT - 2, 29);
+    this.put(this.sprite(`${form}_${pose}`, size, { flip, skin: this.look.worn[t.unit] ?? null, white }), x, y, kx, ky);
+  }
+
+  private foeBody(f: Foe, p: { x: number; y: number }, dt: number): void {
+    const size = FOE_SIZE[f.type] * (f.child && !f.boss ? 0.82 : 1), stride = f.dist / (f.boss ? 11 : size * 0.16);
+    // Turning around is a quick squeeze, never a rotation of the painted body.
+    const was = this.spin.get(f.id) ?? f.facing, turn = was + Math.sign(f.facing - was) * Math.min(Math.abs(f.facing - was), dt * 12);
+    this.spin.set(f.id, turn);
+    if (this.spin.size > 400) this.spin.clear();
+    const hop = this.look.reduced ? 0 : Math.abs(Math.sin(stride)), roll = this.look.reduced ? 0 : Math.sin(stride) * (f.type === 'foe_runner' ? 0.07 : 0.045);
+    const grow = Math.min(1, f.age * 4 + (f.child ? 0.4 : 0.25));
+    const hurt = this.flashes.get(f.id) ?? 0;
+    this.shadow(p.x, p.y - 2, size * 0.36);
+    const s = this.sprite(`${f.type}_idle`, size, { flip: turn < 0, white: hurt > 0.05 });
+    this.put(s, p.x, p.y - hop * (f.boss ? 2.4 : 2), Math.max(0.15, Math.abs(turn)) * grow * (1 + (1 - hop) * 0.02), grow * (0.98 + hop * 0.035), roll);
+  }
+
+  private corpse(c: Corpse): void {
+    const k = c.t / c.max, g = this.g;
+    g.globalAlpha = 1 - k ** 1.5;
+    this.put(this.sprite(`${c.type}_idle`, c.size, { flip: c.facing < 0, white: k < 0.12 }), c.x, c.y + 9 + k * 4, 1 + k * 0.16, Math.max(0.06, 1 - easeOut(k) * 0.8));
+    g.globalAlpha = 1;
+  }
+
+  // ---- Shots ----------------------------------------------------------------------------------
+
+  private muzzleOf(b: Battle, q: Projectile): { x: number; y: number } {
+    const t = b.tower(q.towerId);
+    if (!t) return { x: q.x0, y: q.y0 - 12 };
+    const size = TOWER_SIZE * (1 + t.level * 0.022), m = this.assets.muzzle(`${q.form}_impact`, q.tx < q.x0);
+    return { x: t.x + m[0] * size, y: t.y + TOWER_FOOT + m[1] * size };
+  }
+
+  private shots(b: Battle, alpha: number): void {
+    const g = this.g;
+    for (const q of b.projectiles) {
+      const x = q.px + (q.x - q.px) * alpha, y = q.py + (q.y - q.py) * alpha, m = this.muzzleOf(b, q);
+      if (q.kind === 'shell') {
+        const k = Math.min(1, Math.max(0, (q.t - (1 - alpha) / 30) / q.dur)), gx = m.x + (q.tx - m.x) * k, gy = m.y + (q.ty - m.y) * k;
+        const arc = Math.sin(k * Math.PI) * (30 + Math.hypot(q.tx - q.x0, q.ty - q.y0) * 0.26), big = q.form.endsWith('_b') ? 8 : q.form.endsWith('_a') ? 6.5 : 5.5;
+        this.shadow(gx, q.y0 + (q.ty - q.y0) * k + 4, big * 1.1, 0.3);
+        if (Math.random() < 0.7) this.fx.particle({ x: gx, y: gy - arc, life: 0.3, size: big * 0.9, grow: 8, color: '#8f8a86', alpha: 0.45 });
+        g.fillStyle = '#1d2135'; g.beginPath(); g.arc(gx, gy - arc, big, 0, TAU); g.fill();
+        g.fillStyle = '#f0a35a'; g.beginPath(); g.arc(gx - big * 0.3, gy - arc - big * 0.35, big * 0.4, 0, TAU); g.fill();
+        // The landing point is shown while the shell is in the air; it equals the real blast area.
+        g.globalAlpha = 0.35; g.strokeStyle = '#fff1c9'; g.lineWidth = 1.5; g.beginPath(); g.arc(q.tx, q.ty, q.stats.radius ?? 12, 0, TAU); g.stroke(); g.globalAlpha = 1;
+        continue;
+      }
+      // Simulated shots leave from the crab's centre; the drawing slides over from the muzzle in the first steps.
+      const gone = Math.hypot(x - q.x0, y - q.y0), k = Math.max(0, 1 - gone / 55), px = x + (m.x - q.x0) * k, py = y - 11 * (1 - k) + (m.y - q.y0) * k;
+      const dir = q.kind === 'pierce' ? Math.atan2(q.dy, q.dx) : Math.atan2(q.ty - 10 - py, q.tx - px);
+      this.bolt(q, px, py, dir);
+    }
+    g.globalAlpha = 1;
+  }
+
+  private bolt(q: Projectile, x: number, y: number, dir: number): void {
+    const g = this.g, f = this.fx, unit = q.form.slice(5).split('_')[0], branch = q.form.slice(-2);
+    g.save(); g.translate(x, y); g.rotate(dir);
+    switch (unit) {
+      case 'hexer': {
+        const r = branch === '_b' ? 7.5 : branch === '_a' ? 7 : 5.5;
+        g.fillStyle = '#4c7a12'; g.beginPath(); g.ellipse(0, 0, r * 1.5, r, 0, 0, TAU); g.fill();
+        g.fillStyle = '#b9ee3c'; g.beginPath(); g.ellipse(1, -r * 0.15, r * 1.1, r * 0.65, 0, 0, TAU); g.fill();
+        if (Math.random() < 0.6) f.particle({ x, y, vx: 0, vy: 10, gravity: 120, life: 0.35, size: 4, color: branch === '_b' ? '#e0a32b' : '#9fdc2e' });
+        break;
+      }
+      case 'frost': {
+        const l = branch === '_b' ? 20 : 13;
+        g.fillStyle = '#2b6fb8'; g.beginPath(); g.moveTo(l, 0); g.lineTo(-4, -5.5); g.lineTo(-l * 0.8, 0); g.lineTo(-4, 5.5); g.closePath(); g.fill();
+        g.fillStyle = '#d9f6ff'; g.beginPath(); g.moveTo(l * 0.86, 0); g.lineTo(-3, -3.4); g.lineTo(-l * 0.5, 0); g.closePath(); g.fill();
+        if (Math.random() < 0.5) f.particle({ x, y, life: 0.3, size: 3, color: '#c9f1ff', shape: 'shard', spin: 6 });
+        break;
+      }
+      case 'sand': {
+        const l = branch === '_b' ? 46 : branch === '_a' ? 26 : 20;
+        const grad = g.createLinearGradient(-l, 0, 8, 0); grad.addColorStop(0, 'rgba(255,214,140,0)'); grad.addColorStop(1, branch === '_b' ? '#fff0c2' : '#ffe1a6');
+        g.strokeStyle = grad; g.lineWidth = branch === '_b' ? 5 : 3.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(-l, 0); g.lineTo(6, 0); g.stroke();
+        g.fillStyle = '#8c4a22'; g.beginPath(); g.moveTo(11, 0); g.lineTo(-3, -3); g.lineTo(-3, 3); g.closePath(); g.fill();
+        break;
+      }
+      default: {
+        const r = branch === '_a' ? 11 : branch === '_b' ? 9 : 8;
+        g.rotate(-dir);
+        g.fillStyle = branch === '_a' ? '#ffb02e' : '#b98cff'; g.globalAlpha = 0.4; g.beginPath(); g.arc(0, 0, r * 1.7, 0, TAU); g.fill();
+        g.globalAlpha = 1; g.fillStyle = '#23123f'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+        g.strokeStyle = '#ffd56b'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, r, this.now * 9, this.now * 9 + 4.4); g.stroke();
+        f.particle({ x, y, life: 0.32, size: r * 1.1, grow: -14, color: branch === '_a' ? '#ffb545' : '#a77be8', alpha: 0.5 });
+      }
+    }
+    g.restore();
+  }
+
+  // ---- Overheads ------------------------------------------------------------------------------
+
+  private overheads(b: Battle, alpha: number): void {
+    const g = this.g;
+    for (const f of b.foes) {
+      const p = this.footOf(b, f, alpha), size = FOE_SIZE[f.type] * (f.child ? 0.82 : 1), w = f.boss ? 92 : Math.max(26, size * 0.62), top = p.y - size * (f.type === 'boss_frost_matron' ? 0.86 : 0.74);
+      if (f.hp < f.maxHp - 0.01 || f.boss) {
+        g.fillStyle = 'rgba(16,24,44,.86)'; g.fillRect(p.x - w / 2 - 1.5, top - 1.5, w + 3, f.boss ? 10 : 7);
+        g.fillStyle = f.boss ? '#ff6f5e' : '#f2594b'; g.fillRect(p.x - w / 2, top, w * Math.max(0, f.hp / f.maxHp), f.boss ? 7 : 4);
+        if (b.armorOf(f) > 0) { g.fillStyle = '#b9c4dc'; g.fillRect(p.x - w / 2, top + (f.boss ? 7 : 4) - 1, w * (b.armorOf(f) / COMBAT.armorCap), 1.6); }
+      }
+      const marks: [string, number][] = [];
+      if (f.buffLeft > 0) marks.push(['buff', f.buffLeft / (f.boss ? 4 : WARDER.dur)]);
+      if (f.breakLeft > 0) marks.push(['break', f.breakLeft / 3]);
+      if (f.slowLeft > 0) marks.push(['slow', f.slowLeft / 2]);
+      if (f.dots.length) marks.push(['acid', f.dots[0]!.left / 4]);
+      marks.forEach(([kind, left], i) => this.mark(kind, p.x + (i - (marks.length - 1) / 2) * 13, top - 8, Math.min(1, left)));
+      if (f.warn === 1) { g.strokeStyle = '#8fb8ff'; g.lineWidth = 2.5; g.globalAlpha = 0.5 + Math.sin(this.now * 18) * 0.4; g.beginPath(); g.arc(p.x, p.y - 9, WARDER.radius, 0, TAU); g.stroke(); g.globalAlpha = 1; }
+    }
+    for (const t of b.towers) {
+      const n = t.level, y = t.y + TOWER_FOOT + 9;
+      if (t.jamLeft > 0) {
+        g.globalAlpha = 0.75; g.strokeStyle = '#ffb868'; g.lineWidth = 3;
+        g.beginPath(); g.arc(t.x, t.y - 6, 30, this.now * 3, this.now * 3 + 3.6); g.stroke(); g.globalAlpha = 1;
+        this.mark('jam', t.x, t.y - 48, Math.min(1, t.jamLeft / 3));
+      }
+      if (n > 0) {
+        const w = n * 7 + 6 + (t.branch ? 12 : 0);
+        g.fillStyle = 'rgba(16,24,44,.8)'; g.beginPath(); g.roundRect(t.x - w / 2, y - 4.5, w, 9, 4.5); g.fill();
+        let x = t.x - w / 2 + 6.5;
+        if (t.branch) { g.fillStyle = BRANCH_COLOR[t.branch]; g.font = '800 9px "Baloo 2", sans-serif'; g.textAlign = 'center'; g.fillText(t.branch.toUpperCase(), x + 2, y + 3.2); x += 12; }
+        for (let i = 0; i < n; i++) { g.fillStyle = i >= 3 || (t.branch && i === 2) ? BRANCH_COLOR[t.branch!] : '#ffe9b0'; g.beginPath(); g.arc(x + i * 7, y, 2.5, 0, TAU); g.fill(); }
+      }
+    }
+  }
+
+  /** Small status icon whose rim runs down with the time left. Shapes differ, not only colours. */
+  private mark(kind: string, x: number, y: number, left: number): void {
+    const g = this.g, c = { slow: '#8fe3ff', break: '#ffb545', buff: '#9fb9ff', acid: '#b9ee3c', jam: '#ffb868' }[kind]!;
+    g.fillStyle = 'rgba(16,24,44,.85)'; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill();
+    g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5.6, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke();
+    g.fillStyle = c; g.beginPath();
+    if (kind === 'slow') { for (const d of [-2.2, 1]) { g.moveTo(x - 2.8, y + d - 0.6); g.lineTo(x, y + d + 2); g.lineTo(x + 2.8, y + d - 0.6); } g.stroke(); return; }
+    if (kind === 'acid') { g.moveTo(x, y - 3.4); g.quadraticCurveTo(x + 3.4, y + 1, x, y + 3); g.quadraticCurveTo(x - 3.4, y + 1, x, y - 3.4); g.fill(); return; }
+    if (kind === 'jam') { g.arc(x, y, 2.4, 0, 4.4); g.stroke(); return; }
+    g.moveTo(x - 2.8, y - 2.8); g.lineTo(x + 2.8, y - 2.8); g.lineTo(x + 2.4, y + 0.8); g.lineTo(x, y + 3.4); g.lineTo(x - 2.4, y + 0.8); g.closePath(); g.fill();
+    if (kind === 'break') { g.strokeStyle = '#10182c'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 0.6, y - 3); g.lineTo(x + 0.8, y); g.lineTo(x - 0.6, y + 3.2); g.stroke(); }
+  }
+
+  /** Boss warnings sit above every other effect. */
+  private bossMarks(b: Battle): void {
+    const c = b.boss?.casts[0], g = this.g;
+    if (!c) return;
+    const r = c.phase.radius ?? 62;
+    if (c.stage === 'warn') {
+      const k = 1 - c.left / c.phase.telegraph;
+      g.globalAlpha = 0.22; g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc(c.x, c.y, r * k, 0, TAU); g.fill();
+      g.globalAlpha = 0.95; g.strokeStyle = '#ffdf6b'; g.lineWidth = 4; g.setLineDash([14, 9]); g.lineDashOffset = -this.now * 40; g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#ffdf6b'; g.strokeStyle = '#1b1430'; g.lineWidth = 3; g.lineJoin = 'round';
+      const y = c.y - 118;
+      g.beginPath(); g.moveTo(c.x, y - 15); g.lineTo(c.x + 16, y + 12); g.lineTo(c.x - 16, y + 12); g.closePath(); g.stroke(); g.fill();
+      g.fillStyle = '#1b1430'; g.fillRect(c.x - 2, y - 5, 4, 9); g.fillRect(c.x - 2, y + 6, 4, 4);
+    } else if (c.phase.kind === 'jam') { g.globalAlpha = 0.5; g.strokeStyle = '#ffb868'; g.lineWidth = 3; g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+
+  private ghost(b: Battle, o: Ghost): void {
+    const g = this.g, c = o.ok ? '#7dffb0' : '#ff7a6b';
+    this.rangeCircle(b, o.x, o.y, o.range, c, 0.15);
+    g.globalAlpha = 0.45; g.fillStyle = c; g.beginPath(); g.ellipse(o.x, o.y, PLACE.footprint, PLACE.footprint, 0, 0, TAU); g.fill();
+    g.globalAlpha = 0.85; this.put(this.sprite(`${o.unit}_base_idle`, TOWER_SIZE, { skin: this.look.worn[o.unit] ?? null }), o.x, o.y + TOWER_FOOT);
+    g.globalAlpha = 1;
+    if (!o.ok) { g.strokeStyle = '#fff'; g.lineWidth = 8; g.lineCap = 'round'; const l = (w: number, s: string) => { g.lineWidth = w; g.strokeStyle = s; g.beginPath(); g.moveTo(o.x - 12, o.y - 24); g.lineTo(o.x + 12, o.y); g.moveTo(o.x + 12, o.y - 24); g.lineTo(o.x - 12, o.y); g.stroke(); }; l(9, '#2b0d12'); l(5, '#ff6f5e'); }
+  }
+  private hornAim(o: { x: number; y: number; ok: boolean }): void {
+    const g = this.g, c = o.ok ? '#6fe9f5' : '#ff7a6b';
+    g.globalAlpha = 0.22; g.fillStyle = c; g.beginPath(); g.arc(o.x, o.y, HORN.radius, 0, TAU); g.fill();
+    g.globalAlpha = 0.95; g.strokeStyle = c; g.lineWidth = 4; g.setLineDash([12, 8]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+  }
+  private debug(b: Battle): void {
+    const g = this.g; g.lineWidth = 1; g.globalAlpha = 0.8;
+    for (const f of b.foes) { g.strokeStyle = '#f0f'; g.beginPath(); g.arc(f.x, f.y, 3, 0, TAU); g.stroke(); }
+    for (const t of b.towers) { g.strokeStyle = '#0ff'; g.beginPath(); g.arc(t.x, t.y, PLACE.footprint, 0, TAU); g.stroke(); }
+    for (const r of b.map.props) if (r.blocks) { g.strokeStyle = '#ff0'; g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+
+  // ---- Simulation events ------------------------------------------------------------------------
+
+  handle(e: BattleEvent): void {
+    const f = this.fx, b = this.battle!;
+    switch (e.type) {
+      case 'place': f.burst(10, e.tower.x, e.tower.y + 10, 80, { color: '#e8cf98', size: 5, life: 0.4, drag: 3 }); f.ring(e.tower.x, e.tower.y + 6, 32, '#fff1c9', 0.35); break;
+      case 'upgrade': f.upgradeRing(e.tower.x, e.tower.y, e.tower.branch ? BRANCH_COLOR[e.tower.branch] : '#ffd98a'); break;
+      case 'molt': {
+        const { x, y } = e.tower;
+        f.texture('fx_molt_shell', x, y - 8, 64, 0.32, { delay: 0.15, grow: 0.5, priority: true });
+        f.ring(x, y + 4, 34, BRANCH_COLOR[e.tower.branch!], 0.5, { width: 6, delay: 0.15, priority: true });
+        f.burst(12, x, y - 8, 170, { tex: 'fx_shell_shard', size: 22, life: 0.5, gravity: 320 });
+        f.starBurst(x, y - 12, 30, '#fff3cf');
+        break;
+      }
+      case 'sell': f.burst(8, e.x, e.y, 90, { color: '#e8cf98', size: 5, life: 0.4, drag: 3 }); f.coinGlint(e.x, e.y); f.text(e.x, e.y - 20, `+${e.refund}`, '#ffd34d', 16, 0, 0, 1); break;
+      case 'fire': this.onFire(e); break;
+      case 'hit': this.onHit(e.foeId, e.x, e.y - 10, e.amount, e.form, e.primary); break;
+      case 'dot': if (this.look.numbers) f.number(e.foeId, e.x, e.y - 30, e.amount, '#c8f45a'); f.particle({ x: e.x + (Math.random() - 0.5) * 16, y: e.y - 8, vy: -26, life: 0.5, size: 5, color: '#a6e22e', alpha: 0.7 }); break;
+      case 'splash': this.onSplash(e.x, e.y, e.r, e.form); break;
+      case 'chain': {
+        const first = e.points[0]!, rest = e.points.slice(1).map(([x, y]) => [x, y - 10] as const), big = e.form.endsWith('_b');
+        const m = this.assets.muzzle(`${e.form}_impact`, e.points[1]![0] < first[0]);
+        f.lightning([[first[0] + m[0] * TOWER_SIZE, first[1] + TOWER_FOOT + m[1] * TOWER_SIZE], ...rest], '#58a6ff', big ? 5.5 : 3.6, big ? 0.26 : 0.2);
+        for (const [x, y] of rest) f.burst(3, x, y, 110, { color: '#cfe8ff', size: 3, life: 0.2, shape: 'spark' });
+        break;
+      }
+      case 'fizzle': f.burst(3, e.x, e.y - 10, 40, { color: '#cfd6e6', size: 3, life: 0.25 }); break;
+      case 'spawn': { const p = b.foe(e.foeId); if (p && !p.child) f.ring(p.x + 8, p.y, 26, '#58c8ff', 0.3, { width: 3 }); break; }
+      case 'death': {
+        const boss = e.foe.startsWith('boss'), size = FOE_SIZE[e.foe];
+        this.corpses.push({ type: e.foe, x: e.x, y: e.y, facing: e.facing, t: 0, max: boss ? 1 : 0.28, size });
+        if (this.corpses.length > 40) this.corpses.shift();
+        f.burst(boss ? 24 : 5, e.x, e.y - 8, boss ? 220 : 110, { color: '#b24a48', shape: 'shard', size: boss ? 8 : 4, gravity: 320, life: boss ? 0.8 : 0.4 });
+        this.spin.delete(e.foeId); this.flashes.delete(e.foeId);
+        break;
+      }
+      case 'split': f.ring(e.x, e.y, 26, e.foe === 'foe_carrier' ? '#ffc2a8' : '#ff9ad0', 0.3); f.burst(6, e.x, e.y - 6, 130, { color: e.foe === 'foe_carrier' ? '#f5c9b4' : '#8c3560', shape: 'shard', size: 6, gravity: 280, life: 0.45 }); break;
+      case 'heal': f.ring(e.x, e.y, MEDIC.radius, '#8ef0a0', 0.5, { width: 3 }); f.burst(5, e.x, e.y - 20, 50, { color: '#9df5ad', size: 4, life: 0.5, gravity: -60 }); break;
+      case 'warder': if (e.stage === 'on') f.ring(e.x, e.y, WARDER.radius, '#8fb8ff', 0.45, { width: 6, fill: 0.2 }); break;
+      case 'leak': { this.nestHurt = 0.5; const n = b.paths[0]!.points.at(-1)!; f.ring(n[0], n[1], 60, '#ff5a3c', 0.5, { width: 7, priority: true }); f.text(n[0], n[1] - 66, `−${e.damage}`, '#ff8a78', 22, 0, 0, 1.1); break; }
+      case 'horn_cast': f.hornCharge(e.x, e.y, HORN.radius); break;
+      case 'horn_hit': f.hornWave(e.x, e.y, HORN.radius); this.shakeLeft = 0.12; break;
+      case 'wave_clear': { const n = b.paths[0]!.points.at(-1)!; f.coinGlint(n[0] - 10, n[1] - 30); f.text(n[0] - 20, n[1] - 78, `+${e.income}`, '#ffd34d', 18, 0, 0, 1.2); break; }
+      case 'boss_warn': this.shakeLeft = 0.12; break;
+      case 'boss_phase': f.ring(e.x, e.y, e.phase.radius ?? 70, '#ffdf6b', 0.5, { width: 10, priority: true, fill: 0.2 }); f.burst(14, e.x, e.y, 200, { color: e.phase.kind === 'ward' ? '#d9f6ff' : '#f0c27a', size: 6, life: 0.5, drag: 2 }); this.shakeLeft = 0.12; break;
+      case 'boss_death': f.ring(e.x, e.y, 130, '#ffe08a', 0.8, { width: 14, priority: true }); f.starBurst(e.x, e.y - 30, 70, '#fff3cf'); for (let i = 0; i < 6; i++) f.texture('fx_smoke_puff', e.x + (Math.random() - 0.5) * 90, e.y - Math.random() * 60, 70, 0.7, { delay: i * 0.1, priority: true }); this.shakeLeft = 0.12; break;
+      default: break;
+    }
+  }
+
+  private onFire(e: Extract<BattleEvent, { type: 'fire' }>): void {
+    const f = this.fx, dir = Math.atan2(e.ty - e.y, e.tx - e.x), unit = e.form.slice(5).split('_')[0]!, b = e.form.endsWith('_b');
+    const m = this.assets.muzzle(`${e.form}_impact`, e.tx < e.x), mx = e.x + m[0] * TOWER_SIZE, my = e.y + TOWER_FOOT + m[1] * TOWER_SIZE;
+    if (e.kind === 'cone') f.sweep(e.x, e.y - 4, dir, e.cone, e.range, unit === 'guard' ? 'rgba(130,232,214,.85)' : 'rgba(255,206,130,.9)', 0.22);
+    else if (unit === 'artillery') {
+      f.texture('fx_muzzle_flash', mx + Math.cos(dir) * 16, my + Math.sin(dir) * 8 - 4, b ? 54 : 40, 0.16, { rot: dir, priority: true });
+      f.particle({ x: mx, y: my, vx: Math.cos(dir) * 30, vy: -22, life: 0.55, size: b ? 30 : 22, grow: 26, tex: 'fx_smoke_puff', alpha: 0.65, rot: Math.random() * 6 });
+    } else if (unit === 'storm') f.texture('fx_storm_cloud', e.x, e.y - 52, e.big ? 78 : 58, 0.35, { alpha: 0.9, grow: 0.1 });
+    else if (unit === 'eclipse') f.texture('fx_eclipse_ribbon', mx, my, 48, 0.3, { rot: dir, spin: 1 });
+    else if (unit === 'sand') f.burst(3, mx, my, 70, { color: '#ffdfa8', size: 3, life: 0.22 }, 0.8, dir);
+    else if (unit === 'hexer') f.burst(3, mx, my, 50, { color: '#b9ee3c', size: 4, life: 0.25 }, 1, dir);
+  }
+
+  private onHit(foeId: number, x: number, y: number, amount: number, form: string, primary: boolean): void {
+    const f = this.fx, foe = this.battle!.foe(foeId), low = this.look.level === 'low';
+    if (amount > 4 && !this.look.reduced) this.flashes.set(foeId, 0.11);
+    if (this.look.numbers && amount >= 1) f.number(foeId, x, y - 18, amount, primary ? '#fff6dc' : '#e7d7b4');
+    const unit = form === 'horn' ? 'horn' : form.slice(5).split('_')[0]!, branch = form.slice(-2), rot = Math.random() * 6;
+    switch (unit) {
+      case 'brawler':
+        if (branch === '_b') { f.texture('fx_hit_blunt', x, y, 64, 0.26, { rot, priority: true }); f.burst(5, x, y, 150, { color: '#ffdfa0', shape: 'spark', size: 4, life: 0.22 }); }
+        else if (primary) f.texture('fx_hit_slash', x, y, branch === '_a' ? 44 : 40, 0.2, { rot });
+        else if (!low) f.burst(3, x, y, 110, { color: '#ffcf86', shape: 'spark', size: 3, life: 0.18 });
+        break;
+      case 'guard':
+        if (branch === '_b') { f.texture('fx_hit_blunt', x, y, 46, 0.22, { rot }); if (foe && this.battle!.armorOf(foe, -1) > 0) f.armorBreak(x, y - 6); }
+        else { if (primary) f.texture('fx_hit_blunt', x, y, 34, 0.2, { rot }); f.slowRing(x, y + 10, 18); }
+        break;
+      case 'hexer': if (primary && !branch.endsWith('a')) { f.texture('fx_acid_splat', x, y, branch === '_b' ? 44 : 34, 0.35, { rot }); f.decal(x, y + 14, 34, { tex: 'fx_acid_splat', max: 1.4, alpha: 0.4 }); } if (branch === '_b' && primary) f.armorBreak(x, y - 6); break;
+      case 'frost': if (primary && branch !== '_a') { f.texture('fx_ice_shard', x, y, branch === '_b' ? 46 : 32, 0.24, { rot }); f.burst(4, x, y, 120, { color: '#d9f6ff', shape: 'shard', size: 4, life: 0.3, gravity: 200 }); } if (branch !== '_b') f.slowRing(x, y + 10, 18); break;
+      case 'sand': f.burst(branch === '_b' ? 8 : 3, x, y, branch === '_b' ? 190 : 120, { color: '#ffe3ac', shape: 'spark', size: 3.4, life: 0.2 }); if (branch === '_b') f.starBurst(x, y, 18, '#fff3cf'); break;
+      case 'storm': if (branch === '_b') { f.starBurst(x, y, 24, '#cfe8ff'); f.ring(x, y + 10, 26, '#58a6ff', 0.25); } break;
+      case 'eclipse': if (branch === '_b') { f.texture('fx_eclipse_ring', x, y, 54, 0.32, { spin: 2, priority: true }); } break;
+      case 'horn': f.slowRing(x, y + 10, 20); break;
+      default: break;
+    }
+  }
+
+  private onSplash(x: number, y: number, r: number, form: string): void {
+    const f = this.fx, unit = form.slice(5).split('_')[0]!, big = form.endsWith('_a');
+    switch (unit) {
+      case 'artillery':
+        f.ring(x, y, r, '#ffd08a', 0.3, { width: 5, fill: 0.25, priority: true });
+        f.texture('fx_hit_blunt', x, y - 6, r * 2.1, 0.24, { rot: Math.random() * 6, priority: big });
+        f.burst(big ? 8 : 5, x, y - 4, 130, { color: '#6b5646', shape: 'shard', size: 5, gravity: 360, life: 0.45 });
+        for (let i = 0; i < (big ? 3 : 2); i++) f.particle({ x: x + (Math.random() - 0.5) * r, y: y - 6, vy: -26, life: 0.6, size: r * 0.75, grow: 22, tex: 'fx_smoke_puff', alpha: 0.55, rot: Math.random() * 6 });
+        f.decal(x, y + 2, r * 1.2, { color: '#2b2230', alpha: 0.14, max: 1.8, rot: 0 });
+        break;
+      case 'hexer':
+        f.ring(x, y, r, '#b9ee3c', 0.35, { width: 4, fill: 0.2 });
+        f.texture('fx_acid_splat', x, y - 4, r * 1.9, 0.4, { rot: Math.random() * 6, priority: true });
+        f.decal(x, y + 4, r * 1.8, { tex: 'fx_acid_mist', max: 2.6, alpha: 0.6 });
+        break;
+      case 'frost':
+        f.ring(x, y, r, '#bdf0ff', 0.35, { width: 4, fill: 0.22 });
+        f.texture('fx_frost_burst', x, y - 4, r * 2, 0.32, { rot: Math.random() * 6, priority: true });
+        break;
+      default:
+        f.ring(x, y, r, big ? '#ffc24d' : '#b98cff', 0.4, { width: 5, fill: 0.25 });
+        f.texture('fx_eclipse_ring', x, y - 4, r * 2, 0.4, { spin: 2.5, priority: true });
+        f.burst(6, x, y - 4, 120, { color: big ? '#ffd56b' : '#c9a6ff', shape: 'spark', size: 4, life: 0.3 });
+    }
+  }
+}

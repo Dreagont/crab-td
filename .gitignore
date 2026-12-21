@@ -1,0 +1,10 @@
+node_modules
+dist
+artifacts
+*.log
+
+# Local only: raw art and packs (large, contain local paths)
+art_source
+delivery
+*.zip
+__pycache__

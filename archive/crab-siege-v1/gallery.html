@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Crab Siege: duyệt sprite (dev)</title>
+<style>
+  body { margin: 0; padding: 12px; background: #3d4d68; color: #fff; font: 14px system-ui; }
+  #g { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  figure { margin: 0; background: #52647f; position: relative; }
+  figure canvas { width: 100%; display: block; }
+  figcaption { position: absolute; left: 6px; top: 4px; }
+</style>
+<div id="g"></div>
+<script type="module">
+  import { AssetLibrary } from '/src/render/assets.ts';
+  import { ASSET_CONTRACT } from '/src/data/assets.ts';
+  const lib = new AssetLibrary();
+  if (!location.search.includes('drawn')) await lib.load();
+  const poses = new URLSearchParams(location.search).get('poses')?.split(',') ?? ['idle'];
+  for (const [id, e] of Object.entries(ASSET_CONTRACT)) {
+    if (!['unit', 'enemy', 'base'].includes(e.kind) || /_(run|attack)$/.test(id)) continue;
+    for (const pose of e.kind === 'base' ? ['idle'] : poses) {
+      const s = lib.sprite(id, pose);
+      const c = document.createElement('canvas');
+      c.width = s.width; c.height = s.height;
+      const g = c.getContext('2d');
+      g.strokeStyle = '#ffffff55';
+      g.strokeRect(32, 32, c.width - 64, c.height - 64);
+      g.beginPath(); g.moveTo(0, s.pivot[1] * c.height); g.lineTo(c.width, s.pivot[1] * c.height); g.stroke();
+      g.drawImage(s.image, 0, 0, c.width, c.height);
+      const f = document.createElement('figure');
+      f.innerHTML = `<figcaption>${id} · ${pose}${s.real ? ' · PNG' : ''}</figcaption>`;
+      f.prepend(c);
+      document.querySelector('#g').append(f);
+    }
+  }
+  document.title = 'ready';
+</script>
+</html>

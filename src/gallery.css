@@ -1,0 +1,22 @@
+html.gallery, .gallery body { height: auto; overflow: auto; background: var(--deep); }
+#gallery { max-width: 1280px; margin: auto; padding: 18px 20px 60px; display: grid; gap: 34px; }
+#gallery header { display: grid; gap: 10px; }
+#gallery nav { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+#gallery nav a:not(.btn) { color: var(--brass-hi); min-height: 36px; display: inline-flex; align-items: center; }
+#gallery section { display: grid; gap: 12px; min-width: 0; }
+#gallery select { width: auto; min-width: 190px; }
+#gallery label:not(.check) { display: inline-flex; align-items: center; gap: 8px; }
+.row { align-items: center; }
+figure { margin: 0; text-align: center; min-width: 0; }
+figcaption { font-size: .84rem; color: var(--sand-dim); overflow-wrap: anywhere; }
+.forms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 12px; }
+.forms article { background: #4f7a92; border-top: 4px solid var(--rar); padding: 10px; }
+.forms small { color: #e8dfc8; }
+.poses { display: flex; justify-content: space-around; } .poses figcaption { color: #f0e8d4; }
+.foes2 { display: flex; flex-wrap: wrap; gap: 14px; } .foes2 figure { background: #2c4c66; padding: 8px; }
+.pair { display: flex; gap: 4px; align-items: end; }
+.field { width: 100%; aspect-ratio: 5 / 3; display: block; background: var(--ink); }
+.fx { width: 120px; height: 120px; display: block; } .fx.light { background: #eccf90; } .fx.dark { background: #22304f; }
+.sounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 4px 18px; }
+.sounds li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #35506a; padding: 4px 0; } .sounds b { flex: 1; } .sounds small { color: var(--sand-dim); }
+.issues { list-style: disc; padding-left: 20px; }

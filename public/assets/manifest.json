@@ -1,0 +1,311 @@
+{
+  "schemaVersion": 1,
+  "assets": {
+    "crab_brawler": {
+      "path": "units/crab_brawler.png",
+      "kind": "unit",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "right",
+      "animation": "idle"
+    },
+    "crab_guard": {
+      "path": "units/crab_guard.png",
+      "kind": "unit",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "right",
+      "animation": "idle"
+    },
+    "crab_artillery": {
+      "path": "units/crab_artillery.png",
+      "kind": "unit",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "right",
+      "animation": "idle"
+    },
+    "crab_hexer": {
+      "path": "units/crab_hexer.png",
+      "kind": "unit",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "right",
+      "animation": "idle"
+    },
+    "crab_eclipse": {
+      "path": "units/crab_eclipse.png",
+      "kind": "unit",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "right",
+      "animation": "idle"
+    },
+    "crab_frost": {
+      "path": "units/crab_frost.png",
+      "kind": "unit",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "right",
+      "animation": "idle"
+    },
+    "crab_sand": {
+      "path": "units/crab_sand.png",
+      "kind": "unit",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "right",
+      "animation": "idle"
+    },
+    "crab_storm": {
+      "path": "units/crab_storm.png",
+      "kind": "unit",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "right",
+      "animation": "idle"
+    },
+    "foe_runner": {
+      "path": "enemies/foe_runner.png",
+      "kind": "enemy",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "left",
+      "animation": "idle"
+    },
+    "foe_shooter": {
+      "path": "enemies/foe_shooter.png",
+      "kind": "enemy",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "left",
+      "animation": "idle"
+    },
+    "foe_brute": {
+      "path": "enemies/foe_brute.png",
+      "kind": "enemy",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "left",
+      "animation": "idle"
+    },
+    "foe_breaker": {
+      "path": "enemies/foe_breaker.png",
+      "kind": "enemy",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "left",
+      "animation": "idle"
+    },
+    "boss_reef_warden": {
+      "path": "enemies/boss_reef_warden.png",
+      "kind": "enemy",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "left",
+      "animation": "idle"
+    },
+    "boss_twin_claw": {
+      "path": "enemies/boss_twin_claw.png",
+      "kind": "enemy",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "left",
+      "animation": "idle"
+    },
+    "boss_twin_eye": {
+      "path": "enemies/boss_twin_eye.png",
+      "kind": "enemy",
+      "width": 512,
+      "height": 512,
+      "pivot": [
+        0.5,
+        0.8203125
+      ],
+      "facing": "left",
+      "animation": "idle"
+    },
+    "base_ally": {
+      "path": "bases/base_ally.png",
+      "kind": "base",
+      "width": 768,
+      "height": 768,
+      "pivot": [
+        0.5,
+        0.8333333333333334
+      ],
+      "facing": "right",
+      "animation": "idle"
+    },
+    "base_enemy": {
+      "path": "bases/base_enemy.png",
+      "kind": "base",
+      "width": 768,
+      "height": 768,
+      "pivot": [
+        0.5,
+        0.8333333333333334
+      ],
+      "facing": "left",
+      "animation": "idle"
+    },
+    "arena_reef": {
+      "path": "scenes/arena_reef.png",
+      "kind": "scene",
+      "width": 1600,
+      "height": 900
+    },
+    "lobby_cove": {
+      "path": "scenes/lobby_cove.png",
+      "kind": "scene",
+      "width": 1600,
+      "height": 900
+    },
+    "arena_ruins": {
+      "path": "scenes/arena_ruins.png",
+      "kind": "scene",
+      "width": 1600,
+      "height": 900
+    },
+    "ticket": {
+      "path": "icons/ticket.png",
+      "kind": "icon",
+      "width": 256,
+      "height": 256
+    },
+    "pearl": {
+      "path": "icons/pearl.png",
+      "kind": "icon",
+      "width": 256,
+      "height": 256
+    },
+    "skill_eclipse": {
+      "path": "icons/skill_eclipse.png",
+      "kind": "icon",
+      "width": 256,
+      "height": 256
+    },
+    "hit_spark": {
+      "path": "fx/hit_spark.png",
+      "kind": "fx",
+      "width": 512,
+      "height": 512
+    },
+    "shield_ring": {
+      "path": "fx/shield_ring.png",
+      "kind": "fx",
+      "width": 512,
+      "height": 512
+    },
+    "void_ring": {
+      "path": "fx/void_ring.png",
+      "kind": "fx",
+      "width": 512,
+      "height": 512
+    },
+    "crab_brawler_portrait": {
+      "path": "icons/crab_brawler.png",
+      "kind": "icon",
+      "width": 256,
+      "height": 256
+    },
+    "crab_guard_portrait": {
+      "path": "icons/crab_guard.png",
+      "kind": "icon",
+      "width": 256,
+      "height": 256
+    },
+    "crab_artillery_portrait": {
+      "path": "icons/crab_artillery.png",
+      "kind": "icon",
+      "width": 256,
+      "height": 256
+    },
+    "crab_hexer_portrait": {
+      "path": "icons/crab_hexer.png",
+      "kind": "icon",
+      "width": 256,
+      "height": 256
+    },
+    "crab_eclipse_portrait": {
+      "path": "icons/crab_eclipse.png",
+      "kind": "icon",
+      "width": 256,
+      "height": 256
+    },
+    "crab_frost_portrait": {
+      "path": "icons/crab_frost.png",
+      "kind": "icon",
+      "width": 256,
+      "height": 256
+    },
+    "crab_sand_portrait": {
+      "path": "icons/crab_sand.png",
+      "kind": "icon",
+      "width": 256,
+      "height": 256
+    },
+    "crab_storm_portrait": {
+      "path": "icons/crab_storm.png",
+      "kind": "icon",
+      "width": 256,
+      "height": 256
+    }
+  }
+}

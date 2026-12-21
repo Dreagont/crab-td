@@ -1,0 +1,158 @@
+export const UNIT_IDS = ['crab_brawler', 'crab_guard', 'crab_artillery', 'crab_hexer', 'crab_frost', 'crab_sand', 'crab_storm', 'crab_eclipse'] as const;
+export type UnitId = (typeof UNIT_IDS)[number];
+export const ENEMY_IDS = ['foe_scout', 'foe_swarm', 'foe_runner', 'foe_shellback', 'foe_carrier', 'foe_medic', 'foe_regenerator', 'foe_splitter', 'foe_warder', 'foe_elite'] as const;
+export type EnemyId = (typeof ENEMY_IDS)[number];
+export const BOSS_IDS = ['boss_reef_warden', 'boss_dune_crusher', 'boss_frost_matron', 'boss_abyss_regent'] as const;
+export type BossId = (typeof BOSS_IDS)[number];
+export type FoeId = EnemyId | BossId;
+
+export type Branch = 'a' | 'b';
+export type FormKey = 'base' | Branch;
+export type Rarity = 'common' | 'rare' | 'epic' | 'mythic';
+export type Biome = 'reef' | 'dunes' | 'frost' | 'abyss';
+export const BIOMES: readonly Biome[] = ['reef', 'dunes', 'frost', 'abyss'];
+export type TargetMode = 'first' | 'strong' | 'last' | 'close';
+export const TARGET_MODES: readonly TargetMode[] = ['first', 'strong', 'last', 'close'];
+export type Point = readonly [number, number];
+
+/**
+ * claw    one target, instant impact
+ * cone    everything in an arc toward the target, instant impact
+ * shell   lobbed at a locked point, lands after a delay, may miss
+ * bolt    homing projectile, optional splash
+ * pierce  straight projectile that passes through a limited number of targets
+ * chain   instant lightning, jumps between targets
+ */
+export type AttackKind = 'claw' | 'cone' | 'shell' | 'bolt' | 'pierce' | 'chain';
+
+export interface LevelStats {
+  kind: AttackKind;
+  damage: number;
+  /** Seconds between attacks. */
+  period: number;
+  range: number;
+  /** Seconds from acquiring a target to launch or impact. */
+  windup: number;
+  maxTargets: number;
+  /** Share of damage dealt to every target after the first. */
+  secondary: number;
+  cone?: number;
+  radius?: number;
+  bounce?: number;
+  /** World units per second, for bolt and pierce. */
+  speed?: number;
+  /** Armor points ignored by this hit, as a fraction (0.35 = 35 points). */
+  pen?: number;
+  slow?: { pct: number; dur: number };
+  armorBreak?: { pts: number; dur: number };
+  dot?: { dps: number; dur: number };
+  vsSlowed?: number;
+  nth?: { every: number; bonus: number };
+  ramp?: { step: number; cap: number };
+}
+
+export interface UnitDef {
+  id: UnitId;
+  name: string;
+  rarity: Rarity;
+  role: string;
+  blurb: string;
+  costs: readonly [number, number, number, number, number, number];
+  maxCopies: number;
+  branches: Record<Branch, { name: string; role: string; blurb: string }>;
+  /** Six fully expanded rows per branch. Rows 0-2 are the shared base form. */
+  levels: Record<Branch, readonly LevelStats[]>;
+}
+
+export interface EnemyDef {
+  id: EnemyId;
+  code: string;
+  name: string;
+  hp: number;
+  speed: number;
+  armor: number;
+  leak: number;
+  intro: string;
+  counter: string;
+}
+
+export interface AddGroup { foe: EnemyId; count: number; spacing: number; entry?: 0 | 1 }
+export interface BossPhase {
+  at: number;
+  kind: 'armor' | 'summon' | 'jam' | 'ward' | 'enrage';
+  telegraph: number;
+  dur: number;
+  amount: number;
+  radius?: number;
+  maxTargets?: number;
+  group?: AddGroup;
+  label: string;
+}
+export interface BossDef {
+  id: BossId;
+  name: string;
+  hp: number;
+  speed: number;
+  armor: number;
+  leak: number;
+  opening: AddGroup[];
+  adds: { at: number; groups: AddGroup[] }[];
+  phases: BossPhase[];
+  intro: string;
+  counter: string;
+}
+
+export interface PropDef { id: string; x: number; y: number; r: number; scale: number; flip: boolean; blocks: boolean }
+export interface MapDef {
+  id: string;
+  name: string;
+  biome: Biome;
+  routes: Point[][];
+  props: PropDef[];
+}
+
+export interface StageDef {
+  id: number;
+  mapId: string;
+  cash: number;
+  incomeBase: number;
+  nestHp: number;
+  stageHp: number;
+  waves: string[];
+  tickets: number;
+  goal: string;
+  unlock: string;
+}
+
+export type Mode = 'campaign' | 'veteran' | 'challenge' | 'endless' | 'sandbox';
+
+export interface SpawnEvent { t: number; foe: FoeId; entry: 0 | 1; hp: number; index: number }
+export interface WavePlan { token: string; tier: number; spawns: SpawnEvent[]; income: number; boss: BossId | null; bossHp: number }
+
+/** Everything a battle needs; a battle never looks at the save file. */
+export interface BattleConfig {
+  runId: string;
+  mode: Mode;
+  /** Stage number, challenge number, or 0. */
+  ref: number;
+  title: string;
+  mapId: string;
+  seed: number;
+  cash: number;
+  nestHp: number;
+  waves: WavePlan[];
+  stageHp: number;
+  squad: UnitId[];
+  maxTowers: number;
+  maxLevel: number;
+  horn: boolean;
+  bossAdds: boolean;
+  bossAddRounds: number;
+  /** Seconds between waves; null waits for the player every time. */
+  waveDelay: number | null;
+  tutorial: boolean;
+  /** Units that join the squad when the given wave index is about to start. */
+  grants: { wave: number; unit: UnitId }[];
+  /** Features that unlock when the given wave index is about to start. */
+  unlocks: { wave: number; feature: 'horn' | 'branch' }[];
+}
