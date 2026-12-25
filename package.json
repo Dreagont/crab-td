@@ -13,6 +13,7 @@
     "assets:check": "vite-node scripts/assets-check.ts",
     "assets:merge": "vite-node scripts/assets-merge.ts",
     "balance": "vite-node scripts/balance.ts --",
+    "siege:balance": "vite-node scripts/siege-balance.ts --",
     "e2e": "node scripts/e2e.mjs",
     "perf": "node scripts/perf.mjs"
   },

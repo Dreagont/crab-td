@@ -46,6 +46,8 @@ export class Assets {
   private sprites = new Map<string, Sprite>();
   private version = 0;
   private readonly listeners = new Set<() => void>();
+  /** `pack` is the folder in public/assets this one reads from. */
+  constructor(readonly pack = 'td') {}
 
   async open(): Promise<void> {
     this.version++;
@@ -56,8 +58,8 @@ export class Assets {
       this.files = Array.isArray(inv.files) ? new Set(inv.files) : null;
     } catch { this.files = null; }
     let raw: unknown = null;
-    if (!this.files || this.files.has('td/manifest.json')) { try { raw = await grab(`${ROOT}td/manifest.json`); } catch { raw = null; } }
-    this.manifest = raw ? readManifest(raw) : { sources: new Map(), assets: new Map(), issues: ['Chưa có public/assets/td/manifest.json'] };
+    if (!this.files || this.files.has(`${this.pack}/manifest.json`)) { try { raw = await grab(`${ROOT}${this.pack}/manifest.json`); } catch { raw = null; } }
+    this.manifest = raw ? readManifest(raw) : { sources: new Map(), assets: new Map(), issues: [`Chưa có public/assets/${this.pack}/manifest.json`] };
     this.issues.push(...this.manifest.issues);
   }
 
@@ -89,9 +91,9 @@ export class Assets {
     const s = this.manifest.sources.get(id)!, version = this.version;
     const tell = () => { for (const fn of this.listeners) fn(); };
     const give = (why: string) => { if (version !== this.version) return; this.issues.push(why); this.lost.add(id); tell(); };
-    const grab = async () => { const r = await fetch(`${ROOT}td/${s.path}`); if (!r.ok) throw new Error(String(r.status)); return createImageBitmap(await r.blob()); };
+    const grab = async () => { const r = await fetch(`${ROOT}${this.pack}/${s.path}`); if (!r.ok) throw new Error(String(r.status)); return createImageBitmap(await r.blob()); };
     const job = (async () => {
-      if (this.files && !this.files.has(`td/${s.path}`)) { give(`Thiếu ảnh ${s.path}`); return; }
+      if (this.files && !this.files.has(`${this.pack}/${s.path}`)) { give(`Thiếu ảnh ${s.path}`); return; }
       // Decoded off the main thread; unlike Image.decode() this also finishes while the page is in the background.
       let img: ImageBitmap;
       try {

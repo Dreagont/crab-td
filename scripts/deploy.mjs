@@ -27,7 +27,7 @@ try {
 
   // Without .nojekyll, GitHub Pages runs the files through Jekyll first.
   writeFileSync(join(DIST, '.nojekyll'), '');
-  writeFileSync(join(DIST, 'README.md'), `# Crab TD: Molt & Defend\n\nBản build để chơi trên web: ${URL}\n`);
+  writeFileSync(join(DIST, 'README.md'), `# Crab Invasion và Crab TD\n\nBản build để chơi trên web: ${URL}\n`);
 
   git(['fetch', '--quiet', 'origin', `+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}`]);
   const parent = git(['rev-parse', `refs/remotes/origin/${BRANCH}`]);

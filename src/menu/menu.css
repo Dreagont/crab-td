@@ -1,0 +1,19 @@
+/* The page that asks which game to play. The siege gets the room, the tower defense a smaller door. */
+:root { --ink: #101a2e; --sand: #f6e7c4; --brass: #e2ad4c; --brass-hi: #ffd98a; font-family: 'Baloo 2', 'Segoe UI', system-ui, sans-serif; font-weight: 600; line-height: 1.25; color: var(--sand); background: var(--ink); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { font-size: clamp(16px, calc(9px + .55vw), 21px); }
+body { margin: 0; }
+.menu { min-height: 100dvh; display: grid; grid-template-columns: 2.1fr 1fr; gap: 6px; }
+.play { position: relative; display: flex; align-items: flex-end; min-height: 230px; overflow: hidden; color: inherit; text-decoration: none; isolation: isolate; }
+.play img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
+.play::before { content: ''; position: absolute; inset: 50% 0 0; z-index: -1; background: linear-gradient(transparent, rgba(16, 26, 46, .95) 45%); }
+.play:hover img { transform: scale(1.03); }
+.play:focus-visible { outline: 4px solid var(--brass-hi); outline-offset: -6px; }
+.words { display: grid; justify-items: start; gap: 6px; padding: clamp(16px, 3vw, 44px); max-width: 36rem; }
+.words strong { font-size: clamp(2.2rem, 5vw, 4.2rem); font-weight: 800; line-height: 1; }
+.old .words strong { font-size: clamp(1.7rem, 2.6vw, 2.3rem); } .old img { filter: saturate(.75) brightness(.85); }
+.go { --c: 10px; margin-top: 8px; padding: 12px 28px 9px; font-weight: 800; font-size: 1.3rem; line-height: 1.1; color: var(--ink); background: linear-gradient(var(--brass-hi), var(--brass) 55%, #cf8f33); clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)); }
+.old .go { font-size: 1.05rem; padding: 11px 20px 8px; color: var(--sand); background: #2c4c66; }
+@media (max-width: 760px) and (orientation: portrait) { .menu { grid-template-columns: 1fr; grid-template-rows: 1.9fr 1fr; } }
+@media (max-height: 480px) { .words { gap: 3px; } .play { min-height: 200px; } }
+@media (prefers-reduced-motion: reduce) { .play img { transition: none; } }

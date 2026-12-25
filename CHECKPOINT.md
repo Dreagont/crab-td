@@ -1,6 +1,6 @@
 # Bàn giao, 21/12/2026
 
-Nhánh `bien-sau`, chưa push, chưa deploy. Mốc 1 tới 5 trong mục 14 của `05-PROMPT-CLAUDE-TD-EXPANSION.md` đã xong. **Mốc 6 và 7 chưa bắt đầu**, dừng ở đây theo ý chủ game.
+Đã đẩy lên `main` và deploy. Từ 25/12/2026 trang chủ là menu chọn giữa Crab Invasion (`src/invasion/`, mới có màn 1) và Crab TD (`td.html`); phần dưới nói về Crab TD. Mốc 1 tới 5 trong mục 14 của `05-PROMPT-CLAUDE-TD-EXPANSION.md` đã xong. **Mốc 6 và 7 chưa bắt đầu**, dừng ở đây theo ý chủ game.
 
 Đang có trong game: 28 cua, 30 địch, 8 trùm, 40 màn, 8 vùng, 3 độ khó, hệ sao, gacha mới, 8 combo, 8 thử thách cũ, Viễn Chinh bản cũ (chưa có cổ vật).
 

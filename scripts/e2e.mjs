@@ -27,7 +27,7 @@ const server = createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': TYPES[extname(name)] ?? 'application/octet-stream' }).end(body);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const HOME = `http://127.0.0.1:${server.address().port}${BASE}`;
+const HOME = `http://127.0.0.1:${server.address().port}${BASE}`, GAME = `${HOME}td.html`; // the root is only the page that asks which game to play
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 
 // ---- Harness ------------------------------------------------------------------------------------
@@ -57,7 +57,7 @@ function helpers(page, ctx, name, ok) {
   const g = {
     page, ctx, ok,
     shot: (id) => page.screenshot({ path: join(SHOTS, `${name}-${id}.png`) }),
-    open: async (query = '?debug=1') => { await page.goto(`${HOME}${query}`); await page.waitForFunction(() => window.__crab); },
+    open: async (query = '?debug=1') => { await page.goto(`${GAME}${query}`); await page.waitForFunction(() => window.__crab); },
     state: () => page.evaluate(() => {
       const { app } = window.__crab, b = app.battle?.battle, p = app.profile;
       return { stars: p.stars, pearls: p.pearls, tickets: p.tickets, shards: p.shards, owned: p.owned, squad: p.squad, pulls: p.pulls, run: p.run, best: p.endless.best, hard: p.hard, nightmare: p.nightmare, levels: p.levels, version: p.version, done: p.missionsDone, challenges: p.challenges, achievements: p.achievements, branches: p.branches,
@@ -519,10 +519,60 @@ async function broken(g) {
   ok('không lưu được: vẫn xuất được file', JSON.parse(readFileSync(await file.path(), 'utf8')).game === 'crab_td');
 }
 
+// ---- The page that asks which game, and Crab Invasion ---------------------------------------------
+async function siege(g) {
+  const { page, ok, shot } = g, touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  await page.goto(HOME); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('crab_td_v1.mark', 'giữ'); });
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth)); await shot('menu');
+  ok('menu: có hai lối vào, không tràn ngang', (await page.locator('a.play').count()) === 2 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.locator('a.play.now').click(); await page.waitForURL('**/invasion.html');
+  await page.goto(`${HOME}invasion.html?debug=1`); await page.waitForFunction(() => window.__siege?.app.view);
+  const at = (x, y) => page.evaluate(([x, y]) => { const r = window.__siege.app.view.toScreen(x, y), c = document.querySelector('canvas.arena').getBoundingClientRect(); return { x: r.x + c.left, y: r.y + c.top }; }, [x, y]);
+  const tap = async (x, y) => { const p = await at(x, y); await (touch ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y)); };
+  const see = () => page.evaluate(() => { const m = window.__siege.app.match; return { phase: m.phase, gold: m.gold, tick: m.tick, zone: m.zone, nests: m.nests.map((n) => ({ crab: n.crab, slot: n.slot, level: n.level })), crabs: m.crabs.length, shield: m.skills.shield.ready }; });
+  const auto = (plan, s) => page.evaluate(([p, s]) => window.__siege.autoplay(p, s), [plan, s]);
+  await page.waitForTimeout(500); await shot('start');
+  ok('vào là có trận, thời gian chưa chạy, có hướng dẫn', (await see()).phase === 'preview' && (await see()).tick === 0 && await page.locator('.coach').isVisible());
+  await tap(78, 210);
+  ok('chạm một ụ: Cua Lính chọn sẵn được xây', (await see()).nests[0]?.crab === 'red' && (await see()).gold <= 405);
+  await page.locator('[data-crab=hermit]').click(); await tap(78, 448);
+  ok('chọn thẻ rồi chạm ụ khác: có tổ Cua Khiên', (await see()).nests[1]?.crab === 'hermit');
+  await tap(364, 296);
+  ok('ụ trong làng còn khóa', (await see()).nests.length === 2 && await page.locator('.hint.bad').isVisible());
+  await page.waitForTimeout(3000);
+  ok('cua tự ra khỏi tổ', (await see()).crabs > 0);
+  await tap(78, 210); await page.locator('.siege .panel').waitFor(); await shot('nest');
+  await page.locator('[data-act=upgrade]').click();
+  ok('nâng cấp tổ bằng nút', (await see()).nests[0].level === 2);
+  await page.locator('[aria-label="Đóng"]').click();
+  await auto('tank', 25); await page.waitForTimeout(900); await shot('village');
+  await page.locator('[data-skill=shield]').click();
+  ok('bấm Khiên Vỏ: chạy và vào hồi chiêu', (await see()).shield > 0);
+  await page.locator('[aria-label="Tạm dừng"]').click(); const t0 = (await see()).tick; await page.waitForTimeout(400);
+  ok('tạm dừng thì đứng yên', (await see()).tick === t0); await shot('pause');
+  await page.keyboard.press('Escape');
+  for (let i = 0; i < 60 && (await see()).zone < 1; i++) await auto('tank', 3);
+  await auto('mixed', 25); await page.waitForTimeout(1200); await shot('bridge');
+  for (let i = 0; i < 90 && (await see()).zone < 2; i++) await auto('mixed', 3);
+  await auto('mixed', 30); await page.waitForTimeout(1500); await shot('castle');
+  const box = await page.evaluate(() => { const b = (q) => document.querySelector(q).getBoundingClientRect(), d = b('.dock'), top = [...document.querySelectorAll('.siege .top > *')].map((e) => e.getBoundingClientRect()); return { inside: top.every((r) => r.right <= innerWidth + 1), dock: [...document.querySelectorAll('.siege .dock button')].every((e) => { const r = e.getBoundingClientRect(); return r.bottom <= d.bottom + 1 && r.right <= d.right + 1 && r.height >= 44; }) }; });
+  ok('thanh trên và khay không tràn, nút đủ to để chạm', box.inside && box.dock, JSON.stringify(box));
+  await auto('mixed', 500); await page.locator('.sheet.result').waitFor({ timeout: 20000 }); await page.waitForTimeout(1300); await shot('result');
+  const paid = await page.evaluate(() => JSON.parse(localStorage.getItem('crab_invasion_v1')));
+  ok('thắng: Cua Lính được 140 kinh nghiệm, lưu một lần', paid.wins === 1 && paid.roster.red.level === 2 && paid.roster.red.xp === 40, JSON.stringify(paid.roster.red));
+  await page.getByRole('button', { name: 'Đánh lại nhanh hơn' }).click();
+  const again = await see();
+  ok('đánh lại: trận mới sạch, giữ cấp cua', again.phase === 'preview' && again.gold === 500 && await page.evaluate(() => window.__siege.app.match.level('red')) === 2);
+  if (!touch) { await page.keyboard.press('1'); await page.keyboard.press('Enter'); ok('phím 1 rồi Enter xây được tổ', (await see()).nests.length === 1); await page.keyboard.press('p'); ok('phím P mở tạm dừng', await page.locator('.sheet.pause').isVisible()); }
+  await page.reload(); await page.waitForFunction(() => window.__siege?.app.view);
+  ok('tải lại trang vẫn còn cấp, không hiện lại hướng dẫn', await page.evaluate(() => window.__siege.app.match.level('red')) === 2 && !(await page.locator('.coach').isVisible()));
+  ok('bản lưu Crab TD không bị đụng', await page.evaluate(() => localStorage.getItem('crab_td_v1.mark')) === 'giữ');
+}
+
 // ---- Old save, gallery, quick hands ---------------------------------------------------------------
 async function edges(g) {
   const { page, ok } = g;
-  await page.goto(HOME);
+  await page.goto(GAME);
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('crab_siege.profile', '{"stage":9,"coins":77}'); });
   await g.open();
   for (let i = 0; i < 5; i++) {
@@ -714,6 +764,9 @@ await Promise.all([
   group('middle', { about: 'màn 7 tới 13' }, middle),
   group('late', { about: 'màn 14 tới hết, độ Khó, Thử thách, Viễn Chinh, lưu và nhập' }, late),
   group('boss', { about: 'trùm đầu ở tốc độ thật' }, boss),
+  group('siege', { about: 'menu và Crab Invasion, máy tính' }, siege),
+  group('siege-tall', { about: 'Crab Invasion, điện thoại dọc 375×760', context: { viewport: { width: 375, height: 760 }, ...PHONE } }, siege),
+  group('siege-wide', { about: 'Crab Invasion, điện thoại ngang 740×360', context: { viewport: { width: 740, height: 360 }, ...PHONE } }, siege),
   (async () => {
     await group('keyboard', { about: 'thắng màn 1 chỉ bằng bàn phím' }, keyboard);
     await group('sound', { about: 'mở khóa âm thanh, tắt tiếng, ẩn tab, kết xuất từng bản' }, sound);

@@ -200,6 +200,7 @@ export class Lobby {
         h('button.btn.danger', { onclick: () => app.confirm('Xóa tiến trình?', 'Bản hiện tại được giữ trong một bản dự phòng cho tới lần xóa hoặc nhập sau.', 'Xóa và chơi lại', () => { app.store.reset(); app.applySettings(); app.play('campaign', 1); }, true) }, 'Xóa và chơi lại từ đầu')),
       h('fieldset', null, h('legend', null, 'Khác'), h('div.row', null,
         h('button.btn', { onclick: () => { app.patch({ tutorialDone: false }); app.play('campaign', 1); } }, 'Xem lại hướng dẫn'),
+        h('a.btn', { href: './' }, 'Đổi bản chơi'),
         h('a.btn', { href: 'gallery.html' }, 'Phòng trưng bày hình và nhạc'),
         h('button.btn', { onclick: () => app.download('crab-td-playlog.json', app.log.export()) }, `Xuất nhật ký chơi (${app.log.size})`)),
         h('p.fine', null, 'Nhật ký chơi chỉ nằm trên máy, không có tên hay thông tin cá nhân, và chỉ rời máy khi bạn tự xuất.'),

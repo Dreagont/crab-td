@@ -1,4 +1,18 @@
-# Crab TD: Molt & Defend
+# Crab Invasion và Crab TD
+
+Một repo, hai game để so với nhau. Trang chủ hỏi người chơi muốn vào bản nào.
+
+| Trang | Game | Mã |
+|---|---|---|
+| `index.html` | Menu chọn bản | `src/menu/` |
+| `invasion.html` | **Crab Invasion**, bản mới: dẫn đàn cua đánh thành. Mới có màn 1 | `src/invasion/` |
+| `td.html` | **Crab TD**, bản cũ: thủ thành 40 màn, giữ nguyên | phần còn lại của `src/` |
+
+Hai bản dùng chung hình cua, âm thanh và khung giao diện, nhưng luật, bản lưu và nhật ký chơi tách riêng (`crab_invasion_v1` và `crab_td_v1`). Mỗi bản có nút Xuất nhật ký để so số liệu. Số cân bằng của Crab Invasion nằm hết ở `src/invasion/data.ts`, kiểm bằng `npm run siege:balance`. Hình riêng ở `public/assets/invasion/`.
+
+Phần dưới nói về Crab TD, trừ khi ghi khác.
+
+## Crab TD: Molt & Defend
 
 Game thủ thành PvE chơi một mình trên web: đặt cua cạnh đường, nâng cấp, chọn một trong hai nhánh lột xác, giữ tổ qua 20 màn và 4 trùm. Chơi xong còn có Kỳ Cựu 20 màn, 8 Thử thách và Viễn Chinh 60 đợt. Không tài khoản, không máy chủ, không tiền thật.
 
@@ -29,6 +43,7 @@ Mở http://localhost:5173. Bản lưu mới vào thẳng màn 1.
 | `npm run validate:data` | Kiểm mọi bảng dữ liệu, ghi bảng tính 20 màn vào `artifacts/worksheet.md` |
 | `npm run assets:check` | So gói hình với những gì game cần |
 | `npm run balance` | Bot chơi toàn bộ các chế độ, ghi `artifacts/balance.json` |
+| `npm run siege:balance` | Bot chơi Crab Invasion theo sáu kiểu mua |
 | `npm run e2e` | Chơi bản build bằng Chrome thật, cần `npm run build` trước. Ảnh ở `artifacts/screens/` |
 | `npm run perf` | Đo tải, khung hình, bộ nhớ. Chạy một mình, đừng mở thứ gì nặng cùng lúc |
 

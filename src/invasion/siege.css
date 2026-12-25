@@ -1,0 +1,65 @@
+/* Only what the siege adds to the shared look in style.css. */
+.siege .arena { inset: 0 auto auto 0; }
+.siege .top { flex-wrap: nowrap; }
+.siege .sand small { color: var(--good); }
+.siege .clock.low { background: rgba(150, 32, 40, .95); }
+.siege .zones { gap: 4px; padding-inline: 8px; }
+.siege .zones li { display: flex; align-items: center; gap: 5px; padding: 0 9px; line-height: 30px; font-size: .92rem; color: var(--sand-dim); background: #0b1322; clip-path: var(--chamfer); --cut: 6px; }
+.siege .zones li.now { color: var(--ink); background: var(--brass); font-weight: 800; }
+.siege .zones li.done { color: var(--ink); background: var(--good); font-weight: 800; }
+.siege .zones .icon { width: 1em; height: 1em; }
+.siege .bar.sealed i { background: linear-gradient(#bfe9ff, #5aa9d8); }
+
+.siege .cards { grid-template-columns: 1fr 1fr; }
+.siege .card { --rar: #6f94ac; }
+.siege .card .art { top: 6px; }
+.siege .eco { justify-content: space-between; min-height: 52px; width: 100%; text-align: left; flex: none; }
+.siege .eco small { display: block; color: var(--sand-dim); line-height: 1.1; }
+.siege .eco.can { --edge: var(--brass); }
+.siege .dock > .actions { margin-top: auto; }
+.siege .tools { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+.siege .tools > .actions { display: flex; gap: 8px; flex-wrap: nowrap; }
+.siege .about { min-height: 1.2em; line-height: 1.25; color: var(--sand-dim); } .siege .about b { color: var(--brass-hi); }
+.siege .deal { display: grid; gap: 8px; }
+.siege .skill { flex: 1; width: auto; min-height: 62px; }
+.siege .skill b { position: static; font-size: .95rem; }
+.siege .skill .icon { font-size: 1.5rem; }
+.siege .skill i { position: absolute; right: 9px; top: 5px; font-style: normal; font-size: .8rem; }
+.siege .skill.nudge { --edge: #fff; animation: glow .5s infinite alternate ease-in-out; }
+.siege .panel .cta small { font-weight: 600; font-size: .84rem; display: block; text-align: left; }
+.siege .panel .cta { width: 100%; justify-content: space-between; min-height: 54px; flex: none; }
+.siege .panel { flex: 1; }
+.siege .pips { display: flex; gap: 4px; } .siege .pips i { width: 14px; height: 7px; background: #0b1322; } .siege .pips i.on { background: var(--brass); }
+.siege .sell.sure { --edge: #ffb0a0; --face: var(--coral-deep); color: #fff; }
+
+.siege .xp { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 6px 14px; }
+.siege .xp li { display: grid; grid-template-columns: 44px 1fr; gap: 0 8px; align-items: center; text-align: left; line-height: 1.15; }
+.siege .xp .art { grid-row: 1 / 3; }
+.siege .xp b em { color: var(--brass-hi); }
+.siege .xp .bar { height: 9px; padding: 1.5px; } .siege .xp .bar i { background: linear-gradient(#b8ffc4, #55c878); }
+.siege .xp .bar i { animation: fill .7s .3s backwards; } @keyframes fill { from { transform: scaleX(var(--from, 0)); } }
+.siege .sheet .settings { display: grid; gap: 4px; text-align: left; }
+.siege .settings label { display: grid; grid-template-columns: 6.5em 1fr 2.4em; gap: 10px; align-items: center; min-height: 40px; }
+.siege .settings label.check { grid-template-columns: 26px 1fr; } .siege .settings input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--teal); } .siege .settings input[type=range] { accent-color: var(--brass); width: 100%; min-width: 0; }
+.siege .settings output { text-align: right; }
+
+@media (max-width: 1100px) { .siege .zones li:not(.now) { padding-inline: 7px; } .siege .zones li:not(.now) span { display: none; } .siege .zones li:not(.now) { width: 14px; height: 14px; padding: 0; --cut: 4px; } .siege .zones li:not(.now, .done) { background: var(--line); } }
+@media (max-height: 480px) and (orientation: landscape) {
+  .siege .cards { gap: 4px; } .siege .card { height: clamp(52px, 19vh, 74px); }
+  .siege .eco { min-height: 44px; padding: 2px 10px; font-size: .88rem; } .siege .skill { min-height: 48px; } .siege .skill b { font-size: .8rem; } .siege .skill .icon { font-size: 1.1rem; }
+  .siege .zones li { line-height: 26px; } .siege .panel { gap: 4px; } .siege .panel .tags, .siege .panel .fine, .siege .about { display: none; } .siege .panel .cta { min-height: 44px; font-size: .95rem; padding-inline: 8px; }
+  .siege .stats { font-size: .88rem; line-height: 1.15; } .siege .deal { grid-template-columns: 1fr auto; gap: 5px; } .siege .deal .sell { padding-inline: 7px; font-size: .82rem; }
+  .siege .bossbar { width: 300px; padding: 2px 10px 3px; font-size: .82rem; } .siege .bossbar .icon { display: none; } .siege .bossbar .bar { height: 8px; padding: 1px; }
+  /* Beside the beach, never on top of it: the first lesson points there. */
+  .siege .coach { left: auto; right: calc(var(--dock-w, 0px) + 8px); transform: none; width: 300px; }
+  .siege .sheet.pause { width: min(660px, 100%); grid-template-columns: 1fr 1fr; align-items: start; } .siege .pause h2, .siege .pause > .fine, .siege .pause details { grid-column: 1 / -1; } .siege .pause .actions { grid-area: 2 / 2; } .siege .pause .settings label { min-height: 34px; } .siege .pause .actions { gap: 6px; } .siege .pause .actions > .cta { min-height: 46px; }
+}
+@media (orientation: portrait) {
+  .siege .cards { grid-template-columns: repeat(6, minmax(0, 112px)); gap: 4px; }
+  .siege .tools { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 6px; margin-top: auto; } .siege .tools > .actions { display: contents; }
+  .siege .eco { padding: 4px 9px; min-height: 58px; font-size: .92rem; } .siege .skill { min-height: 58px; }
+  .siege .zones { padding-inline: 4px; } .siege .zones li { padding-inline: 6px; font-size: .86rem; }
+  .siege .panel .tags, .siege .panel .fine { display: none; } .siege .deal { grid-template-columns: 1fr auto; } .siege .panel .cta { min-height: 48px; } .siege .about { font-size: .92rem; }
+}
+@media (max-width: 480px) { .siege .zones li:not(.now) { display: none; } .siege .top .stat small { display: none; } }
+.calm .skill.nudge { filter: brightness(1.3); }

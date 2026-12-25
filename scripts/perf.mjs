@@ -22,7 +22,7 @@ const server = createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const HOME = `http://127.0.0.1:${server.address().port}/?debug=1`;
+const HOME = `http://127.0.0.1:${server.address().port}/td.html?debug=1`;
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--js-flags=--expose-gc', '--enable-precise-memory-info'] });
 const report = { date: new Date().toISOString(), browser: `Chrome ${browser.version()} headless`, cpu: cpus()[0].model, cores: cpus().length, memoryGB: Math.round(totalmem() / 2 ** 30) };
 
