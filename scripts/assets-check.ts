@@ -1,5 +1,5 @@
 /**
- * npm run assets:check
+ * npm run assets:check [-- invasion]
  * Compares the art pack with what the game asks for: files on disk, real PNG sizes, rects, IDs and the artist's own QC marks.
  * Missing or failed art is listed but is not an error, because the game has a fallback for every piece.
  * Broken data (bad rect, wrong size, unreadable file) is an error.
@@ -9,12 +9,13 @@ import { join } from 'node:path';
 import { MAPS } from '../src/data/maps';
 import { BIOMES, BOSS_IDS, ENEMY_IDS, UNIT_IDS } from '../src/data/types';
 import { TILE_OF } from '../src/render/assets';
+import { wanted as siegeArt } from '../src/invasion/art';
 import { propsOf } from '../src/render/lands';
 import { GENERATORS, readManifest } from '../src/render/manifest';
 
-const ROOT = 'public/assets/td', errors: string[] = [], notes: string[] = [];
+const PACK = process.argv.slice(2).find((a) => /^[a-z]+$/.test(a)) ?? 'td', ROOT = `public/assets/${PACK}`, errors: string[] = [], notes: string[] = [];
 const file = join(ROOT, 'manifest.json');
-if (!existsSync(file)) { console.log('Chưa có public/assets/td/manifest.json. Game chạy bằng hình vẽ thay thế.'); process.exit(0); }
+if (!existsSync(file)) { console.log(`Chưa có ${ROOT}/manifest.json. Game chạy bằng hình vẽ thay thế.`); process.exit(0); }
 
 let raw: unknown = null;
 try { raw = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { errors.push(`manifest không đọc được: ${String(e)}`); }
@@ -37,7 +38,10 @@ for (const s of m.sources.values()) {
   else if (p.w !== s.width || p.h !== s.height) errors.push(`${s.path}: manifest ghi ${s.width}×${s.height}, file là ${p.w}×${p.h}`);
 }
 
-const wanted: [string, string[]][] = [
+/** The invasion borrows crabs and props from the tower defense, so both packs count as having a picture. */
+const borrowed = PACK === 'invasion' ? readManifest(JSON.parse(readFileSync('public/assets/td/manifest.json', 'utf8'))).assets : m.assets;
+const group = (name: string, test: RegExp): [string, string[]] => [name, siegeArt().filter((id) => test.test(id))];
+const wanted: [string, string[]][] = PACK === 'invasion' ? [group('cua', /^crab_/), group('trùm', /^(boss|guardian|captain|king)_/), group('hiệu ứng', /^fx_/), group('cảnh', /^arena_/), group('trang trí', /^prop_/), group('lính, tháp, thành', /^(?!crab_|boss|guardian|captain|king|fx_|arena_|prop_)/)] : [
   ['dáng cua', UNIT_IDS.flatMap((u) => ['base', 'a', 'b'].flatMap((f) => ['idle', 'impact'].map((p) => `${u}_${f}_${p}`)))],
   ['chân dung', UNIT_IDS.flatMap((u) => ['base', 'a', 'b'].map((f) => `${u}_${f}_portrait`))],
   ['địch', ENEMY_IDS.map((e) => `${e}_idle`)],
@@ -46,7 +50,7 @@ const wanted: [string, string[]][] = [
   ['vật trang trí', [...new Set(Object.values(MAPS).flatMap(propsOf))]],
 ];
 for (const [name, ids] of wanted) {
-  const gone = ids.filter((id) => !m.assets.has(id) && !m.assets.has(`prop_${id}`));
+  const gone = ids.filter((id) => !m.assets.has(id) && !m.assets.has(`prop_${id}`) && !borrowed.has(id));
   console.log(`${name.padEnd(14)} ${ids.length - gone.length}/${ids.length}${gone.length ? `  thiếu: ${gone.join(', ')}` : ''}`);
 }
 const kinds: Record<string, number> = {};
@@ -62,5 +66,13 @@ const listed = new Set([...m.sources.values()].map((s) => s.path.split('/').at(-
 const extra = readdirSync(ROOT, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith('.png') && !listed.has(f.name)).map((f) => f.name);
 if (extra.length) notes.push(`file không có trong manifest: ${extra.join(', ')}`);
 for (const n of notes) console.log(`Lưu ý: ${n}`);
+if (PACK === 'invasion') errors.push(...margins());
 if (errors.length) { console.error(`\nLỖI (${errors.length}):\n- ${errors.join('\n- ')}`); process.exit(1); }
 console.log('\nManifest hợp lệ.');
+
+/** Art that touches the edge of its cell shows as a cut line in play. */
+function margins(): string[] {
+  const out: string[] = [];
+  for (const a of m.assets.values()) { const b = a.alphaBounds; if (b && a.kind !== 'scene' && (b[0] < 4 || b[1] < 4 || b[2] > a.rect[2] - 4 || b[3] > a.rect[3] - 4)) out.push(`${a.id}: hình chạm mép ô (${b.join(', ')})`); }
+  return out;
+}

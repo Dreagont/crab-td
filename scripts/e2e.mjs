@@ -520,59 +520,158 @@ async function broken(g) {
 }
 
 // ---- The page that asks which game, and Crab Invasion ---------------------------------------------
+const SIEGE = `${HOME}invasion.html?debug=1`;
+/** What the match on screen looks like from outside. */
+const seeSiege = (page) => page.evaluate(() => { const b = window.__siege.app.battle, m = b?.match; return m ? { id: m.matchId, stage: m.stage.id, phase: m.phase, gold: m.gold, tick: m.tick, zone: m.zone, eco: m.eco, crabs: m.crabs.map((c) => c.kind), deck: m.deck, shield: m.skills.shield.ready, paused: b.paused, over: m.over } : null; });
+const siegeReady = (page) => page.waitForFunction(() => window.__siege?.app && document.querySelector('.lobby .node'));
+const playBot = (page, plan, s) => page.evaluate(([p, s]) => window.__siege.autoplay(p, s), [plan, s]);
+/** A save that stands in front of the given stage, written the way the game writes it. */
+const siegeAt = (page, stage, more = {}) => page.evaluate(([stage, more]) => { const a = window.__siege.app; a.store.update((p) => ({ ...p, taught: true, firstClears: Array.from({ length: stage - 1 }, (_, i) => i + 1), ...more })); }, [stage, more]);
+
 async function siege(g) {
-  const { page, ok, shot } = g, touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  const { page, ok, shot } = g, touch = await page.evaluate(() => navigator.maxTouchPoints > 0), see = () => seeSiege(page), auto = (plan, s) => playBot(page, plan, s);
+  const press = (l, o) => (touch ? l.tap(o) : l.click(o));
   await page.goto(HOME); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('crab_td_v1.mark', 'giữ'); });
   await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth)); await shot('menu');
   ok('menu: có hai lối vào, không tràn ngang', (await page.locator('a.play').count()) === 2 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.locator('a.play.now').click(); await page.waitForURL('**/invasion.html');
-  await page.goto(`${HOME}invasion.html?debug=1`); await page.waitForFunction(() => window.__siege?.app.view);
-  const at = (x, y) => page.evaluate(([x, y]) => { const r = window.__siege.app.view.toScreen(x, y), c = document.querySelector('canvas.arena').getBoundingClientRect(); return { x: r.x + c.left, y: r.y + c.top }; }, [x, y]);
-  const tap = async (x, y) => { const p = await at(x, y); await (touch ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y)); };
-  const see = () => page.evaluate(() => { const m = window.__siege.app.match; return { phase: m.phase, gold: m.gold, tick: m.tick, zone: m.zone, nests: m.nests.map((n) => ({ crab: n.crab, slot: n.slot, level: n.level })), crabs: m.crabs.length, shield: m.skills.shield.ready }; });
-  const auto = (plan, s) => page.evaluate(([p, s]) => window.__siege.autoplay(p, s), [plan, s]);
-  await page.waitForTimeout(500); await shot('start');
-  ok('vào là có trận, thời gian chưa chạy, có hướng dẫn', (await see()).phase === 'preview' && (await see()).tick === 0 && await page.locator('.coach').isVisible());
-  await tap(78, 210);
-  ok('chạm một ụ: Cua Lính chọn sẵn được xây', (await see()).nests[0]?.crab === 'red' && (await see()).gold <= 405);
-  await page.locator('[data-crab=hermit]').click(); await tap(78, 448);
-  ok('chọn thẻ rồi chạm ụ khác: có tổ Cua Khiên', (await see()).nests[1]?.crab === 'hermit');
-  await tap(364, 296);
-  ok('ụ trong làng còn khóa', (await see()).nests.length === 2 && await page.locator('.hint.bad').isVisible());
-  await page.waitForTimeout(3000);
-  ok('cua tự ra khỏi tổ', (await see()).crabs > 0);
-  await tap(78, 210); await page.locator('.siege .panel').waitFor(); await shot('nest');
-  await page.locator('[data-act=upgrade]').click();
-  ok('nâng cấp tổ bằng nút', (await see()).nests[0].level === 2);
-  await page.locator('[aria-label="Đóng"]').click();
-  await auto('tank', 25); await page.waitForTimeout(900); await shot('village');
-  await page.locator('[data-skill=shield]').click();
-  ok('bấm Khiên Vỏ: chạy và vào hồi chiêu', (await see()).shield > 0);
-  await page.locator('[aria-label="Tạm dừng"]').click(); const t0 = (await see()).tick; await page.waitForTimeout(400);
-  ok('tạm dừng thì đứng yên', (await see()).tick === t0); await shot('pause');
-  await page.keyboard.press('Escape');
-  for (let i = 0; i < 60 && (await see()).zone < 1; i++) await auto('tank', 3);
-  await auto('mixed', 25); await page.waitForTimeout(1200); await shot('bridge');
-  for (let i = 0; i < 90 && (await see()).zone < 2; i++) await auto('mixed', 3);
-  await auto('mixed', 30); await page.waitForTimeout(1500); await shot('castle');
-  const box = await page.evaluate(() => { const b = (q) => document.querySelector(q).getBoundingClientRect(), d = b('.dock'), top = [...document.querySelectorAll('.siege .top > *')].map((e) => e.getBoundingClientRect()); return { inside: top.every((r) => r.right <= innerWidth + 1), dock: [...document.querySelectorAll('.siege .dock button')].every((e) => { const r = e.getBoundingClientRect(); return r.bottom <= d.bottom + 1 && r.right <= d.right + 1 && r.height >= 44; }) }; });
-  ok('thanh trên và khay không tràn, nút đủ to để chạm', box.inside && box.dock, JSON.stringify(box));
-  await auto('mixed', 500); await page.locator('.sheet.result').waitFor({ timeout: 20000 }); await page.waitForTimeout(1300); await shot('result');
-  const paid = await page.evaluate(() => JSON.parse(localStorage.getItem('crab_invasion_v1')));
-  ok('thắng: Cua Lính được 140 kinh nghiệm, lưu một lần', paid.wins === 1 && paid.roster.red.level === 2 && paid.roster.red.xp === 40, JSON.stringify(paid.roster.red));
-  await page.getByRole('button', { name: 'Đánh lại nhanh hơn' }).click();
-  const again = await see();
-  ok('đánh lại: trận mới sạch, giữ cấp cua', again.phase === 'preview' && again.gold === 500 && await page.evaluate(() => window.__siege.app.match.level('red')) === 2);
-  if (!touch) { await page.keyboard.press('1'); await page.keyboard.press('Enter'); ok('phím 1 rồi Enter xây được tổ', (await see()).nests.length === 1); await page.keyboard.press('p'); ok('phím P mở tạm dừng', await page.locator('.sheet.pause').isVisible()); }
-  await page.reload(); await page.waitForFunction(() => window.__siege?.app.view);
-  ok('tải lại trang vẫn còn cấp, không hiện lại hướng dẫn', await page.evaluate(() => window.__siege.app.match.level('red')) === 2 && !(await page.locator('.coach').isVisible()));
+  await page.goto(SIEGE); await siegeReady(page); await page.waitForTimeout(600); await shot('map');
+  ok('sảnh: 20 màn, chỉ màn 1 mở, đội 6 cua', (await page.locator('.node').count()) === 20 && (await page.locator('.node:not(.locked)').count()) === 1 && (await page.locator('.strip .art').count()) === 6);
+  const past = () => page.evaluate(() => [...document.querySelectorAll('.lobbytop *, .stagecard, .stagecard button, .world')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.className || e.tagName).join(' '));
+  ok('sảnh nằm gọn trong bề ngang màn hình', !(await past()), await past());
+  await press(page.locator('[data-tab=squad]')); await page.waitForTimeout(500); await shot('squad');
+  ok('đội cua: đủ 30 thẻ, 8 con đã mở, không tràn ngang', (await page.locator('article.unit').count()) === 30 && (await page.locator('article.unit:not(.missing)').count()) === 8 && await page.evaluate(() => { const m = document.querySelector('.lobby main'); return m.scrollWidth <= m.clientWidth; }));
+  await press(page.locator('[data-tab=map]')); await press(page.locator('[data-act=play]')); await page.locator('.battle').waitFor(); await page.waitForTimeout(500); await shot('start');
+  let s = await see();
+  ok('vào trận: đồng hồ chưa chạy, 200 vàng, có hướng dẫn', s.phase === 'preview' && s.tick === 0 && s.gold === 200 && await page.locator('.coach').isVisible());
+  // A long press reads the card and never plays it.
+  const card = page.locator('.card[data-crab=Hermit]'), box = await card.boundingBox();
+  await card.dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 5, clientX: box.x + 9, clientY: box.y + 30, bubbles: true }); await page.waitForTimeout(550);
+  ok('giữ thẻ: hiện mô tả', await page.locator('.cardtip').isVisible());
+  await card.dispatchEvent('pointerup', { pointerType: 'touch', pointerId: 5, bubbles: true }); await card.dispatchEvent('click');
+  ok('thả ra sau khi giữ: không gọi cua', (await see()).crabs.length === 0);
+  await press(card); s = await see();
+  ok('bấm một lần: đúng một Ẩn Sĩ, trừ 120 vàng', s.crabs.join() === 'Hermit' && s.gold === 80 && s.phase === 'running');
+  await page.waitForTimeout(5500);
+  ok('không bấm thì không có cua nào tự ra', (await see()).crabs.length === 1);
+  await press(page.locator('.card[data-crab=Thunder]'), { force: true }); // marked as disabled, but still answers why
+  ok('thẻ chưa đủ vàng: báo lý do, không gọi', await page.locator('.hint.bad').isVisible() && (await see()).crabs.length === 1);
+  await press(page.locator('.card[data-crab=Red]'));
+  ok('gọi thêm Cua Đỏ', (await see()).crabs.length === 2);
+  await page.evaluate(() => { const m = window.__siege.app.battle.match; while (m.gold < 200) m.step(); }); await page.waitForTimeout(100); await press(page.locator('[data-act=economy]'));
+  ok('nâng Kinh tế trong trận', (await see()).eco === 2);
+  await press(page.locator('[data-skill=shield]')); ok('Bong Bóng chạy và vào hồi chiêu', (await see()).shield > 0);
+  await press(page.locator('[aria-label="Tạm dừng"]')); const t0 = (await see()).tick; await page.waitForTimeout(400);
+  ok('tạm dừng thì đứng yên', (await see()).tick === t0 && await page.locator('.halt').isVisible()); await shot('pause');
+  await press(page.locator('.halt .cta')); await page.waitForTimeout(300); ok('tiếp tục thì chạy lại', (await see()).tick > t0);
+  const fit = await page.evaluate(() => { const top = [...document.querySelectorAll('.siege .top > *')].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect()), hud = document.querySelector('.siege .hud').getBoundingClientRect(), bad = [...document.querySelectorAll('.siege .hud button, .siege .top button')].filter((e) => e.offsetWidth).filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.width < 44 || r.height < 38; }); return { top: top.every((r, i) => r.right <= innerWidth + 1 && (!i || r.left >= top[i - 1].right - 1)), hud: hud.height, bad: bad.map((e) => e.className) }; });
+  ok('thanh trên và khay không tràn, nút đủ to để chạm', fit.top && !fit.bad.length, JSON.stringify(fit));
+  for (let i = 0; i < 80 && (await see()).zone < 1; i++) await auto('adaptive', 3);
+  await page.waitForTimeout(700); await shot('captured');
+  ok('phá Nhà làng: chiếm chốt', (await see()).zone === 1);
+  await auto('adaptive', 280); await page.locator('.sheet.result').waitFor({ timeout: 20000 }); await page.waitForTimeout(1200); await shot('result');
+  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('crab_invasion_v2')));
+  let p = await save();
+  ok('thắng lần đầu: 120 kinh nghiệm thành cấp 2 dư 20, mở Cua Cát và màn 2, lưu một lần', p.roster.Red.level === 2 && p.roster.Red.xp === 20 && p.roster.Thunder.level === 1 + Number(p.roster.Thunder.xp === 20) && p.unlockedIds.includes('Sand') && p.firstClears.join() === '1', JSON.stringify(p.roster.Red));
+  ok('mở cua mới nhưng không tự đổi đội', !p.selectedDeck.includes('Sand'));
+  await press(page.locator('.result .swaps .btn')); p = await save();
+  ok('bấm thử: cua mới vào thay một con', p.selectedDeck.includes('Sand') && p.selectedDeck.length === 6);
+  const top = await page.evaluate(() => { const r = document.querySelector('.result .cta').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top >= 0; });
+  ok('nút đi tiếp nằm trong màn hình', top);
+  await press(page.locator('.result .cta')); await page.waitForFunction(() => window.__siege.app.battle?.match.stage.id === 2);
+  s = await see(); ok('màn 2 dùng đội vừa đổi, hết hướng dẫn', s.deck.includes('Sand') && s.phase === 'preview' && !(await page.locator('.coach').isVisible()));
+  if (!touch) {
+    await page.keyboard.press('2'); ok('phím 2 gọi thẻ thứ hai', (await see()).crabs.length === 1);
+    await page.keyboard.press('Space'); ok('Space tạm dừng', (await see()).paused); await page.keyboard.press('Space'); ok('Space lần nữa chạy tiếp', !(await see()).paused);
+    await page.keyboard.press('f'); await page.waitForTimeout(100); ok('F theo đàn', await page.locator('.follow.on').isVisible());
+  }
+  await page.reload().catch(() => {}); await siegeReady(page);
+  ok('tải lại giữa trận: không có thưởng, tiến độ còn', JSON.stringify((await save()).roster) === JSON.stringify(p.roster));
   ok('bản lưu Crab TD không bị đụng', await page.evaluate(() => localStorage.getItem('crab_td_v1.mark')) === 'giữ');
+}
+
+/** Every stage opens and draws, a crowded field stays readable, ten retries leave one clock running. */
+async function siegeAll(g) {
+  const { page, ok, shot } = g, see = () => seeSiege(page);
+  await page.goto(SIEGE); await siegeReady(page); await siegeAt(page, 20);
+  const seen = [];
+  for (let id = 1; id <= 20; id++) {
+    await page.evaluate((id) => window.__siege.app.play(id), id); await page.waitForFunction((id) => window.__siege.app.battle?.match.stage.id === id, id);
+    await playBot(page, 'adaptive', 45); await page.waitForTimeout(250);
+    const r = await page.evaluate(() => { const b = window.__siege.app.battle, m = b.match, art = window.__siege.app.art; return { crabs: m.crabs.length, bad: m.crabs.some((c) => !Number.isFinite(c.x + c.d)), missing: m.foes.map((f) => f.def.art).filter((a) => !['', '_idle', '_walk_1'].some((x) => art.has(a + x))) }; });
+    if (r.bad || r.missing.length) seen.push(`${id}: ${JSON.stringify(r)}`);
+    if ([5, 8, 10, 14, 15, 19, 20].includes(id)) await shot(`stage-${id}`);
+  }
+  ok('20 màn đều vào được, đủ hình', seen.length === 0, seen.join(' '));
+  await page.evaluate(() => window.__siege.app.play(1)); await page.waitForFunction(() => window.__siege.app.battle?.match.stage.id === 1);
+  for (let i = 0; i < 10; i++) { await page.keyboard.press('2'); await page.waitForTimeout(60); await page.evaluate(() => window.__siege.app.battle.restart()); }
+  await page.keyboard.press('2'); const a = (await see()).tick, t0 = Date.now(); await page.waitForTimeout(2000); const rate = ((await see()).tick - a) / ((Date.now() - t0) / 1000);
+  ok('chơi lại 10 lần: đồng hồ vẫn 20 nhịp một giây, một phím vẫn một cua', rate > 14 && rate < 23 && (await see()).crabs.length === 1, `${rate.toFixed(1)} nhịp/giây`);
+  // The same orders end the same way at any speed and without a screen.
+  await page.evaluate(() => { const b = window.__siege.app.battle; b.restart(); window.__siege.autoplay('rush', 400); }); await page.locator('.sheet.result').waitFor();
+  const want = await page.evaluate(() => window.__siege.app.replay.checksum), xp = await page.evaluate(() => localStorage.getItem('crab_invasion_v2'));
+  await page.getByRole('button', { name: 'Xem lại' }).click(); await page.waitForFunction(() => window.__siege.app.battle?.match.matchId.startsWith('replay')); await page.getByRole('button', { name: 'Tốc độ 10' }).click();
+  await page.locator('.sheet.result').waitFor({ timeout: 40000 });
+  ok('xem lại ở 10×: kết quả khớp trận gốc, không trả thưởng', await page.evaluate(() => window.__siege.app.battle.match.checksum()) === want && await page.evaluate(() => localStorage.getItem('crab_invasion_v2')) === xp);
+}
+
+/** Saves of every kind, a second tab, a hidden tab, and the Lab. */
+async function siegeSaves(g) {
+  const { page, ctx, ok, shot } = g, raw = () => page.evaluate(() => localStorage.getItem('crab_invasion_v2'));
+  const old = JSON.stringify({ version: 1, wins: 3, roster: { red: { level: 5, xp: 10 }, hermit: { level: 3, xp: 0 }, galaxy: { level: 9, xp: 0 } } });
+  await page.goto(HOME); await page.evaluate((o) => { localStorage.clear(); localStorage.setItem('crab_invasion_v1', o); }, old);
+  await page.goto(SIEGE); await siegeReady(page); await shot('old');
+  ok('có bản lưu cũ: hỏi trước, chưa ghi gì', await page.getByRole('button', { name: 'Mang sang' }).isVisible() && (await raw()) === null);
+  await page.getByRole('button', { name: 'Mang sang' }).click(); let p = JSON.parse(await raw());
+  ok('mang cấp cũ sang, không tặng Thần thoại, bản cũ còn nguyên', p.roster.Red.level === 5 && p.roster.Hermit.level === 3 && !p.unlockedIds.includes('Galaxy') && await page.evaluate(() => localStorage.getItem('crab_invasion_v1')) === old);
+  // A second tab may look and play, not write.
+  const two = await ctx.newPage(); await two.goto(SIEGE); await siegeReady(two); await two.locator('.notice.warn').waitFor();
+  const before = await raw(); await two.evaluate(() => window.__siege.app.store.update((q) => ({ ...q, taught: true })));
+  ok('cửa sổ thứ hai báo rõ và không ghi', (await raw()) === before);
+  await page.close(); await two.waitForFunction(() => !window.__siege.app.store.follower);
+  ok('đóng cửa sổ đầu: cửa sổ sau được lưu', !(await two.locator('.notice.warn').isVisible())); await two.close();
+  const q = await ctx.newPage(); await q.goto(SIEGE); await siegeReady(q); await siegeAt(q, 1);
+  const look = () => seeSiege(q);
+  await q.locator('[data-act=play]').click(); await q.locator('.battle').waitFor(); await q.waitForTimeout(200); await q.keyboard.press('1');
+  await q.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); const t = (await look()).tick; await q.waitForTimeout(400);
+  ok('ẩn tab: tự tạm dừng', (await look()).paused && (await look()).tick === t);
+  await q.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+  // The Lab: reading is free, changing costs the reward, a bad number changes nothing.
+  await q.keyboard.press('F2'); await q.locator('.lab').waitFor(); const kept = await q.evaluate(() => localStorage.getItem('crab_invasion_v2'));
+  ok('Lab: chưa bật Sandbox thì không sửa được số', await q.locator('.labedit input').first().isDisabled());
+  await q.locator('.lab label', { hasText: 'Bật Sandbox' }).locator('input').check();
+  const cost = () => q.evaluate(() => window.__siege.app.battle.match.config.crabs.Red.cost), put = async (v) => { const i = q.locator('.labedit .labfield input').first(); await i.fill(v); await i.press('Enter'); };
+  await put('-3'); ok('Lab: số sai bị từ chối', (await cost()) === 50); await put('70'); ok('Lab: số đúng áp dụng ngay', (await cost()) === 70); await q.screenshot({ path: join(SHOTS, 'siege-save-lab.png') });
+  await q.getByRole('button', { name: 'Hoàn tác' }).click(); ok('Lab: hoàn tác', (await cost()) === 50);
+  await q.keyboard.press('F2'); await q.locator('.halt .cta').click(); await playBot(q, 'adaptive', 400); await q.locator('.sheet.result').waitFor();
+  ok('trận Sandbox: không có kinh nghiệm, không mở màn', await q.evaluate(() => localStorage.getItem('crab_invasion_v2')) === kept);
+  // Files in and out, and a save from the future.
+  await q.locator('.result').getByRole('button', { name: 'Bản đồ' }).click(); await q.locator('[data-tab=settings]').click();
+  const [file] = await Promise.all([q.waitForEvent('download'), q.locator('[data-act=export]').click()]), text = readFileSync(await file.path(), 'utf8');
+  ok('xuất bản lưu đọc lại được', JSON.parse(text).profile.roster.Red.level === 5);
+  await q.locator('[data-act=reset]').click(); await q.getByRole('button', { name: 'Xóa hết' }).click();
+  ok('xóa tiến độ có hỏi lại', JSON.parse(await q.evaluate(() => localStorage.getItem('crab_invasion_v2'))).roster.Red.level === 1);
+  await q.locator('[data-tab=settings]').click(); const [pick] = await Promise.all([q.waitForEvent('filechooser'), q.getByRole('button', { name: 'Nhập bản lưu' }).click()]); await pick.setFiles({ name: 's.json', mimeType: 'application/json', buffer: Buffer.from(text) }); await q.getByRole('button', { name: 'Thay' }).click();
+  ok('nhập lại bản lưu', JSON.parse(await q.evaluate(() => localStorage.getItem('crab_invasion_v2'))).roster.Red.level === 5);
+  await q.evaluate(() => localStorage.setItem('crab_invasion_v2', '{"schemaVersion":9,"x":1}')); await q.reload(); await siegeReady(q);
+  await q.evaluate(() => window.__siege.app.store.update((o) => ({ ...o, taught: true })));
+  ok('bản lưu lạ: báo và không ghi đè', await q.locator('.notice.warn').isVisible() && await q.evaluate(() => localStorage.getItem('crab_invasion_v2')) === '{"schemaVersion":9,"x":1}');
+}
+
+/** Without a single picture of its own the game still plays. */
+async function siegeBare(g) {
+  const { page, ok, shot } = g;
+  await page.route('**/assets/invasion/**', (r) => r.abort());
+  await page.goto(SIEGE); await siegeReady(page); await siegeAt(page, 6); await page.evaluate(() => window.__siege.app.play(5)); await page.locator('.battle').waitFor({ timeout: 20000 });
+  await playBot(page, 'adaptive', 40); await page.waitForTimeout(400); await shot('bare');
+  ok('mất cả gói hình: trận vẫn chạy bằng hình tạm', (await seeSiege(page)).tick > 700);
+  await page.evaluate(() => window.__siege.app.lobby('settings')); ok('Cài đặt liệt kê hình thiếu', (await page.locator('.settingsview').innerText()).includes('Còn thiếu'));
 }
 
 // ---- Old save, gallery, quick hands ---------------------------------------------------------------
 async function edges(g) {
   const { page, ok } = g;
-  await page.goto(GAME);
+  await page.goto(`${HOME}assets/td/manifest.json`); // not the game's own page: it would save over this on its way out
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('crab_siege.profile', '{"stage":9,"coins":77}'); });
   await g.open();
   for (let i = 0; i < 5; i++) {
@@ -766,6 +865,9 @@ await Promise.all([
   group('boss', { about: 'trùm đầu ở tốc độ thật' }, boss),
   group('siege', { about: 'menu và Crab Invasion, máy tính' }, siege),
   group('siege-tall', { about: 'Crab Invasion, điện thoại dọc 375×760', context: { viewport: { width: 375, height: 760 }, ...PHONE } }, siege),
+  group('siege-all', { about: 'Crab Invasion: 20 màn, chơi lại, xem lại' }, siegeAll),
+  group('siege-save', { about: 'Crab Invasion: bản lưu, hai cửa sổ, Lab' }, siegeSaves),
+  group('siege-bare', { about: 'Crab Invasion khi mất gói hình', ...missing }, siegeBare),
   group('siege-wide', { about: 'Crab Invasion, điện thoại ngang 740×360', context: { viewport: { width: 740, height: 360 }, ...PHONE } }, siege),
   (async () => {
     await group('keyboard', { about: 'thắng màn 1 chỉ bằng bàn phím' }, keyboard);

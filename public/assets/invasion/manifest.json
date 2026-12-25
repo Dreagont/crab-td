@@ -61,6 +61,61 @@
       "path": "scenes/menu_defend.png",
       "width": 1536,
       "height": 1024
+    },
+    "crabs_01": {
+      "path": "sheets/crabs_01.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "crabs_02": {
+      "path": "sheets/crabs_02.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "bosses_02": {
+      "path": "sheets/bosses_02.png",
+      "width": 1024,
+      "height": 1024
+    },
+    "support_01": {
+      "path": "sheets/support_01.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "machines_01": {
+      "path": "sheets/machines_01.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "castles_01": {
+      "path": "sheets/castles_01.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "arena_harbor": {
+      "path": "scenes/arena_harbor.png",
+      "width": 1920,
+      "height": 1080
+    },
+    "crabs_03": {
+      "path": "sheets/crabs_03.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "crabs_04": {
+      "path": "sheets/crabs_04.png",
+      "width": 1536,
+      "height": 1024
+    },
+    "bosses_03": {
+      "path": "sheets/bosses_03.png",
+      "width": 1024,
+      "height": 1024
+    },
+    "fx_02": {
+      "path": "sheets/fx_02.png",
+      "width": 1536,
+      "height": 1024
     }
   },
   "assets": {
@@ -1595,6 +1650,2132 @@
       "qc": {
         "status": "Pass"
       }
+    },
+    "crab_mud_base_idle": {
+      "kind": "unit",
+      "source": "crabs_01",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4902
+        ],
+        "muzzle": [
+          0.755,
+          0.7814
+        ]
+      },
+      "alphaBounds": [
+        68,
+        78,
+        452,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_mud_base",
+      "pose": "idle"
+    },
+    "crab_mud_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_mud_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_bucket_base_idle": {
+      "kind": "unit",
+      "source": "crabs_01",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.502
+        ],
+        "muzzle": [
+          0.6604,
+          0.8038
+        ]
+      },
+      "alphaBounds": [
+        83,
+        90,
+        434,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_bucket_base",
+      "pose": "idle"
+    },
+    "crab_bucket_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_bucket_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_runner_base_idle": {
+      "kind": "unit",
+      "source": "crabs_01",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5352
+        ],
+        "muzzle": [
+          0.683,
+          0.8049
+        ]
+      },
+      "alphaBounds": [
+        75,
+        124,
+        441,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_runner_base",
+      "pose": "idle"
+    },
+    "crab_runner_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_runner_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_mud_base_impact": {
+      "kind": "unit",
+      "source": "crabs_01",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4902
+        ],
+        "muzzle": [
+          0.7997,
+          0.8536
+        ]
+      },
+      "alphaBounds": [
+        68,
+        78,
+        468,
+        462
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_mud_base",
+      "pose": "impact"
+    },
+    "crab_bucket_base_impact": {
+      "kind": "unit",
+      "source": "crabs_01",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.502
+        ],
+        "muzzle": [
+          0.8048,
+          0.8877
+        ]
+      },
+      "alphaBounds": [
+        84,
+        90,
+        476,
+        466
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_bucket_base",
+      "pose": "impact"
+    },
+    "crab_runner_base_impact": {
+      "kind": "unit",
+      "source": "crabs_01",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5352
+        ],
+        "muzzle": [
+          0.8979,
+          0.9148
+        ]
+      },
+      "alphaBounds": [
+        75,
+        124,
+        470,
+        479
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_runner_base",
+      "pose": "impact"
+    },
+    "crab_rock_base_idle": {
+      "kind": "unit",
+      "source": "crabs_02",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4805
+        ],
+        "muzzle": [
+          0.7145,
+          0.7812
+        ]
+      },
+      "alphaBounds": [
+        73,
+        68,
+        433,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_rock_base",
+      "pose": "idle"
+    },
+    "crab_rock_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_rock_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_tiny_base_idle": {
+      "kind": "unit",
+      "source": "crabs_02",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5244
+        ],
+        "muzzle": [
+          0.6914,
+          0.8059
+        ]
+      },
+      "alphaBounds": [
+        79,
+        113,
+        420,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_tiny_base",
+      "pose": "idle"
+    },
+    "crab_tiny_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_tiny_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_coconut_base_idle": {
+      "kind": "unit",
+      "source": "crabs_02",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.457
+        ],
+        "muzzle": [
+          0.6379,
+          0.7732
+        ]
+      },
+      "alphaBounds": [
+        80,
+        44,
+        433,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_coconut_base",
+      "pose": "idle"
+    },
+    "crab_coconut_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_coconut_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_rock_base_impact": {
+      "kind": "unit",
+      "source": "crabs_02",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4824
+        ],
+        "muzzle": [
+          0.814,
+          0.8199
+        ]
+      },
+      "alphaBounds": [
+        67,
+        70,
+        478,
+        442
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_rock_base",
+      "pose": "impact"
+    },
+    "crab_tiny_base_impact": {
+      "kind": "unit",
+      "source": "crabs_02",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5244
+        ],
+        "muzzle": [
+          0.8255,
+          0.833
+        ]
+      },
+      "alphaBounds": [
+        76,
+        113,
+        475,
+        449
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_tiny_base",
+      "pose": "impact"
+    },
+    "crab_coconut_base_impact": {
+      "kind": "unit",
+      "source": "crabs_02",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.457
+        ],
+        "muzzle": [
+          0.7723,
+          0.8506
+        ]
+      },
+      "alphaBounds": [
+        75,
+        44,
+        467,
+        447
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_coconut_base",
+      "pose": "impact"
+    },
+    "boss_sand_king_idle": {
+      "kind": "boss",
+      "source": "bosses_02",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4541
+        ],
+        "muzzle": [
+          0.2143,
+          0.832
+        ]
+      },
+      "alphaBounds": [
+        81,
+        41,
+        397,
+        435
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "boss_sand_king",
+      "pose": "idle"
+    },
+    "boss_fisher_captain_idle": {
+      "kind": "boss",
+      "source": "bosses_02",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.46
+        ],
+        "muzzle": [
+          0.3143,
+          0.245
+        ]
+      },
+      "alphaBounds": [
+        101,
+        47,
+        425,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "boss_fisher_captain",
+      "pose": "idle"
+    },
+    "boss_sand_king_attack": {
+      "kind": "boss",
+      "source": "bosses_02",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4883
+        ],
+        "muzzle": [
+          0.1436,
+          0.884
+        ]
+      },
+      "alphaBounds": [
+        42,
+        76,
+        405,
+        466
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Wider stance during shovel slam."
+      },
+      "form": "boss_sand_king",
+      "pose": "attack"
+    },
+    "boss_fisher_captain_attack": {
+      "kind": "boss",
+      "source": "bosses_02",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4844
+        ],
+        "muzzle": [
+          0.2207,
+          0.4022
+        ]
+      },
+      "alphaBounds": [
+        96,
+        72,
+        437,
+        424
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Wider stance while casting."
+      },
+      "form": "boss_fisher_captain",
+      "pose": "attack"
+    },
+    "mender_walk_1": {
+      "kind": "enemy",
+      "source": "support_01",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4834
+        ],
+        "muzzle": [
+          0.2109,
+          0.5547
+        ]
+      },
+      "alphaBounds": [
+        87,
+        71,
+        417,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "mender_walk_2": {
+      "kind": "enemy",
+      "source": "support_01",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4814
+        ],
+        "muzzle": [
+          0.2207,
+          0.5703
+        ]
+      },
+      "alphaBounds": [
+        100,
+        69,
+        417,
+        424
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Hands and apron also move slightly between steps."
+      }
+    },
+    "mender_work": {
+      "kind": "enemy",
+      "source": "support_01",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4609
+        ],
+        "muzzle": [
+          0.2051,
+          0.2617
+        ]
+      },
+      "alphaBounds": [
+        73,
+        48,
+        427,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "supply_cart": {
+      "kind": "unit",
+      "source": "support_01",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ]
+      },
+      "alphaBounds": [
+        58,
+        38,
+        454,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "supply_cart_broken": {
+      "kind": "unit",
+      "source": "support_01",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.6592
+        ]
+      },
+      "alphaBounds": [
+        97,
+        251,
+        415,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "powder_barrel": {
+      "kind": "unit",
+      "source": "support_01",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ]
+      },
+      "alphaBounds": [
+        111,
+        38,
+        401,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "tower_sniper": {
+      "kind": "unit",
+      "source": "machines_01",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4492
+        ],
+        "muzzle": [
+          0.1127,
+          0.2895
+        ]
+      },
+      "alphaBounds": [
+        56,
+        36,
+        329,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "war_banner": {
+      "kind": "unit",
+      "source": "machines_01",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4502
+        ]
+      },
+      "alphaBounds": [
+        112,
+        37,
+        419,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "coral_pillar": {
+      "kind": "unit",
+      "source": "machines_01",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ]
+      },
+      "alphaBounds": [
+        115,
+        38,
+        397,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "tower_sniper_broken": {
+      "kind": "unit",
+      "source": "machines_01",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.6592
+        ]
+      },
+      "alphaBounds": [
+        70,
+        251,
+        374,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "war_banner_broken": {
+      "kind": "unit",
+      "source": "machines_01",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.6592
+        ]
+      },
+      "alphaBounds": [
+        105,
+        251,
+        406,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "coral_pillar_broken": {
+      "kind": "unit",
+      "source": "machines_01",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.6709
+        ]
+      },
+      "alphaBounds": [
+        101,
+        263,
+        411,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "castle_sand": {
+      "kind": "unit",
+      "source": "castles_01",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ]
+      },
+      "alphaBounds": [
+        57,
+        38,
+        455,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "castle_pirate": {
+      "kind": "unit",
+      "source": "castles_01",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4502
+        ],
+        "muzzle": [
+          0.4343,
+          0.6932
+        ]
+      },
+      "alphaBounds": [
+        60,
+        37,
+        450,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "castle_tide": {
+      "kind": "unit",
+      "source": "castles_01",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4512
+        ]
+      },
+      "alphaBounds": [
+        61,
+        38,
+        451,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "castle_sand_broken": {
+      "kind": "unit",
+      "source": "castles_01",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.6592
+        ]
+      },
+      "alphaBounds": [
+        56,
+        251,
+        456,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "castle_pirate_broken": {
+      "kind": "unit",
+      "source": "castles_01",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.6592
+        ]
+      },
+      "alphaBounds": [
+        83,
+        251,
+        430,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "castle_tide_broken": {
+      "kind": "unit",
+      "source": "castles_01",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.6592
+        ]
+      },
+      "alphaBounds": [
+        87,
+        251,
+        426,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "arena_harbor": {
+      "kind": "scene",
+      "source": "arena_harbor",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "facing": "none",
+      "anchors": {},
+      "alphaBounds": [
+        0,
+        0,
+        1920,
+        1080
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "crab_mecha_base_idle": {
+      "kind": "unit",
+      "source": "crabs_03",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4854
+        ],
+        "muzzle": [
+          0.7539,
+          0.338
+        ]
+      },
+      "alphaBounds": [
+        85,
+        73,
+        441,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_mecha_base",
+      "pose": "idle"
+    },
+    "crab_mecha_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_mecha_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_dragon_base_idle": {
+      "kind": "unit",
+      "source": "crabs_03",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.499
+        ],
+        "muzzle": [
+          0.7856,
+          0.7158
+        ]
+      },
+      "alphaBounds": [
+        78,
+        87,
+        456,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_dragon_base",
+      "pose": "idle"
+    },
+    "crab_dragon_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_dragon_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_phoenix_base_idle": {
+      "kind": "unit",
+      "source": "crabs_03",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4473
+        ],
+        "muzzle": [
+          0.6727,
+          0.8
+        ]
+      },
+      "alphaBounds": [
+        81,
+        34,
+        458,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_phoenix_base",
+      "pose": "idle"
+    },
+    "crab_phoenix_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_phoenix_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_mecha_base_impact": {
+      "kind": "unit",
+      "source": "crabs_03",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4854
+        ],
+        "muzzle": [
+          0.7537,
+          0.338
+        ]
+      },
+      "alphaBounds": [
+        84,
+        73,
+        479,
+        475
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_mecha_base",
+      "pose": "impact"
+    },
+    "crab_dragon_base_impact": {
+      "kind": "unit",
+      "source": "crabs_03",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.499
+        ],
+        "muzzle": [
+          0.8645,
+          0.8032
+        ]
+      },
+      "alphaBounds": [
+        78,
+        87,
+        478,
+        474
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_dragon_base",
+      "pose": "impact"
+    },
+    "crab_phoenix_base_impact": {
+      "kind": "unit",
+      "source": "crabs_03",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4473
+        ],
+        "muzzle": [
+          0.6727,
+          0.9095
+        ]
+      },
+      "alphaBounds": [
+        81,
+        34,
+        478,
+        475
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_phoenix_base",
+      "pose": "impact"
+    },
+    "crab_kraken_base_idle": {
+      "kind": "unit",
+      "source": "crabs_04",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5059
+        ],
+        "muzzle": [
+          0.6431,
+          0.8003
+        ]
+      },
+      "alphaBounds": [
+        49,
+        94,
+        446,
+        424
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Tentacles overlap in silhouette."
+      },
+      "form": "crab_kraken_base",
+      "pose": "idle"
+    },
+    "crab_kraken_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_kraken_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_galaxy_base_idle": {
+      "kind": "unit",
+      "source": "crabs_04",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5039
+        ],
+        "muzzle": [
+          0.6173,
+          0.8032
+        ]
+      },
+      "alphaBounds": [
+        75,
+        92,
+        442,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_galaxy_base",
+      "pose": "idle"
+    },
+    "crab_galaxy_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_galaxy_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_crusher_base_idle": {
+      "kind": "unit",
+      "source": "crabs_04",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4902
+        ],
+        "muzzle": [
+          0.798,
+          0.7127
+        ]
+      },
+      "alphaBounds": [
+        61,
+        78,
+        452,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_crusher_base",
+      "pose": "idle"
+    },
+    "crab_crusher_base_portrait": {
+      "kind": "portrait",
+      "alias": "crab_crusher_base_idle",
+      "cropNormalized": [
+        0.12,
+        0.08,
+        0.76,
+        0.76
+      ]
+    },
+    "crab_kraken_base_impact": {
+      "kind": "unit",
+      "source": "crabs_04",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5059
+        ],
+        "muzzle": [
+          0.7267,
+          0.9212
+        ]
+      },
+      "alphaBounds": [
+        49,
+        94,
+        478,
+        479
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Tentacles overlap in silhouette."
+      },
+      "form": "crab_kraken_base",
+      "pose": "impact"
+    },
+    "crab_galaxy_base_impact": {
+      "kind": "unit",
+      "source": "crabs_04",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5039
+        ],
+        "muzzle": [
+          0.7592,
+          0.9002
+        ]
+      },
+      "alphaBounds": [
+        75,
+        92,
+        479,
+        477
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_galaxy_base",
+      "pose": "impact"
+    },
+    "crab_crusher_base_impact": {
+      "kind": "unit",
+      "source": "crabs_04",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "se",
+      "anchors": {
+        "body": [
+          0.5,
+          0.4902
+        ],
+        "muzzle": [
+          0.853,
+          0.8278
+        ]
+      },
+      "alphaBounds": [
+        61,
+        78,
+        480,
+        467
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "crab_crusher_base",
+      "pose": "impact"
+    },
+    "boss_pirate_lord_idle": {
+      "kind": "boss",
+      "source": "bosses_03",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5488
+        ],
+        "muzzle": [
+          0.3125,
+          0.2777
+        ]
+      },
+      "alphaBounds": [
+        118,
+        138,
+        390,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "boss_pirate_lord",
+      "pose": "idle"
+    },
+    "boss_tide_emperor_idle": {
+      "kind": "boss",
+      "source": "bosses_03",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5039
+        ],
+        "muzzle": [
+          0.3355,
+          0.1934
+        ]
+      },
+      "alphaBounds": [
+        134,
+        92,
+        411,
+        424
+      ],
+      "qc": {
+        "status": "Pass"
+      },
+      "form": "boss_tide_emperor",
+      "pose": "idle"
+    },
+    "boss_pirate_lord_attack": {
+      "kind": "boss",
+      "source": "bosses_03",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5645
+        ],
+        "muzzle": [
+          0.0834,
+          0.5332
+        ]
+      },
+      "alphaBounds": [
+        35,
+        154,
+        409,
+        424
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Stance broadens during slash."
+      },
+      "form": "boss_pirate_lord",
+      "pose": "attack"
+    },
+    "boss_tide_emperor_attack": {
+      "kind": "boss",
+      "source": "bosses_03",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.828125
+      ],
+      "facing": "left",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5166
+        ],
+        "muzzle": [
+          0.0785,
+          0.618
+        ]
+      },
+      "alphaBounds": [
+        36,
+        105,
+        445,
+        424
+      ],
+      "qc": {
+        "status": "Warn",
+        "reason": "Feet spread while bracing trident."
+      },
+      "form": "boss_tide_emperor",
+      "pose": "attack"
+    },
+    "fx_mud_splat": {
+      "kind": "fx",
+      "source": "fx_02",
+      "rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "facing": "none",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5
+        ]
+      },
+      "alphaBounds": [
+        38,
+        102,
+        474,
+        409
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "fx_flame_breath": {
+      "kind": "fx",
+      "source": "fx_02",
+      "rect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "facing": "none",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5
+        ]
+      },
+      "alphaBounds": [
+        38,
+        65,
+        474,
+        447
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "fx_phoenix_ember": {
+      "kind": "fx",
+      "source": "fx_02",
+      "rect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "facing": "none",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5
+        ]
+      },
+      "alphaBounds": [
+        38,
+        100,
+        474,
+        413
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "fx_tentacle": {
+      "kind": "fx",
+      "source": "fx_02",
+      "rect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "facing": "none",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5
+        ]
+      },
+      "alphaBounds": [
+        39,
+        38,
+        474,
+        474
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "fx_shadow_claw": {
+      "kind": "fx",
+      "source": "fx_02",
+      "rect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "facing": "none",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5
+        ]
+      },
+      "alphaBounds": [
+        38,
+        98,
+        474,
+        414
+      ],
+      "qc": {
+        "status": "Pass"
+      }
+    },
+    "fx_siege_shell": {
+      "kind": "fx",
+      "source": "fx_02",
+      "rect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "facing": "none",
+      "anchors": {
+        "body": [
+          0.5,
+          0.5
+        ]
+      },
+      "alphaBounds": [
+        38,
+        153,
+        474,
+        359
+      ],
+      "qc": {
+        "status": "Pass"
+      }
     }
-  }
+  },
+  "delivered": [
+    "assets/arena_harbor",
+    "assets/boss_fisher_captain_attack",
+    "assets/boss_fisher_captain_idle",
+    "assets/boss_pirate_lord_attack",
+    "assets/boss_pirate_lord_idle",
+    "assets/boss_sand_king_attack",
+    "assets/boss_sand_king_idle",
+    "assets/boss_tide_emperor_attack",
+    "assets/boss_tide_emperor_idle",
+    "assets/castle_pirate",
+    "assets/castle_pirate_broken",
+    "assets/castle_sand",
+    "assets/castle_sand_broken",
+    "assets/castle_tide",
+    "assets/castle_tide_broken",
+    "assets/coral_pillar",
+    "assets/coral_pillar_broken",
+    "assets/crab_bucket_base_idle",
+    "assets/crab_bucket_base_impact",
+    "assets/crab_bucket_base_portrait",
+    "assets/crab_coconut_base_idle",
+    "assets/crab_coconut_base_impact",
+    "assets/crab_coconut_base_portrait",
+    "assets/crab_crusher_base_idle",
+    "assets/crab_crusher_base_impact",
+    "assets/crab_crusher_base_portrait",
+    "assets/crab_dragon_base_idle",
+    "assets/crab_dragon_base_impact",
+    "assets/crab_dragon_base_portrait",
+    "assets/crab_galaxy_base_idle",
+    "assets/crab_galaxy_base_impact",
+    "assets/crab_galaxy_base_portrait",
+    "assets/crab_kraken_base_idle",
+    "assets/crab_kraken_base_impact",
+    "assets/crab_kraken_base_portrait",
+    "assets/crab_mecha_base_idle",
+    "assets/crab_mecha_base_impact",
+    "assets/crab_mecha_base_portrait",
+    "assets/crab_mud_base_idle",
+    "assets/crab_mud_base_impact",
+    "assets/crab_mud_base_portrait",
+    "assets/crab_phoenix_base_idle",
+    "assets/crab_phoenix_base_impact",
+    "assets/crab_phoenix_base_portrait",
+    "assets/crab_rock_base_idle",
+    "assets/crab_rock_base_impact",
+    "assets/crab_rock_base_portrait",
+    "assets/crab_runner_base_idle",
+    "assets/crab_runner_base_impact",
+    "assets/crab_runner_base_portrait",
+    "assets/crab_tiny_base_idle",
+    "assets/crab_tiny_base_impact",
+    "assets/crab_tiny_base_portrait",
+    "assets/fx_flame_breath",
+    "assets/fx_mud_splat",
+    "assets/fx_phoenix_ember",
+    "assets/fx_shadow_claw",
+    "assets/fx_siege_shell",
+    "assets/fx_tentacle",
+    "assets/mender_walk_1",
+    "assets/mender_walk_2",
+    "assets/mender_work",
+    "assets/powder_barrel",
+    "assets/supply_cart",
+    "assets/supply_cart_broken",
+    "assets/tower_sniper",
+    "assets/tower_sniper_broken",
+    "assets/war_banner",
+    "assets/war_banner_broken",
+    "sources/arena_harbor",
+    "sources/bosses_02",
+    "sources/bosses_03",
+    "sources/castles_01",
+    "sources/crabs_01",
+    "sources/crabs_02",
+    "sources/crabs_03",
+    "sources/crabs_04",
+    "sources/fx_02",
+    "sources/machines_01",
+    "sources/support_01"
+  ]
 }

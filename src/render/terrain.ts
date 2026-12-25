@@ -132,7 +132,7 @@ export class Terrain {
   }
 
   /** Moving light on the scene's own water. Redrawn a few times a second at low resolution, then stretched. */
-  drawWater(g: CanvasRenderingContext2D, now: number, fps: number): void {
+  drawWater(g: CanvasRenderingContext2D, now: number, fps: number, at = { x: 0, y: 0, w: this.view.w, h: this.view.h }): void {
     if (!this.water || fps <= 0) return;
     const frame = Math.floor(now * fps);
     if (frame !== this.lastWater) {
@@ -150,7 +150,7 @@ export class Terrain {
       w.globalCompositeOperation = 'destination-in'; w.drawImage(this.water, 0, 0);
     }
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.62;
-    g.drawImage(this.wet, 0, 0, this.view.w, this.view.h);
+    g.drawImage(this.wet, at.x, at.y, at.w, at.h);
     g.restore();
   }
 }

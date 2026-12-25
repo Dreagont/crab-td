@@ -5,10 +5,33 @@ Một repo, hai game để so với nhau. Trang chủ hỏi người chơi muố
 | Trang | Game | Mã |
 |---|---|---|
 | `index.html` | Menu chọn bản | `src/menu/` |
-| `invasion.html` | **Crab Invasion**, bản mới: dẫn đàn cua đánh thành. Mới có màn 1 | `src/invasion/` |
+| `invasion.html` | **Crab Invasion**, bản mới: gọi từng con cua lên bờ, chiếm chốt, phá thành. 20 màn, 30 cua | `src/invasion/` |
 | `td.html` | **Crab TD**, bản cũ: thủ thành 40 màn, giữ nguyên | phần còn lại của `src/` |
 
-Hai bản dùng chung hình cua, âm thanh và khung giao diện, nhưng luật, bản lưu và nhật ký chơi tách riêng (`crab_invasion_v1` và `crab_td_v1`). Mỗi bản có nút Xuất nhật ký để so số liệu. Số cân bằng của Crab Invasion nằm hết ở `src/invasion/data.ts`, kiểm bằng `npm run siege:balance`. Hình riêng ở `public/assets/invasion/`.
+Hai bản dùng chung hình cua, âm thanh và khung giao diện, nhưng luật, bản lưu và nhật ký chơi tách riêng (`crab_invasion_v2` và `crab_td_v1`).
+
+## Crab Invasion
+
+Chọn 6 cua, vào trận với 200 vàng. Mỗi lần bấm thẻ ra đúng một con, không có gì tự ra. Vàng về mỗi giây, nâng Kinh tế để về nhanh hơn. Chiếm chốt thì cua sau ra ngay tại chốt đó. Phá lâu đài trước khi hết giờ là thắng.
+
+| | Phím | Chuột, cảm ứng |
+|---|---|---|
+| Gọi cua | `1`-`6` | bấm thẻ; giữ thẻ để xem mô tả |
+| Nâng Kinh tế | `R` | nút góc trái |
+| Bong Bóng, Cuồng Nộ | `Q`, `E` | nút góc phải |
+| Tạm dừng, theo đàn | `Space`, `F` | nút trên cùng |
+| Xem quanh sân | | kéo để dời, lăn chuột hoặc chụm hai ngón để phóng |
+| Lab | `F2` | Cài đặt, Mở Lab |
+
+| Muốn | Sửa ở |
+|---|---|
+| Chỉ số cua, địch, kỹ năng | `src/invasion/data.ts` |
+| Màn, đường đi, trò riêng từng màn | `src/invasion/stages.ts` |
+| Kinh tế, trần quân, độ khó theo màn | `src/invasion/config.ts` |
+| Nội tại 30 cua | `src/invasion/passives.ts` |
+| Hình | [docs/ASSETS.md](docs/ASSETS.md) |
+
+Chỉnh thử trong Lab trước: bật Sandbox, sửa số, trận đang chạy đổi ngay. Bot đánh hàng loạt có trong Lab và ở `npm run siege:balance`. Tiến độ và số đo: [docs/WEB_V2_PROGRESS.md](docs/WEB_V2_PROGRESS.md), [docs/PLAYTEST_V2.md](docs/PLAYTEST_V2.md).
 
 Phần dưới nói về Crab TD, trừ khi ghi khác.
 
@@ -41,9 +64,10 @@ Mở http://localhost:5173. Bản lưu mới vào thẳng màn 1.
 | `npm run deploy` | Test, build rồi đưa lên https://dreagont.github.io/crab-td/ (nhánh `gh-pages`) |
 | `npm test` | Unit test: luật trận, dữ liệu, bản lưu, thưởng, manifest |
 | `npm run validate:data` | Kiểm mọi bảng dữ liệu, ghi bảng tính 20 màn vào `artifacts/worksheet.md` |
-| `npm run assets:check` | So gói hình với những gì game cần |
+| `npm run assets:check` | So gói hình với những gì game cần, thêm `-- invasion` cho Crab Invasion |
 | `npm run balance` | Bot chơi toàn bộ các chế độ, ghi `artifacts/balance.json` |
-| `npm run siege:balance` | Bot chơi Crab Invasion theo sáu kiểu mua |
+| `npm run siege:balance` | Bot chơi 20 màn Crab Invasion theo năm kiểu. Thêm `-- --campaign` để đi cả chiến dịch từ bản lưu trắng |
+| `npm run assets:merge -- invasion` | Gộp hình mới của Crab Invasion vào manifest |
 | `npm run e2e` | Chơi bản build bằng Chrome thật, cần `npm run build` trước. Ảnh ở `artifacts/screens/` |
 | `npm run perf` | Đo tải, khung hình, bộ nhớ. Chạy một mình, đừng mở thứ gì nặng cùng lúc |
 

@@ -14,7 +14,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * `ok(path)` says whether a picture is really there and has the declared size; anything resting on a missing one is left out.
  * An ID that already exists is only taken over when the delivery marks it with `replace`, or when an earlier merge brought it in.
  */
-export function mergeManifest(base: RawManifest, more: RawManifest, ok: (path: string, width: number, height: number) => boolean): Merged {
+export function mergeManifest(base: RawManifest, more: RawManifest, ok: (path: string, width: number, height: number) => boolean, generators: readonly string[] = NEW_GENERATORS): Merged {
   const out: RawManifest = { ...base, sources: { ...base.sources }, assets: { ...base.assets } };
   const mine = new Set(Array.isArray(base.delivered) ? (base.delivered as string[]) : []);
   const added: string[] = [], replaced: string[] = [], refused: string[] = [], missing = new Set<string>();
@@ -32,7 +32,7 @@ export function mergeManifest(base: RawManifest, more: RawManifest, ok: (path: s
   }
   const waits = (e: Entry | undefined, depth = 0): boolean => !e || depth > 4 || (typeof e.source === 'string' && missing.has(e.source)) || (typeof e.alias === 'string' && waits(more.assets[e.alias] ?? base.assets[e.alias], depth + 1));
   for (const [id, e] of Object.entries(more.assets)) if (waits(e)) refused.push(`${id}: chờ ảnh nguồn`); else put('assets', id, e);
-  for (const g of NEW_GENERATORS) out.assets[`fx_${g}`] ??= { kind: 'fx', source: 'procedural', generator: g };
+  for (const g of generators) out.assets[`fx_${g}`] ??= { kind: 'fx', source: 'procedural', generator: g };
   out.delivered = [...mine].sort();
   return { manifest: out, added, replaced, refused };
 }

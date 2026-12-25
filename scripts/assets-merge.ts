@@ -1,6 +1,6 @@
 /**
- * npm run assets:merge
- * Folds public/assets/td/manifest.additions.json into manifest.json. Only the manifest is written; pictures are never touched.
+ * npm run assets:merge [-- invasion]
+ * Folds manifest.additions.json of a pack (public/assets/td unless named) into its manifest.json. Only the manifest is written; pictures are never touched.
  * Safe to run again after every delivery.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { readManifest } from '../src/render/manifest';
 import { mergeManifest, type RawManifest } from '../src/render/merge';
 
-const ROOT = 'public/assets/td', BASE = join(ROOT, 'manifest.json'), MORE = join(ROOT, 'manifest.additions.json');
+const PACK = process.argv.slice(2).find((a) => /^[a-z]+$/.test(a)) ?? 'td', ROOT = `public/assets/${PACK}`, BASE = join(ROOT, 'manifest.json'), MORE = join(ROOT, 'manifest.additions.json');
 if (!existsSync(MORE)) { console.log('Chưa có manifest.additions.json, không có gì để gộp.'); process.exit(0); }
 const read = (p: string): RawManifest => {
   let v: RawManifest;
@@ -22,7 +22,7 @@ const sized = (path: string, w: number, h: number): boolean => {
   const b = readFileSync(file);
   return b.length > 33 && b.readUInt32BE(0) === 0x89504e47 && b.readUInt32BE(16) === w && b.readUInt32BE(20) === h;
 };
-const r = mergeManifest(read(BASE), read(MORE), sized), issues = readManifest(r.manifest).issues;
+const r = mergeManifest(read(BASE), read(MORE), sized, PACK === 'td' ? undefined : []), issues = readManifest(r.manifest).issues;
 if (issues.length) { console.error(`Gộp xong lại hỏng nên không ghi:\n- ${issues.join('\n- ')}`); process.exit(1); }
 writeFileSync(BASE, `${JSON.stringify(r.manifest, null, 2)}\n`);
 console.log(`Thêm ${r.added.length} mục, thay ${r.replaced.length}, bỏ qua ${r.refused.length}.`);
