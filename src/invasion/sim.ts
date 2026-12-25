@@ -195,14 +195,19 @@ export class Match {
     if (this.phase === 'running' && this.tick >= this.stage.limit * HZ) this.finish(false);
   }
 
+  /** Where the closest thing that blocks the road begins. */
+  private wall(): number { let w = this.path.length; for (const f of this.foes) if (FOES[f.kind].blocks) w = Math.min(w, f.d - FOES[f.kind].r * U); return w; }
+  /** A nest may lie beside road that is still behind a wall; its crabs then come out in front of that wall. */
+  private joinAt(n: Nest): number { return Math.max(0, Math.min(n.join, this.wall() - 2 * U)); }
+
   private spawn(): void {
     for (const n of this.nests) {
       if (this.alive(n.id) >= CRABS[n.crab].cap) { n.clock = crabStats(n.crab, 1, n.level).spawn; continue; }
       if (--n.clock > 0) continue;
-      const s = crabStats(n.crab, this.level(n.crab), n.level), road = this.path.at(n.join), lead = Math.hypot(road.x - n.x, road.y - n.y);
+      const s = crabStats(n.crab, this.level(n.crab), n.level), join = this.joinAt(n), road = this.path.at(join), lead = Math.hypot(road.x - n.x, road.y - n.y);
       n.clock = s.spawn;
       const c: Crab = {
-        id: this.nextId++, nest: n.id, kind: n.crab, form: n.level >= 3 ? 1 : 0, hp: s.hp, max: s.hp, hit: s.hit, d: n.join, lane: this.rng.int(LANES),
+        id: this.nextId++, nest: n.id, kind: n.crab, form: n.level >= 3 ? 1 : 0, hp: s.hp, max: s.hp, hit: s.hit, d: join, lane: this.rng.int(LANES),
         lead, leadFull: lead, nx: n.x, ny: n.y, x: n.x, y: n.y, px: n.x, py: n.y, tx: 1, clock: 6, blows: 0, target: 0, halted: false, waited: 0, hitAt: -99, hurtAt: -99,
       };
       this.crabs.push(c);
@@ -230,19 +235,15 @@ export class Match {
   }
 
   private crabStep(): void {
-    let wall = this.path.length;
-    const here: Foe[] = [];
-    for (const f of this.foes) {
-      if (FOES[f.kind].blocks) wall = Math.min(wall, f.d - FOES[f.kind].r * U);
-      if (f.zone === this.zone && !this.immune(f)) here.push(f);
-    }
+    const wall = this.wall(), here = this.foes.filter((f) => f.zone === this.zone && !this.immune(f));
     this.crabs.sort((a, b) => b.d - a.d || a.id - b.id);
-    // Where each lane is held up, seen from behind.
-    const tail = new Array<number>(LANES).fill(Infinity), present = new Set<CrabId>(), fast = this.on('frenzy') ? SKILLS.frenzy.power : 1;
+    // Where each lane is held up, seen from behind. Healers, archers and brawlers queue apart, so nobody who
+    // stops early keeps a crab with shorter claws from the fight.
+    const queues = [0, 1, 2].map(() => new Array<number>(LANES).fill(Infinity)), present = new Set<CrabId>(), fast = this.on('frenzy') ? SKILLS.frenzy.power : 1;
     let lead = -1;
     for (const c of this.crabs) if (c.kind !== 'medic' && c.lead <= 0) { lead = c.d; break; }
     for (const c of this.crabs) {
-      const def = CRABS[c.kind];
+      const def = CRABS[c.kind], tail = queues[c.kind === 'medic' ? 2 : def.range > 8 ? 1 : 0]!;
       present.add(c.kind);
       c.px = c.x; c.py = c.y;
       let go = (def.speed * U) / HZ;
@@ -260,8 +261,9 @@ export class Match {
           c.lane = best;
           stop = Math.min(stop, Math.max(c.d, tail[best]! - ROW));
         }
-        const next = Math.min(c.d + go, stop);
-        c.halted = next - c.d < go * 0.5 || busy;
+        // Someone slipped past while this one was still leaving its nest: turn round and meet them.
+        const next = c.d > wall && !busy ? Math.max(wall, c.d - go) : Math.min(c.d + go, stop);
+        c.halted = Math.abs(next - c.d) < go * 0.5 || busy;
         c.d = next;
         c.waited = c.halted ? c.waited + 1 : 0;
         if (c.halted) tail[c.lane] = Math.min(tail[c.lane]!, c.d);

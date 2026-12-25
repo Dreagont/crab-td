@@ -139,6 +139,60 @@ describe('siege: fighting', () => {
   });
 });
 
+describe('siege: nobody gets stuck', () => {
+  const fighters = CRAB_IDS.filter((c) => c !== 'medic');
+  /** Longest time, in seconds, that the leading fighter stood still without hitting anything. */
+  const works = (m: Match, slot: number, crab: CrabId) => {
+    build(rich(m), crab, slot);
+    const n = m.nestAt(slot)!;
+    while (n.level < 3) m.act({ type: 'upgrade', nest: n.id });
+    let still = 0, worst = 0;
+    for (let i = 0; i < 150 * HZ && !m.over; i++) {
+      m.step(); m.drain();
+      const c = m.front;
+      still = c && c.halted && m.tick - c.hitAt > CRABS[crab].every * HZ + 5 ? still + 1 : 0;
+      worst = Math.max(worst, still);
+    }
+    // A lone nest of bombs may be shot down on the way; that is its weakness, not a jam.
+    if (crab !== 'bomb') expect(m.tally[crab].damage, `ụ ${slot}, ${crab} có đánh`).toBeGreaterThan(0);
+    return worst / HZ;
+  };
+  it('one nest alone fights from every spot on the beach', () => {
+    for (const slot of [0, 1, 2, 3]) for (const crab of fighters) expect(works(start(), slot, crab), `ụ ${slot}, ${crab}`).toBeLessThan(4);
+  });
+  it('and from the spots a captured place opens', () => {
+    for (const slot of [0, 1, 2, 3, 4, 5]) for (const crab of fighters) {
+      const m = start(), t = m as unknown as { zone: number };
+      m.foes = m.foes.filter((f) => f.zone > 0); t.zone = 1;
+      expect(works(m, slot, crab), `ụ ${slot}, ${crab}`).toBeLessThan(4);
+    }
+  });
+  it('healers at the wall never keep a fighter from it', () => {
+    const m = calm(start());
+    for (const s of [0, 1, 2]) build(rich(m), 'medic', s);
+    run(m, 40);
+    const at = foe(m, 'village_core').d - FOES.village_core.r * U;
+    for (const [i, c] of m.crabs.entries()) { c.lead = 0; c.d = at; c.lane = i % 7; }
+    build(m, 'red', 3); run(m, 60);
+    expect(m.tally.red.damage).toBeGreaterThan(0);
+  });
+  it('a crab turns back for a soldier that got behind it', () => {
+    const m = calm(start());
+    build(m, 'red'); run(m, 12);
+    const c = m.front!, s = structuredClone(foe(m, 'village_core'));
+    Object.assign(s, { id: 9999, kind: 'barricade', hp: 1e12, max: 1e12, d: c.d - 60 });
+    m.foes.push(s); run(m, 6);
+    expect(c.target).toBe(9999);
+  });
+  it('crabs join the road in front of the wall, never behind it', () => {
+    const m = start(), wall = foe(m, 'barricade');
+    wall.hp = 1e12;
+    for (const s of [0, 1, 2, 3]) build(rich(m), 'red', s);
+    run(m, 40);
+    for (const c of m.crabs) expect(c.d).toBeLessThan(wall.d);
+  });
+});
+
 describe('siege: the field', () => {
   it('nests and towers keep off the road and off each other', () => {
     for (const s of STAGES) {
